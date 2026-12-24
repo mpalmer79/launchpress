@@ -6,11 +6,11 @@ function safeURL(s){
  try{let u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&!/\s/.test(s)}catch{return false}
 }
 function validateSales(rows=[]){
- if(!Array.isArray(rows))throw Error();
+ if(!Array.isArray(rows))throw Error('Order records are invalid.');
  const refs=new Set();
  return rows.map(o=>{
  let keys=['ref','name','email','item','brand','date','url','state','changed'];
- if(keys.some(k=>typeof o[k]!=='string'||o[k].length>1500)||!o.ref.trim()||refs.has(o.ref.toLowerCase())||!states.includes(o.state)||!emailOK(o.email)||!Number.isSafeInteger(o.cents)||o.cents<0||o.cents>999999999||o.url&&!safeURL(o.url))throw Error();
+ if(keys.some(k=>typeof o[k]!=='string'||o[k].length>1500)||!o.ref.trim()||refs.has(o.ref.toLowerCase())||!states.includes(o.state)||!emailOK(o.email)||!Number.isSafeInteger(o.cents)||o.cents<0||o.cents>999999999||o.url&&!safeURL(o.url))throw Error('An order record is invalid.');
  refs.add(o.ref.toLowerCase());
  return {...Object.fromEntries(keys.map(k=>[k,o[k]])),cents:o.cents}
  })
@@ -39,11 +39,11 @@ function paintSales(){
  $('listCustomers').className=customerMode?'selected':'';
  let match=o=>exactEmail?o.email.toLowerCase()===exactEmail:[o.name,o.email,o.item,o.ref].some(s=>s.toLowerCase().includes(q));
  let items=customerMode?groups.map(g=>{
- let o=g[0];return !g.some(match)?'':'<div class=record><div class=row><b>'+esc(o.name)+'</b><b>'+usd(totals(g)/100)+'</b></div><small>'+esc(o.email)+' · '+g.length+' order(s)</small>'+actionButton('history',rows.indexOf(o),'View history')+'</div>'
+ let o=g[0];return !g.some(match)?'':'<div class=record><div class=row><b>'+esc(o.name)+'</b><b>'+usd(totals(g)/100)+'</b></div><small>'+esc(o.email)+' · '+g.length+' order(s)</small>'+actionButton('history',rows.indexOf(o),'View history')+' '+actionButton('forget',rows.indexOf(o),'Delete customer')+'</div>'
  }):rows.map((o,i)=>{
  if(!match(o)||filter!=='All orders'&&filter!==o.state)return '';
  let buttons={Pending:[['paid','Confirm payment'],['cancel','Cancel order']],Paid:[['file','Attach file'],['deliver','Send link'],['refund','Record refund']],Delivered:[['refund','Record refund']],Refunded:[],Cancelled:[]};
- return '<div class=record><div class=row><b>'+esc(o.name)+'</b><span class="tag '+o.state+'">'+o.state+'</span></div><small>'+esc(o.email)+'</small><div class=row><span>'+esc(o.item)+'</span><b>'+usd(o.cents/100)+'</b></div><small>'+esc(o.ref)+' · '+esc(o.date)+' · Updated '+esc(o.changed)+'</small><div class=row>'+buttons[o.state].map(([a,t])=>actionButton(a,i,t)).join('')+'</div></div>'
+ return '<div class=record><div class=row><b>'+esc(o.name)+'</b><span class="tag '+o.state+'">'+o.state+'</span></div><small>'+esc(o.email)+'</small><div class=row><span>'+esc(o.item)+'</span><b>'+usd(o.cents/100)+'</b></div><small>'+esc(o.ref)+' · '+esc(o.date)+' · Updated '+esc(o.changed)+'</small><div class=row>'+[...buttons[o.state],['remove','Delete']].map(([a,t])=>actionButton(a,i,t)).join('')+'</div></div>'
  });
  $('records').innerHTML=items.join('')||'<div class=record><h3>'+(rows.length?'No matches':'No orders yet')+'</h3>'+(rows.length?'Change the search or filter.':'Record a sale or inquiry to start tracking payments and deliveries for this project.')+'</div>'
 }
@@ -59,11 +59,11 @@ function modal(title,body,button,run){
  $('orderForm').onsubmit=e=>{
  e.preventDefault();
  try{
- if(conflict||revision!==(localStorage.getItem('press2')||''))throw Error('Your projects changed in another tab. Back up before refreshing.');
+ if(conflict||revision!==(localStorage.getItem(store('press2'))||''))throw Error('Your projects changed in another tab. Back up before refreshing.');
  const rows=ordersForProject(),next=validateSales(run(rows));
  const updated=projects.map((p,i)=>i===active?{...p,sales:next}:p);
  const data=JSON.stringify({projects:updated,active});
- localStorage.setItem('press2',data);revision=data;projects=updated;
+ localStorage.setItem(store('press2'),data);revision=data;projects=updated;
  $('orderBox').close();resetSales();paintSales();
  const paid=next.findIndex((o,i)=>o.state==='Paid'&&rows[i]?.state==='Pending'&&rows[i].ref===o.ref);
  if(paid>=0){$('queue').click();$('records').querySelector('[data-action="file"][data-index="'+paid+'"]')?.click()}
@@ -87,6 +87,11 @@ $('records').onclick=e=>{
  if(a==='history'){resetSales();exactEmail=o.email.toLowerCase();$('queryOrders').value=o.email;paintSales();return}
  let info='<p><b>'+esc(o.name)+'</b><br>'+esc(o.email)+'<br>'+esc(o.ref)+' · '+esc(o.item)+' · '+usd(o.cents/100)+'</p>';
  let update=(state,url='')=>rows=>rows.map((row,j)=>j===i?{...row,state,url,changed:stamp()}:row);
+ if(a==='remove')return modal('Delete order record',info+'<p>This removes the record from this browser. It does not refund the customer. Saved cloud copies and backups keep it until you replace them.</p><label><input type=checkbox required> Permanently delete this record</label>','Delete record',rows=>rows.filter((_,j)=>j!==i));
+ if(a==='forget'){
+ const key=o.email.toLowerCase(),count=ordersForProject().filter(r=>r.email.toLowerCase()===key).length;
+ return modal('Delete customer','<p><b>'+esc(o.name)+'</b><br>'+esc(o.email)+'</p><p>This removes '+count+' order record(s) for this email from this project. Saved cloud copies and backups keep them until you replace them.</p><label><input type=checkbox required> Permanently delete these records</label>','Delete customer',rows=>rows.filter(r=>r.email.toLowerCase()!==key))
+ }
  if(a==='file'&&o.state==='Paid')return attachment(o,i,update,info);
  if(a==='deliver'&&o.state==='Paid'){
  modal('Prepare delivery',info+'<label>Customer-specific HTTPS download link<input type=url id=asset maxlength=900 placeholder="https://…" required></label><small>Use a link you control. Review the recipient and access permissions first.</small><label>Delivery message<textarea id=letter rows=6 readonly></textarea></label><a id=compose hidden>Open email app ↗</a><label><input type=checkbox required> I sent the delivery link to this customer</label>','Mark delivered',rows=>{

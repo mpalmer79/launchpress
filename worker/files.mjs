@@ -1,9 +1,13 @@
+import {accountTag} from './account.mjs';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const reply=(body,status=200)=>Response.json(body,{status,headers});
-export async function files(request,{DB,BUCKET}){
+export async function files(request,env){
+ const {DB,BUCKET}=env;
  const owner=request.headers.get('oai-authenticated-user-id');
  if(!owner)return reply({error:'Sign in to access private files.'},401);
  if(request.headers.get('x-launchpress')!=='1'||!['same-origin',null].includes(request.headers.get('sec-fetch-site')))return reply({},403);
+ if(request.headers.get('x-launchpress-account')!==await accountTag(owner))return reply({error:'Account changed. Reload the page.'},412);
+ if(!DB||!BUCKET)return reply({error:'Private storage unavailable. Try again.'},503);
  const id=new URL(request.url).searchParams.get('id');
  try{
  if(request.method==='GET'&&!id){

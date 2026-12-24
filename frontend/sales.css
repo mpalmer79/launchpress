@@ -71,3 +71,6 @@ header{flex-wrap:wrap}body{font-size:16px}
 #movieStatus{overflow-wrap:anywhere}
 .movieTools button:disabled{opacity:.5;cursor:default}
 @media(max-width:1130px){.motionView{grid-template-columns:minmax(0,1fr)}.movie{min-height:0}.movie canvas{max-height:460px}.movieTools{gap:10px}}
+#legacy{background:#fff1cf;color:#5f3d0e;padding:16px;border-radius:12px;margin-bottom:22px}
+#legacy p{color:inherit;margin:0 0 10px}
+#removeProject,#deleteCloud,#deleteRecovery,button[data-action=remove],button[data-action=forget]{color:#9b2434}

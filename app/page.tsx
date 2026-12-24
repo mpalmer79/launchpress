@@ -1,3 +1,4 @@
+// Placeholder the vinext build needs. worker/index.ts serves the real app from frontend/.
 export default function Home() {
-  return <main><a href="/index.html">Open Launchpress</a></main>;
+  return <main>Launchpress</main>;
 }

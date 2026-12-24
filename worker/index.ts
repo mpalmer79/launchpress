@@ -1,4 +1,6 @@
 import {files} from './files.mjs';
+import {accountTag} from './account.mjs';
+import app from '../frontend/app.js?raw';
 import vault from '../frontend/files.js?raw';
 import motion from '../frontend/motion.js?raw';
 import media from '../frontend/media.js?raw';
@@ -10,18 +12,41 @@ import studio from '../frontend/studio.js?raw';
 import sync from '../frontend/cloud.js?raw';
 import {workspace} from './storage.mjs';
 const assets = new Map([
- ['/motion.js',[motion,'text/javascript']],
+ ['/app.js',[app,'text/javascript']],['/motion.js',[motion,'text/javascript']],
  ['/files.js',[vault,'text/javascript']],['/media.js',[photos+'\n'+media,'text/javascript']],
  ['/',[html,'text/html']],['/index.html',[html,'text/html']],['/sales.css',[css,'text/css']],
  ['/sales.js',[sales,'text/javascript']],['/studio.js',[studio,'text/javascript']],['/cloud.js',[sync,'text/javascript']]
 ]);
-export default {
+const etags=new Map<string,string>();
+// FNV-1a over the file text. Used only to detect changed assets, never for security.
+function etag(path:string,body:string){
+ let tag=etags.get(path);
+ if(!tag){
+  let hash=2166136261;
+  for(let i=0;i<body.length;i++)hash=Math.imul(hash^body.charCodeAt(i),16777619);
+  tag='"'+(hash>>>0).toString(16)+'-'+body.length.toString(16)+'"';etags.set(path,tag)
+ }
+ return tag
+}
+const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'";
+const worker={
  async fetch(request:Request,env:Cloudflare.Env){
   const path=new URL(request.url).pathname;
   if(path==='/api/products')return files(request,env);
   if(path==='/api/workspace')return workspace(request,env.DB);
   const file=assets.get(path);
   if(!file)return new Response('Not found',{status:404});
-  return new Response(file[0],{headers:{'Content-Type':file[1]+'; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
+  const [body,type]=file;
+  const headers:Record<string,string>={'Content-Type':type+'; charset=utf-8','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
+  if(type==='text/html'){
+   const tag=await accountTag(request.headers.get('oai-authenticated-user-id'));
+   return new Response(body.replace('<meta name=account content="">','<meta name=account content="'+tag+'">'),{headers:{...headers,'Cache-Control':'private, no-store','Content-Security-Policy':policy}});
+  }
+  // Browsers keep the asset but check it on every load, so deploys show up at once.
+  const tag=etag(path,body);
+  headers.ETag=tag;headers['Cache-Control']='private, no-cache';
+  const known=(request.headers.get('If-None-Match')||'').split(',').map(v=>v.trim().replace(/^W\//,''));
+  return known.includes(tag)?new Response(null,{status:304,headers}):new Response(body,{headers});
  }
 };
+export default worker;

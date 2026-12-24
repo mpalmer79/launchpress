@@ -1,5 +1,5 @@
 async function fileRequest(id='',options={}){
- const res=await fetch('/api/products'+(id?'?id='+encodeURIComponent(id):''),{...options,headers:{...options.headers,'X-Launchpress':'1'},cache:'no-store'});
+ const res=await fetch('/api/products'+(id?'?id='+encodeURIComponent(id):''),{...options,headers:{...options.headers,'X-Launchpress':'1','X-Launchpress-Account':account},cache:'no-store'});
  if(res.redirected||!res.ok)throw Error((await res.json().catch(()=>({}))).error||'Sign in and retry.');
  return res
 }

@@ -5,9 +5,9 @@ function persist(d){
  d.sales=projects[active]?.sales||[];projects[active]=d;
  $('project').options[active].textContent=(active+1)+' · '+(d.brand||'Untitled');
  try{
- if(conflict||(localStorage.getItem('press2')||'')!==revision){conflict=true;$('save').textContent='Another tab changed your projects. Back up this tab before reloading.';return}
+ if(conflict||(localStorage.getItem(store('press2'))||'')!==revision){conflict=true;$('save').textContent='Another tab changed your projects. Back up this tab before reloading.';return}
  const data=JSON.stringify({projects,active});
- localStorage.setItem('press2',data);revision=data;
+ localStorage.setItem(store('press2'),data);revision=data;
  $('save').textContent='✓ Saved in this browser';
  }catch{$('save').textContent='Unsaved • Export a backup'}
 }
@@ -21,7 +21,15 @@ function openProject(index){
 }
 function addProject(d){projects.push({...defaults,...d});openProject(projects.length-1)}
 $('project').onchange=e=>openProject(+e.target.value);
-$('add').onclick=()=>{addProject({...Object.fromEntries(ids.map(k=>[k,''])),...defaults,term:'One time',theme:$('theme').options[0].value});$('idea').focus()};
+const blank=()=>({...Object.fromEntries(ids.map(k=>[k,''])),...defaults,term:'One time',theme:$('theme').options[0].value});
+$('add').onclick=()=>{addProject(blank());$('idea').focus()};
+$('removeProject').onclick=()=>{
+ if(conflict||revision!==(localStorage.getItem(store('press2'))||'')){$('status').textContent='Another tab changed your projects. Back up this tab before reloading.';return}
+ const p=projects[active],count=p.sales?.length||0;
+ if(!confirm('Delete "'+(p.brand||'Untitled')+'"'+(count?' and its '+count+' order record(s)':'')+' from this browser? This cannot be undone. Any cloud copy keeps it until you save to the cloud again.'))return;
+ projects.splice(active,1);if(!projects.length)projects.push(blank());
+ openProject(Math.min(active,projects.length-1));$('status').textContent='Project deleted.'
+};
 $('duplicate').onclick=()=>{let d=fields();addProject({...d,brand:d.brand.slice(0,48)+' copy',pay:'',review:'',tested:''});$('status').textContent='Copy created. Add a checkout link for this offer.'};
 $('backup').onclick=()=>download('launchpress-projects.json',JSON.stringify({format:'launchpress2',projects},null,2),'application/json');
 $('restore').onchange=async e=>{
@@ -45,6 +53,7 @@ for(let k of ids)if(!['goal','fee','fixed','variable','overhead','orders','revie
  syncChecks();render()
  })
 }
+for(const k of ['goal','fee','fixed','variable','overhead','orders'])$(k).addEventListener('input',render);
 function economics(d,price=+d.price){
  let period=d.term==='Yearly'?12:1;
  let contribution=Math.round((price*(1-d.fee/100)-d.fixed-d.variable)*100)/100;
@@ -78,9 +87,32 @@ function panels(d){
  plan(d);return show
 }
 let old;
-try{revision=localStorage.getItem('press2')||'';let data=JSON.parse(revision||'null');if(data){projects=data.projects;active=data.active}else old=JSON.parse(localStorage.getItem('press1'))}catch{conflict=true}
-if(!projects.length)projects=[old||{idea:samples[0],...parse(samples[0])}];
+try{revision=localStorage.getItem(store('press2'))||'';let data=JSON.parse(revision||'null');if(data){projects=data.projects;active=data.active}else old=JSON.parse(localStorage.getItem(store('press1')))}catch{conflict=true}
+const sample={idea:samples[0],...parse(samples[0])};
+const isSample=p=>!p.sales?.length&&ids.every(k=>(p[k]??defaults[k]??'')===(sample[k]??defaults[k]??''));
+if(!projects.length)projects=[old||sample];
 openProject(active);
+// Projects saved while signed out, or before 1.7, have no owner. Ask before attaching them to an account.
+let legacy=[];
+if(account)try{legacy=(JSON.parse(localStorage.getItem('press2')||'null')?.projects||[]).filter(p=>!isSample(p))}catch{}
+$('legacy').hidden=!legacy.length;
+$('legacyInfo').textContent='This browser has '+legacy.length+' project(s) that are not linked to an account. Add them only if they are yours.';
+$('skipLegacy').onclick=()=>{$('legacy').hidden=true};
+$('adoptLegacy').onclick=()=>{
+ const raw=localStorage.getItem('press2'),before=projects;
+ if(conflict||!raw)return;
+ localStorage.removeItem('press2');
+ const keep=projects.length===1&&isSample(projects[0])?[]:projects;
+ projects=[...keep,...legacy.map(p=>({...defaults,...p}))];openProject(keep.length);
+ if(revision!==JSON.stringify({projects,active})){
+ projects=before;localStorage.setItem('press2',raw);openProject(0);
+ $('status').textContent='Not enough browser storage to add these projects. Delete or back up some first.';return
+ }
+ const recovery=localStorage.getItem('pressRecovery');
+ if(recovery&&!localStorage.getItem(store('pressRecovery')))try{localStorage.removeItem('pressRecovery');localStorage.setItem(store('pressRecovery'),recovery)}catch{}
+ localStorage.removeItem('pressCloudVersion');
+ $('status').textContent=legacy.length+' project(s) added to this account.';legacy=[];$('legacy').hidden=true
+};
 function parseProjects(data,reset=true){return data.projects.map(p=>({sales:validateSales(p.sales),...Object.fromEntries(ids.map(k=>{
  if(Object.hasOwn(styleDefaults,k)){
  const v=p[k]??styleDefaults[k];
@@ -97,8 +129,8 @@ function parseProjects(data,reset=true){return data.projects.map(p=>({sales:vali
  if(typeof v!=='string'||v.length>650000||(photoKeys.includes(k)&&v&&!/^data:image\/webp;base64,[a-zA-Z0-9+/=]+$/.test(v))||(k==='media'&&!['auto','art','0','1','2','custom'].includes(v)))throw Error('Invalid photo.');
  return [k,v]
  }
- if(typeof p[k]!=='string'||p[k].length>20000)throw Error();
- if($(k).tagName==='SELECT'&&![...$(k).options].some(o=>o.value===p[k]))throw Error();
+ if(typeof p[k]!=='string'||p[k].length>20000)throw Error('A project has missing or invalid fields.');
+ if($(k).tagName==='SELECT'&&![...$(k).options].some(o=>o.value===p[k]))throw Error('A project has an unknown setting.');
  return [k,reset&&['tested','review'].includes(k)?'':p[k]]
  }))}));
 }
