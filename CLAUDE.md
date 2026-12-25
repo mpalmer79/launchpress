@@ -14,9 +14,10 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | Path | Purpose |
 |---|---|
 | `frontend/` | The whole UI: plain HTML, CSS and browser scripts, no framework |
-| `worker/index.ts` | Serves `frontend/` and routes the two API endpoints |
+| `worker/index.ts` | Serves `frontend/` and routes the three API endpoints |
 | `worker/storage.mjs` | `/api/workspace`: one JSON workspace per user, in D1 |
 | `worker/files.mjs` | `/api/products`: private product files, in R2 and D1 |
+| `worker/photos.mjs` | `/api/photos`: custom storefront photos, in R2 only |
 | `worker/account.mjs` | Opaque account tag used by page, storage and API |
 | `db/schema.ts`, `drizzle/` | Schema and migrations |
 | `tests/` | Node test runner. Client tests run the real scripts in a mock DOM |
@@ -25,10 +26,13 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Things that will bite you
 
-- Frontend scripts share one global scope and load in this order: `app`, `media` (with `photos` prepended by the worker), `sales`, `motion`, `studio`, `cloud`, `files`. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/client.test.mjs`.
+- Frontend scripts share one global scope and load in this order: `app`, `media` (with `photos` prepended by the worker), `sales`, `motion`, `studio`, `cloud`, `files`. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
 - `ids` in `app.js` is extended in `studio.js`. Every id is a saved project field and needs a matching element. New fields need a default so older backups still import, plus an input listener.
 - `drawPromo` and `loadFrames` are copied into exported HTML with `toString()`. They must not use outside variables.
 - The page has a Content Security Policy. Inline scripts and outside hosts are blocked.
+
+- Custom photos are data URLs in the browser and in backups, but `cloud:<sha-256>` references in the cloud JSON. `cloud.js` swaps them on save and load. References must never reach `projects`, backups or exports.
+- Each cloud save clears unused photos older than a day. A client must send again any photo the current cloud copy does not use, or cleanup could remove it.
 
 ## Rules that must not break
 
@@ -47,8 +51,8 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Known limits, in suggested order
 
-1. Cloud workspaces cap at 1.5 MB. A project with three custom photos can use about 1 MB, so photos should move to R2.
+1. Browser storage still holds photos inside the projects and is usually capped near 5 MB, shared with the recovery copy. Moving photos to IndexedDB would lift that.
 2. Order records cannot be edited, only deleted and re-entered.
-3. No total storage cap per user for private files (8 MB per file).
+3. No total storage cap per user for private files (8 MB per file) or custom photos (500 KB per photo).
 4. No automated browser test. Client tests use a mock DOM.
 5. Refunds are full amounts only.

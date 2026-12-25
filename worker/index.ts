@@ -1,4 +1,5 @@
 import {files} from './files.mjs';
+import {photos as photoFiles} from './photos.mjs';
 import {accountTag} from './account.mjs';
 import app from '../frontend/app.js?raw';
 import vault from '../frontend/files.js?raw';
@@ -33,7 +34,8 @@ const worker={
  async fetch(request:Request,env:Cloudflare.Env){
   const path=new URL(request.url).pathname;
   if(path==='/api/products')return files(request,env);
-  if(path==='/api/workspace')return workspace(request,env.DB);
+  if(path==='/api/workspace')return workspace(request,env.DB,env.BUCKET);
+  if(path==='/api/photos')return photoFiles(request,env.BUCKET);
   const file=assets.get(path);
   if(!file)return new Response('Not found',{status:404});
   const [body,type]=file;

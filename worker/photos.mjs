@@ -1,0 +1,51 @@
+import {accountTag} from './account.mjs';
+// Custom storefront photos live in R2 as photos/<account tag>/<sha-256>. The workspace JSON holds only 'cloud:<sha-256>'.
+const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
+const reply=(body,status=200)=>Response.json(body,{status,headers});
+const folder=async owner=>'photos/'+await accountTag(owner)+'/';
+const day=86400000;
+export async function photos(request,bucket){
+ const owner=request.headers.get('oai-authenticated-user-id');
+ if(!owner)return reply({error:'Sign in to use cloud storage.'},401);
+ if(request.headers.get('x-launchpress')!=='1'||!['same-origin',null].includes(request.headers.get('sec-fetch-site')))return reply({},403);
+ if(request.headers.get('x-launchpress-account')!==await accountTag(owner))return reply({error:'Account changed. Reload the page.'},412);
+ if(!bucket)return reply({error:'Photo storage unavailable.'},503);
+ const id=new URL(request.url).searchParams.get('id')||'';
+ if(!/^[0-9a-f]{64}$/.test(id))return reply({},400);
+ try{
+  const key=await folder(owner)+id;
+  if(request.method==='GET'){
+   const obj=await bucket.get(key);
+   return obj?new Response(obj.body,{headers:{...headers,'Content-Type':'image/webp'}}):reply({error:'Photo missing.'},404)
+  }
+  if(request.method!=='PUT')return reply({},405);
+  const size=Number(request.headers.get('content-length'));
+  if(!size||size>500000)return reply({},413);
+  const data=await request.arrayBuffer(),text=new TextDecoder('latin1').decode(data.slice(0,12));
+  if(data.byteLength!==size||!text.startsWith('RIFF')||text.slice(8)!=='WEBP')return reply({},400);
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',data))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(hash!==id)return reply({},400);
+  await bucket.put(key,data);
+  return reply({id},201)
+ }catch{return reply({error:'Photo storage unavailable.'},503)}
+}
+// Photo references in a workspace, or null if one is malformed.
+export function photoRefs(data){
+ const refs=data.projects.flatMap(p=>[p.picture,p.pictureB,p.pictureC]).filter(v=>typeof v==='string'&&v.startsWith('cloud:'));
+ return refs.every(v=>/^cloud:[0-9a-f]{64}$/.test(v))?new Set(refs.map(v=>v.slice(6))):null
+}
+export async function listPhotos(bucket,owner){
+ const prefix=await folder(owner),found=[];
+ let cursor;
+ do{
+  const page=await bucket.list({prefix,cursor});
+  found.push(...page.objects.map(o=>({key:o.key,id:o.key.slice(prefix.length),uploaded:+o.uploaded})));
+  cursor=page.truncated?page.cursor:undefined
+ }while(cursor);
+ return found
+}
+// Unused photos get a day of grace, because another device may have uploaded them for a save still in progress.
+export async function removePhotos(bucket,found,keep=null){
+ const keys=found.filter(o=>!keep||!keep.has(o.id)&&Date.now()-o.uploaded>day).map(o=>o.key);
+ for(let i=0;i<keys.length;i+=1000)await bucket.delete(keys.slice(i,i+1000))
+}
