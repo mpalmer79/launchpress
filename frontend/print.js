@@ -59,10 +59,10 @@ const prints=[['flyer','Flyer','A5',1748,2480,148,210],['sign','Price sign','A5,
 // A price list needs more than one thing to list.
 const printsFor=d=>prints.filter(p=>p[0]!=='menu'||offers(d).length);
 function drawPrint(canvas,id,d,m,images,mark){
- const [,,,w,h]=prints.find(p=>p[0]===id),l=look(d),c=canvas.getContext('2d'),u=Math.min(w,h)/1080,url=link(d),code=url&&qrCode(url),pad=80*u;
+ const [,,,w,h]=prints.find(p=>p[0]===id),l=look(d),c=canvas.getContext('2d'),u=Math.min(w,h)/1080,site=siteLink(d),url=site||link(d),code=url&&qrCode(url),contact=siteText(d)||d.email,pad=80*u;
  canvas.width=w;canvas.height=h;
  const font=(size,head,weight)=>{c.font=(head?l.design.weight:weight||600)+' '+size+'px "'+(head?l.design.head:l.design.body)+'", sans-serif';if('letterSpacing' in c)c.letterSpacing='0px'};
- const caps=s=>l.design.caps?s.toUpperCase():s,name=d.brand||'Your shop',ask=d.pay?'Scan to order':'Scan to email us';
+ const caps=s=>l.design.caps?s.toUpperCase():s,name=d.brand||'Your shop',ask=site?(link(d)?'Scan to shop':'Scan to see more'):d.pay?'Scan to order':'Scan to email us';
  // Shrinks and wraps text to fit its box, then draws it from the top, or centered in the box when mid is set.
  const text=(s,x,y,bw,bh,o={})=>{
  if(!s)return 0;s=o.head?caps(s):s;
@@ -88,7 +88,7 @@ function drawPrint(canvas,id,d,m,images,mark){
  const strip=430,part=document.createElement('canvas');part.width=w;part.height=h-strip;
  drawStudio(part,{...m,w,h:h-strip,cta:''},images,'photo');c.drawImage(part,0,0);c.fillStyle=l.ink;c.fillRect(0,h-strip,w,strip);
  const right=code?strip-80:0;text(code?ask:name,110,h-strip+70,w-260-right,130,{head:true,size:120,color:l.bg,max:1});
- text(code?(d.email||name):(d.email||''),110,h-strip+225,w-260-right,130,{size:52,weight:400,color:l.bg,max:2});if(code)qr(w-right-60,h-strip+40,right)
+ text(code?(contact||name):(contact||''),110,h-strip+225,w-260-right,130,{size:52,weight:400,color:l.bg,max:2});if(code)qr(w-right-60,h-strip+40,right)
  }
  if(id==='sign'){
  fill(l.accent);const q=code?560:0;const used=logo(pad*1.4,pad*1.3,only?w-pad*2.8:420,190,l.accent,true)+40;if(!only)text(name,pad*1.4+used,pad*1.3,w-pad*3-used,190,{head:true,size:92,color:l.onAccent,mid:true,max:1});
@@ -98,12 +98,12 @@ function drawPrint(canvas,id,d,m,images,mark){
  if(id==='card'){fill(l.bg);logo(only?130:w/2-300,only?110:95,only?w-260:600,only?h-220:220,l.bg);if(!only)text(name,90,345,w-180,130,{head:true,size:92,center:true,mid:true,max:2})}
  if(id==='cardback'){
  fill(l.accent);const q=code?330:0,bw=w-150-(q?q+50:0);text(d.item||'Your offer',75,80,bw,230,{head:true,size:78,color:l.onAccent,max:3});
- text([d.aboutName,d.email].filter(Boolean).join(' • ')||name,75,h-200,bw,120,{size:34,color:l.onAccent,max:2,mid:true});if(code){qr(w-75-q,85,q);text(ask,w-75-q,430,q,50,{size:32,color:l.onAccent,center:true,max:1})}
+ text([d.aboutName,contact].filter(Boolean).join(' • ')||name,75,h-200,bw,120,{size:34,color:l.onAccent,max:2,mid:true});if(code){qr(w-75-q,85,q);text(ask,w-75-q,430,q,50,{size:32,color:l.onAccent,center:true,max:1})}
  }
  if(id==='thanks'){
  fill(l.soft);logo(w/2-400,190,800,460,l.soft);text('Thank you',100,740,w-200,330,{head:true,size:250,center:true,mid:true,max:2});
  text('for choosing '+name+'.',150,1100,w-300,180,{size:58,weight:400,center:true,max:2});if(d.aboutName)text(d.aboutName,150,1330,w-300,100,{head:true,size:80,center:true,max:1});
- if(d.email)text(d.email,150,h-210,w-300,70,{size:40,center:true,max:1})
+ if(contact)text(contact,150,h-210,w-300,70,{size:40,center:true,max:1})
  }
  if(id==='menu'){
  const rows=[{name:d.item||'Your offer',price:d.price===''?'Ask':cost(d)},...offers(d)],foot=code?470:150,side=150,wide=w-side*2;
@@ -116,7 +116,7 @@ function drawPrint(canvas,id,d,m,images,mark){
  text(o.name,side,y+step*.12,wide-(most?most+50:0),step*.76,{head:true,size:Math.min(150,step*.46),mid:true,max:2});text(o.price,side+wide-most,y+step*.12,most,step*.76,{size:Math.min(104,step*.36),right:true,mid:true,max:2})
  });
  if(code){const q=330,y=h-q-90;qr(w-side-q,y,q);// The checkout link sells the first product only, so the label says which.
- text(d.pay?'Scan to order '+lowerFirst(d.item||'online'):ask,side,y+20,wide-q-60,190,{head:true,size:88,mid:true,max:2});text(d.email||name,side,y+225,wide-q-60,90,{size:48,weight:400,max:1})}
+ text(d.pay&&!site?'Scan to order '+lowerFirst(d.item||'online'):ask,side,y+20,wide-q-60,190,{head:true,size:88,mid:true,max:2});text(contact||name,side,y+225,wide-q-60,90,{size:48,weight:400,max:1})}
  }
  if(id==='sticker'){
  c.clearRect(0,0,w,h);c.fillStyle='#ffffff';c.fillRect(0,0,w,h);c.beginPath();c.arc(300,300,300,0,7);c.fillStyle=l.accent;c.fill();c.beginPath();c.arc(300,300,278,0,7);c.lineWidth=5;c.strokeStyle=l.onAccent;c.stroke();
@@ -153,7 +153,7 @@ async function printPdf(d,ids,shop=false){
  for(const id of ids){let c=document.createElement('canvas'),[,,,,,mmw,mmh]=prints.find(p=>p[0]===id),edge=shop?bleed/300*25.4:0;draw(c,id);if(shop)c=withBleed(c,id,d);pages.push({jpeg:new Uint8Array(await (await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('No image')),'image/jpeg',.94))).arrayBuffer()),w:c.width,h:c.height,mmw:mmw+edge*2,mmh:mmh+edge*2,edge})}
  return pdf(pages)
 }
-const printHtml=d=>'<div class=printHead><div><h2>To print</h2><p>'+(link(d)?'The code opens your '+(d.pay?'checkout page':'email address')+'. Scan it with your phone before you print a stack.':'Add a checkout link or email and a scannable code appears on these.')+'</p></div><label class=shop><input type=checkbox id=forShop'+(forShop?' checked':'')+'><span>For a print shop</span><small>Adds color past the cut line</small></label><button type=button data-print=all>Save all as PDF</button></div><div class=printGrid>'+printsFor(d).map(([id,label,size])=>'<figure class=p-'+id+'><div><canvas data-paper='+id+' role=img aria-label="'+label+'"></canvas></div><figcaption><b>'+label+'<small>'+size+'</small></b><button type=button data-print='+id+' aria-label="Save '+label+' as PDF">Save PDF</button></figcaption></figure>').join('')+'</div>';
+const printHtml=d=>'<div class=printHead><div><h2>To print</h2><p>'+(siteLink(d)||link(d)?'The code opens your '+(siteLink(d)?'page':d.pay?'checkout page':'email address')+'. Scan it with your phone before you print a stack.':'Add a checkout link or email and a scannable code appears on these.')+'</p></div><label class=shop><input type=checkbox id=forShop'+(forShop?' checked':'')+'><span>For a print shop</span><small>Adds color past the cut line</small></label><button type=button data-print=all>Save all as PDF</button></div><div class=printGrid>'+printsFor(d).map(([id,label,size])=>'<figure class=p-'+id+'><div><canvas data-paper='+id+' role=img aria-label="'+label+'"></canvas></div><figcaption><b>'+label+'<small>'+size+'</small></b><button type=button data-print='+id+' aria-label="Save '+label+' as PDF">Save PDF</button></figcaption></figure>').join('')+'</div>';
 $('stage').addEventListener('change',e=>{if(e.target.id==='forShop')forShop=e.target.checked});
 $('stage').addEventListener('click',async e=>{
  const b=e.target.closest('[data-print]');if(!b)return;

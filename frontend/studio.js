@@ -1,5 +1,5 @@
 // Fields added with the designs. Projects saved before them have no template and stay on the 1.7 page, called Classic.
-const pageDefaults={template:'Classic',scheme:'',accent:'#6042ef',artKind:'auto',unit:'',subhead:'',benefits:'',about:'',aboutName:'',questionB:'',answerB:'',questionC:'',answerC:'',closing:'',opening:'Photo',logo:'Show',music:'None',logoTone:'',currency:'USD',others:'',shotNames:''};
+const pageDefaults={template:'Classic',scheme:'',accent:'#6042ef',artKind:'auto',unit:'',subhead:'',benefits:'',about:'',aboutName:'',questionB:'',answerB:'',questionC:'',answerC:'',closing:'',opening:'Photo',logo:'Show',music:'None',logoTone:'',currency:'USD',others:'',shotNames:'',site:'',season:'',week:'',posted:''};
 const defaults={...styleDefaults,...pageDefaults,media:'auto',picture:'',pictureB:'',pictureC:'',logoImage:'',shotA:'',shotB:'',shotC:'',shotD:'',shotE:'',shotF:'',cover:'0',layout:'gallery',delivery:'',policy:'',goal:'5000',fee:'0',fixed:'0',variable:'0',overhead:'0',orders:'50',review:'',tested:''};
 ids.push(...Object.keys(defaults));
 let originalIdea="",projects=[],active=0,revision='',conflict=false,photosLost=false;
@@ -32,7 +32,7 @@ $('removeProject').onclick=()=>{
  projects.splice(active,1);if(!projects.length)projects.push(blank());
  openProject(Math.min(active,projects.length-1));$('status').textContent='Page deleted.'
 };
-$('duplicate').onclick=()=>{let d=fields();addProject({...d,brand:d.brand.slice(0,48)+' copy',pay:'',review:'',tested:''});$('status').textContent='Copy created. Add a checkout link for this offer.'};
+$('duplicate').onclick=()=>{let d=fields();addProject({...d,brand:d.brand.slice(0,48)+' copy',pay:'',site:'',week:'',posted:'',review:'',tested:''});$('status').textContent='Copy created. Add a checkout link for this offer.'};
 $('backup').onclick=()=>download('launchpress-projects.json',JSON.stringify({format:'launchpress2',projects},null,2),'application/json');
 $('restore').onchange=async e=>{
  let f=e.target.files[0];if(!f)return;
@@ -51,14 +51,14 @@ $('restore').onchange=async e=>{
 // The two boxes are drawn from their fields by plan().
 function syncChecks(){}
 $('checklist').addEventListener('change',e=>{const k=e.target.dataset.check;if(k){$(k).value=e.target.checked?'yes':'';render()}});
-for(let k of ids)if(!['goal','fee','fixed','variable','overhead','orders','review','tested','idea'].includes(k)){
+for(let k of ids)if(!['goal','fee','fixed','variable','overhead','orders','review','tested','idea','site','week','posted'].includes(k)){
  $(k).addEventListener('input',()=>{
  $('review').value='';$('tested').value='';
  if(['term','price','item'].includes(k)&&$('pay').value){$('pay').value='';$('status').textContent='The offer changed, so the checkout link was removed. Add the one that matches, or undo.'}
  syncChecks();refresh()
  })
 }
-for(const k of ['goal','fee','fixed','variable','overhead','orders'])$(k).addEventListener('input',refresh);
+for(const k of ['goal','fee','fixed','variable','overhead','orders','site','week','posted'])$(k).addEventListener('input',refresh);
 function economics(d,price=+d.price){
  let period=d.term==='Yearly'?12:1;
  let contribution=Math.round((price*(1-d.fee/100)-d.fixed-d.variable)*100)/100;
@@ -68,10 +68,10 @@ function economics(d,price=+d.price){
 // Money in the currency of the open page, or of one order.
 const cash=(n,code=$('currency').value)=>moneyText(n,code);
 function plan(d){
- const tasks=[['Name, product and price',d.item&&d.brand&&d.price&&$('price').validity.valid,!d.brand?'brand':!d.item?'item':'price'],['Who it is for and what is included',d.who&&d.features,d.who?'features':'who'],['Delivery and refund terms',d.delivery&&d.policy,d.delivery?'policy':'delivery'],['A way to order',link(d)&&$('email').validity.valid,'pay'],['I read every word on the page',d.review==='yes','reviewBox'],['I opened the downloaded page and tested the order button',d.tested==='yes','testedBox']];
+ const tasks=[['Name, product and price',d.item&&d.brand&&d.price&&$('price').validity.valid,!d.brand?'brand':!d.item?'item':'price'],['Who it is for and what is included',d.who&&d.features,d.who?'features':'who'],['Delivery and refund terms',d.delivery&&d.policy,d.delivery?'policy':'delivery'],['A way to order',link(d)&&$('email').validity.valid,'pay'],['I read every word on the page',d.review==='yes','reviewBox'],['I opened the downloaded page and tested the order button',d.tested==='yes','testedBox'],['The page is online and its address is added',siteLink(d),'site']],all=tasks.length;
  let done=tasks.filter(t=>t[1]).length;
- paint($('checklist'),'<div class=row><h1>'+(done===6?'Ready to launch':'Launch checklist')+'</h1><b>'+done+' of 6</b></div><progress max=6 value='+done+' aria-label="Launch checklist"></progress>'+tasks.map(([label,ok,k])=>k.endsWith('Box')?'<label class="task'+(ok?' ok':'')+'"><input type=checkbox data-key='+k+' data-check='+k.slice(0,-3)+(ok?' checked':'')+'><span>'+label+'</span></label>':'<div class="task'+(ok?' ok':'')+'"><span class=dot aria-hidden=true></span><span>'+label+'<span class=hide>'+(ok?', done':', to do')+'</span></span>'+(ok?'':'<button type=button data-go='+k+'>Add</button>')+'</div>').join('')+'<p class=tip>Then download your page, put it online, and share the ads with your link.</p>');
- $('score').textContent=done+'/6';
+ paint($('checklist'),'<div class=row><h1>'+(done===all?'Ready to launch':'Launch checklist')+'</h1><b>'+done+' of '+all+'</b></div><progress max='+all+' value='+done+' aria-label="Launch checklist"></progress>'+tasks.map(([label,ok,k])=>k.endsWith('Box')?'<label class="task'+(ok?' ok':'')+'"><input type=checkbox data-key='+k+' data-check='+k.slice(0,-3)+(ok?' checked':'')+'><span>'+label+'</span></label>':'<div class="task'+(ok?' ok':'')+'"><span class=dot aria-hidden=true></span><span>'+label+'<span class=hide>'+(ok?', done':', to do')+'</span></span>'+(ok?'':'<button type=button data-go='+k+'>Add</button>')+'</div>').join('')+'<p class=tip>Share the ads with your link. Printed codes and ready-made words use it too.</p>');
+ $('score').textContent=done+'/'+all;
  let output=$('results');
  if(['price','goal','fee','fixed','variable','overhead','orders'].some(k=>!d[k]||!$(k).validity.valid||!Number.isFinite(+d[k])||+d[k]>1e9)){
  output.textContent='Enter a price and valid costs to compare scenarios.';return}
@@ -86,7 +86,7 @@ function panels(d){
  const selling=tab==='sales',planning=tab==='plan';
  $('sales').hidden=!selling;$('planner').hidden=!planning;$('stage').hidden=selling||planning;$('viewBar').hidden=selling||planning;$('promoOptions').hidden=tab!=='motion';
  if(selling)paintSales();
- plan(d);return selling||planning
+ plan(d);paintWeek(d);return selling||planning
 }
 let old,waiting=null;
 try{revision=localStorage.getItem(store('press2'))||'';let data=JSON.parse(revision||'null');if(data){projects=data.projects;active=data.active}else old=JSON.parse(localStorage.getItem(store('press1')))}catch{conflict=true}
@@ -146,7 +146,7 @@ function parseProjects(data,reset=true){return data.projects.map(p=>({sales:vali
  }
  if(Object.hasOwn(pageDefaults,k)){
  const v=p[k]??pageDefaults[k];
- if(typeof v!=='string'||v.length>2000||k==='accent'&&!isHex(v)||k==='template'&&v!=='Classic'&&!Object.hasOwn(designs,v)||k==='artKind'&&!['auto','shape',...kinds.map(x=>x[0])].includes(v)||k==='opening'&&!['Photo','Split','Headline'].includes(v)||k==='logo'&&!['Show','Only','None'].includes(v)||k==='logoTone'&&v&&!isHex(v)||k==='currency'&&!isCurrency(v)||k==='music'&&!['On','None'].includes(v)||k==='scheme'&&!/^[A-Za-z]{0,20}$/.test(v))throw Error('Invalid design setting.');
+ if(typeof v!=='string'||v.length>2000||k==='accent'&&!isHex(v)||k==='template'&&v!=='Classic'&&!Object.hasOwn(designs,v)||k==='artKind'&&!['auto','shape',...kinds.map(x=>x[0])].includes(v)||k==='opening'&&!['Photo','Split','Headline'].includes(v)||k==='logo'&&!['Show','Only','None'].includes(v)||k==='logoTone'&&v&&!isHex(v)||k==='currency'&&!isCurrency(v)||k==='music'&&!['On','None'].includes(v)||k==='season'&&v&&!seasons.some(s=>s[0]===v)||k==='week'&&v&&!isDay(v)||k==='posted'&&!/^([1-7](,[1-7])*)?$/.test(v)||k==='scheme'&&!/^[A-Za-z]{0,20}$/.test(v))throw Error('Invalid design setting.');
  return [k,v]
  }
  if(k==='layout'||k==='cover'){

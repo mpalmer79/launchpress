@@ -11,6 +11,9 @@ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 500" role="img"
 '<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#fc815b"/><stop offset="1" stop-color="#ffdf94"/></linearGradient></defs><path fill="url(#sky)" d="M0 0H640V500H0Z"/><circle fill="#ffedab" cx="390" cy="177" r="113"/><path fill="#d36146" d="M0 220L110 143 231 224 350 188 420 219 532 150 640 200V500H0Z"/><path fill="#387872" d="M0 165L143 267 272 311 492 234 640 125V500H0Z"/><path fill="#184946" d="M0 218Q270 390 640 229V500H0Z"/><path fill="#f6be74" d="M280 312Q392 315 309 347T463 500H156Q110 409 267 370T280 312"/>'+hills+'<path stroke="#182d2b" stroke-width="4" fill="none" d="M120 95q12 0 20 10q6 -10 20 -10M160 72q9 0 15 8q5 -8 14 -8"/>',
 '<rect width="640" height="500" fill="#1c1845"/><circle cx="320" cy="250" r="166" fill="#927aff"/>'+Array.from({length:21},(_,i)=>'<ellipse cx="320" cy="250" rx="272" ry="78" stroke="#dbffad" stroke-width="2" fill="none" transform="rotate('+(i*5-75)+' 320 250)"/>').join(''),
 '<rect width="640" height="500" fill="#ffb5a1"/>'+[0,1,2,3].map(i=>'<g transform="translate('+(i%2*320+160)+' '+(i<2?110:390)+')">'+Array.from({length:12},(_,j)=>'<ellipse cy="-79" rx="29" ry="78" fill="'+['#ed5121','#ffed9c','#285449','#ed5121'][i]+'" transform="rotate('+j*30+')"/>').join('')+'<circle r="44" fill="#fff3cc"/></g>').join('')][n]+'</svg>'}
+// Where the finished page lives, once the seller has put it online. Print and wording lead there.
+function siteLink(d){try{const u=new URL(d.site);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch{}return ''}
+const siteText=d=>siteLink(d).replace(/^https:\/\/(www\.)?/,'').replace(/\/(index\.html)?$/,'');
 function link(d){
 if(d.pay){try{let u=new URL(d.pay);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch{}return ''}
 return d.email&&$('email').validity.valid?'mailto:'+d.email+'?subject='+encodeURIComponent('Order inquiry: '+d.item):''}

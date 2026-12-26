@@ -64,4 +64,8 @@ After items 3, 6 and 9: a fresh walkthrough and a re-rank, logged below.
 - Second round, after the owner asked for more wow: launch board, living drawings, photo colors, logo marks, Surprise me, MP4 promos, and tests in Firefox and WebKit.
 - Third round (2.1): things to print with QR codes, and scenes that show the designs on a street, at a market and on a parcel. Scenes are drawn, not photos, so there is nothing to license.
 - The board opens after a look is picked because it is the moment that sells the product: one sentence, then a whole launch.
-- Left for later, in order: page hosting, currencies, uploading a logo.
+- Fourth round: own logo, 23 currencies, print shop files, several products with photos, a price list, the page address, a launch week, seasons and ads about each product.
+- The owner asked for bigger steps with fewer approvals. Pull requests are merged once every check passes. Deploying still needs a clear yes.
+- The launch week writes a plainer post when a fact is missing. It never fills the gap with a claim.
+- Season tips only cover holidays with one date everywhere. Mother's Day and the seasons differ by country, so the seller picks them.
+- Left for later: page hosting, which needs the owner's decision.

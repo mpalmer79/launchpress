@@ -91,6 +91,17 @@ function drawStudio(canvas,m,images,scene,s=99){
  write(o.title,x,foot-footer-34*u,bw,room-eye,{rise:true,size:o.size*u,head:true,color:o.titleColor||color,lh:m.lh,up:true,center:o.center});
  if(eye)enter(2,()=>write(o.eyebrow,x,foot-footer-34*u-f.total-34*u,bw,eye-24*u,{size:33*u,color:o.soft||color,up:true,lh:1.25,max:2,center:o.center}))
  }
+ // The season's garland hangs in the free edge above everything. On pictures it gets a soft shadow.
+ let under='';
+ function garland(){
+ const g=m.season,z=(tall?1.9:1)*u,colors=g.by[under]||g.photo,n=Math.max(6,Math.round(w/(116*z))),swag=w/(wide?4:3),drop=x=>{const t=x%swag/swag;return z*(26*4*t*(1-t)-3)};
+ if(!g.by[under]){c.shadowColor='#00000066';c.shadowBlur=10*z}
+ c.lineWidth=2.5*z;c.strokeStyle=colors[colors.length-1];c.beginPath();for(let x=0;x<=w;x+=w/120)c.lineTo(x,drop(x));c.stroke();
+ for(let i=0;i<n;i++){
+ const x=(i+.5)*w/n;c.save();c.translate(x,drop(x));c.rotate(((i*37)%7-3)*.045+(s<9?Math.sin(s*2.4+i*1.3)*.09:0));c.scale(.4*z,.4*z);c.translate(0,50);
+ c.fillStyle=colors[i%colors.length];c.fill(new Path2D(g.paths[i%g.paths.length]),'evenodd');c.restore()
+ }
+ }
  c.save();c.fillStyle=k.bg;c.fillRect(0,0,w,h);
  if(scene==='split'){
  const loud=name==='Poster',ink=loud?k.onAccent:k.ink;
@@ -104,7 +115,7 @@ function drawStudio(canvas,m,images,scene,s=99){
  }else{
  const ih=(h-top-low)*(tall?.5:.46),first=['Atelier','Poster','Market'].includes(name);
  if(first){
- words(pad,top,w-2*pad,h-top-ih-(name==='Atelier'?0:pad)-54*u,ink,{...opts,size:tall?170:128});
+ under=opts.on;words(pad,top,w-2*pad,h-top-ih-(name==='Atelier'?0:pad)-54*u,ink,{...opts,size:tall?170:128});
  const y=h-ih-(name==='Atelier'?0:pad),iw=name==='Atelier'?Math.min(w-2*pad,ih*1.45):w-2*pad;shaped(0,(w-iw)/2,y,iw,ih)
  }else{
  const inset=name==='Nocturne'?pad:0;shaped(0,inset,inset?top*.6:0,w-2*inset,ih+(inset?0:top*.6));
@@ -135,7 +146,7 @@ function drawStudio(canvas,m,images,scene,s=99){
  }
  if(scene==='headline'||scene==='offer'){
  const move=s>=9?0:1-ease(s/1.6),drift=s>=9?0:s*.02,dark=name==='Nocturne',light=name==='Atelier',back=dark||light?k.bg:k.accent,ink=dark||light?k.ink:k.onAccent;
- c.fillStyle=back;c.fillRect(0,0,w,h);
+ c.fillStyle=under=back;c.fillRect(0,0,w,h);
  if(dark){glow(w*(.5+drift*2-move*.4),h*1.02,Math.max(w,h)*(.75+drift),'aa');glow(w/2,-h*.1,Math.max(w,h)*.45,'44')}
  if(light){c.fillStyle=k.soft;const r=Math.min(w,h)*(.43+drift*.4),peak=h*(.16-drift*.3+move*.6);c.beginPath();c.moveTo(w/2-r,h);c.lineTo(w/2-r,peak+r);c.arc(w/2,peak+r,r,Math.PI,0);c.lineTo(w/2+r,h);c.fill()}
  if(name==='Market'){c.fillStyle=k.pop;c.globalAlpha=.22;c.beginPath();c.arc(w*.92,h*.06,Math.min(w,h)*(.3*(1-move)+drift),0,7);c.arc(w*.02,h*.98,Math.min(w,h)*(.24*(1-move)+drift),0,7);c.fill();c.globalAlpha=1}
@@ -146,7 +157,7 @@ function drawStudio(canvas,m,images,scene,s=99){
  }
  if(scene==='list'){
  const deep=name==='Fieldbook',back=deep?k.accent:name==='Atelier'||name==='Market'?k.soft:k.bg,ink=deep?k.onAccent:k.ink;
- c.fillStyle=back;c.fillRect(0,0,w,h);if(name==='Nocturne')glow(w*.5,0,Math.max(w,h)*.6,'77');
+ c.fillStyle=under=back;c.fillRect(0,0,w,h);if(name==='Nocturne')glow(w*.5,0,Math.max(w,h)*.6,'77');
  const items=m.items.slice(0,wide?4:6),lw=wide?w*.36:w-2*pad,hh=wide?h-top-low:(tall?250:190)*u+head0-86*u;
  enter(0,()=>brand(pad,top,lw,ink,back));
  write(m.included,pad,top+head0+2*u,lw,hh-head0-2*u,{rise:true,size:(wide?130:120)*u,head:true,color:name==='Market'?k.link:ink,lh:m.lh});
@@ -162,6 +173,39 @@ function drawStudio(canvas,m,images,scene,s=99){
  if(m.priced);else if(!wide)enter(3+items.length,()=>write(m.price,pad,h-low-46*u,w-2*pad,60*u,{size:46*u,color:ink,max:1}));
  else enter(3+items.length,()=>write(m.price,pad,h-low-46*u,lw,60*u,{size:46*u,color:ink,max:1}))
  }
+ // Every product side by side. One with a photo shows it, one without gets its name in large type.
+ if(scene==='range'){
+ const tiles=m.tiles.slice(0,wide?8:9),n=tiles.length,gap=20*u,x=pad,bw=w-2*pad,title=(tall?230:150)*u,y=top+head0+(wide?0:title),foot=(m.cta?112:0)*u,bh=h-y-low-foot;
+ under=k.bg;if(name==='Nocturne')glow(w*.5,0,Math.max(w,h)*.6,'66');
+ if(wide){enter(0,()=>brand(pad,top,bw*.4,k.ink,k.bg));const tw=measure(m.caps?m.rangeTitle.toUpperCase():m.rangeTitle,62*u,{head:true});write(m.rangeTitle,w-pad-tw,top-6*u,tw+9*u,70*u,{size:62*u,head:true,color:k.link,lh:1,max:1})}
+ else{enter(0,()=>brand(pad,top,bw,k.ink,k.bg));write(m.rangeTitle,pad,top+head0,bw,title-46*u,{rise:true,size:(tall?150:110)*u,head:true,color:k.link,lh:m.lh,max:2})}
+ // The grid whose tiles come closest to square, with the fuller rows last.
+ let cols=1,best=1e9;for(let q=1;q<=n;q++){const r=Math.ceil(n/q),off=Math.abs(Math.log((bw/q)/(bh/r)))+(q*r-n)*.12;if(off<best){best=off;cols=q}}
+ const rows=Math.ceil(n/cols),rh=(bh-gap*(rows-1))/rows,first=n-cols*(rows-1);let at=0;
+ for(let r=0;r<rows;r++){
+ const many=r?cols:first,tw=(bw-gap*(many-1))/many;
+ for(let q=0;q<many;q++){
+ const t=tiles[at],i=at++,tx=x+q*(tw+gap),ty=y+r*(rh+gap),round={Market:44,Nocturne:30,Fieldbook:14,Atelier:8}[name]*u||0,p=Math.min(34*u,tw*.09);
+ enter(1+i*.7,()=>{
+ const broad=tw>rh*1.5;
+ if(t.at>=0&&broad&&m.drawn&&!t.at){
+ // A drawing in a wide tile stands beside its name, so nothing covers it.
+ box(tx,ty,tw,rh,round,k.soft);picture(0,tx+tw*.5,ty,tw*.5,rh,()=>box(tx+tw*.5,ty,tw*.5,rh,round));
+ write(t.name,tx+p,ty+p,tw*.5-2*p,rh*.62-p,{size:Math.min(100*u,rh*.34),head:true,lh:m.caps?1.1:1.05,max:3});if(t.price)write(t.price,tx+p,ty+rh-p,tw*.5-2*p,rh*.24,{size:44*u,max:1,up:true,lh:1})
+ }else if(t.at>=0){
+ const over=m.drawn&&!t.at?Math.min(rh*.36,118*u)*.8:0;if(over)box(tx,ty,tw,rh,round,k.soft);picture(t.at,tx,ty,tw,rh-over,()=>box(tx,ty,tw,rh-over,round));
+ const long=t.name.length>24,lh=Math.min(rh*(long?.5:.38),((t.price?122:78)+(long?46:0))*u),lx=tx+p*.6,ly=ty+rh-lh-p*.6,lw=(broad?Math.min(tw,rh*1.5):tw)-p*1.2;box(lx,ly,lw,lh,round*.6,k.bg);
+ write(t.name,lx+p*.7,ly+lh*.14,lw-p*1.4,lh*(t.price?(long?.48:.36):.72),{size:44*u,head:true,color:k.ink,max:long?2:1,lh:1.08,mid:true});if(t.price)write(t.price,lx+p*.7,ly+lh*(long?.72:.62),lw-p*1.4,lh*(long?.17:.22),{size:32*u,color:k.link,max:1,lh:1,mid:true})
+ }else{
+ const loud=i%2===0;box(tx,ty,tw,rh,round,loud?k.accent:k.soft);const color=loud?k.onAccent:k.ink;
+ write(t.name,tx+p,ty+p,tw-2*p,rh*.62-p,{size:Math.min(120*u,rh*.36),head:true,color,lh:m.caps?1.1:1.05,max:3});if(t.price)write(t.price,tx+p,ty+rh-p,tw-2*p,rh*.24,{size:44*u,color,max:1,up:true,lh:1})
+ }
+ })
+ }
+ }
+ if(m.cta)enter(2+n,()=>{pill(m.cta,w-pad,h-low,k.accent,k.onAccent,true);if(m.tiles.length>n)write('And more',pad,h-low-58*u,bw*.5,44*u,{size:38*u,max:1})})
+ }
+ if(m.season){c.restore();c.save();garland()}
  c.restore()
 }
 function drawMovie(canvas,m,images,time){
@@ -176,19 +220,30 @@ function drawMovie(canvas,m,images,time){
  c.drawImage(off,0,0);c.restore()
 }
 function loadFonts(m){return Promise.all([(m.weight)+' 40px "'+m.head+'"','400 40px "'+m.body+'"','600 40px "'+m.body+'"'].map(f=>document.fonts.load(f,'Aa')))}
-const adLayouts=[['photo','Full picture'],['split','Side by side'],['headline','Headline'],['list','What is included']];
+const adLayouts=[['photo','Full picture'],['split','Side by side'],['headline','Headline'],['list','What is included'],['range','Everything for sale']];
+const layoutsFor=d=>adLayouts.filter(([id])=>id==='range'?offers(d).length:id!=='list'||listOf(d.features).length||offers(d).length);
+// Ads can be about any product. The others borrow the shop's look, with their own name, price, photo and link.
+let adOffer='';
+function aboutOffer(d,o){
+ const shot=shotOf(d,o.name),https=o.url.startsWith('https');
+ return {...d,item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||'Ask for a price',price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,pictureB:'',pictureC:'',cover:'0'}
+}
+const adAbout=d=>{const o=offers(d).find(x=>x.name===adOffer);return o?aboutOffer(d,o):d};
+const adPicker=d=>{const list=offers(d);return list.length?'<label class=adPick>Make it about<select id=adPick data-key=pick><option value="">'+esc(d.item||'Main product')+'</option>'+list.map(o=>'<option value="'+esc(o.name)+'"'+(o.name===adOffer?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>':''};
 // Everything the painter may see. Only public wording goes in: no checkout link, orders or planner numbers.
 function adModel(d,index=formatIndex){
  const [format,w,h]=formats[index],l=look(d),items=listOf(d.features),title=d.headline||d.item||'Your offer',list=frames(d);
  const {bg,ink,accent,soft,pop,onAccent,link:tint}=l,url=link(d),extra=offers(d),priced=!items.length&&extra.length;
  // With nothing listed as included, the list shows what else there is to buy.
  if(priced)items.push(...[{name:d.item||title,price:d.price===''?'':cost(d)},...extra].map(o=>o.name+(o.price&&', '+o.price)));
- const scenes=[{Photo:'photo',Split:'split',Headline:'headline'}[d.opening]||'photo',...(items.length?['list']:[]),'offer'];
+ const scenes=[{Photo:'photo',Split:'split',Headline:'headline'}[d.opening]||'photo',...(items.length&&!priced?['list']:[]),...(extra.length?['range']:[]),'offer'];
  const own=d.logo==='None'?'':ownLogo(d),shown=list.length?list:['data:image/svg+xml;charset=utf-8,'+encodeURIComponent(illustration(d,1000,1000))];
- return {name:l.name,drawn:!list.length,...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
- brand:d.brand||'Your brand',item:d.item||title,who:d.who?'For '+d.who:'',title,eyebrow:title===d.item?(d.who?'For '+d.who:''):d.item,price:cost(d),cta:url?d.callout||(d.pay?'Order now':'Request yours'):'',items,included:priced?'For sale':(sectionWords[l.name]||sectionWords.Atelier)[0],...(priced?{priced}:{}),
+ // Product photos follow the main ones, and the logo stays last.
+ const shots=extra.map(o=>shotOf(d,o.name)),kept=shots.filter(Boolean),tiles=extra.length?[{name:d.item||title,price:d.price===''?'':cost(d),at:0},...extra.map((o,i)=>({name:o.name,price:o.price,at:shots[i]?shown.length+kept.indexOf(shots[i]):-1}))]:null;
+ return {name:l.name,drawn:!list.length,...seasonModel(d,l),...(tiles?{tiles,rangeTitle:'All for sale'}:{}),...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
+ brand:d.brand||'Your brand',item:d.item||title,who:d.who?'For '+d.who:'',title,eyebrow:title===d.item?(d.who?'For '+d.who:''):d.item,price:d.priceText??cost(d),cta:url?d.callout||(d.pay?'Order now':'Request yours'):'',items,included:priced?'For sale':(sectionWords[l.name]||sectionWords.Atelier)[0],...(priced?{priced}:{}),
  duration:Number(d.seconds)||9,transition:d.transition,music:d.music==='On',scenes,
- images:own?[...shown,own]:shown}
+ images:[...shown,...kept,...(own?[own]:[])]}
 }
 function studioMovie(m,d){
  const encoded=JSON.stringify(m).replaceAll('<','\\u003c');
