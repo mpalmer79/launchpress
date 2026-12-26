@@ -8,6 +8,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - `npm test`: fast tests, no build needed
 - `npm run check`: tests, types, lint, build. Must pass before every commit.
 - `npm run e2e`: Chromium tests against the last build. Run after `npm run build`. Must pass before every push. `npm run e2e data` runs one file. `E2E_BROWSER=firefox` or `webkit` picks another engine, as GitHub Actions does.
+- `npm run preview`: the whole app in one file that opens from disk, in `dist/preview/`.
 - `npm run dev`: local app. Mock sign-in at `/signin-with-chatgpt?return_to=/`.
 
 ## Layout

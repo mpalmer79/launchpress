@@ -41,6 +41,12 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_past_pride.sql
 ```
 
+## See it without installing anything
+
+Every run of the checks on GitHub makes a preview: the whole app in one file. Open the repository's Actions tab, choose the latest run and download `launchpress-preview` at the bottom. Unzip it and open the file in a browser on a computer. `npm run preview` makes the same file locally.
+
+Work is saved in that browser only. Cloud copies and private product files need the real server.
+
 ## Check it
 
 ```sh

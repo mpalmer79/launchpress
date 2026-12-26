@@ -1,0 +1,16 @@
+// Packs the whole app into one HTML file that opens from disk, for looking at it without a server.
+// Work saves in that browser only. Cloud copies and private product files need the real server.
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const read=name=>readFileSync(new URL('../frontend/'+name,import.meta.url),'utf8');
+export function previewFile(){
+ // A closing tag inside a script's own text would end the script early.
+ const script=name=>'<script>'+((name==='media.js'?read('photos.js')+'\n':'')+read(name)).replace(/<\/script/gi,'<\\/script').replaceAll('<!--','<\\!--')+'\n</script>';
+ const html=read('index.html').replace('<link rel="stylesheet" href="sales.css">',()=>'<style>'+read('sales.css')+'</style>').replace(/<script src="([\w-]+\.js)"><\/script>/g,(_,name)=>script(name));
+ if(/<script src=|<link rel="stylesheet"/.test(html.replace(/<script>[\s\S]*?<\/script>/g,'')))throw Error('A script or style was not packed.');
+ return html
+}
+if(process.argv[1]===fileURLToPath(import.meta.url)){
+ const out=process.argv[2]||'dist/preview/launchpress-preview.html';mkdirSync(dirname(out),{recursive:true});writeFileSync(out,previewFile());console.log('Open this file in a browser: '+out)
+}

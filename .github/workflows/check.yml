@@ -16,6 +16,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # The whole app in one file, to download from the run's page and open in a browser.
+      - run: npm run preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launchpress-preview
+          path: dist/preview/launchpress-preview.html
+          if-no-files-found: error
+          retention-days: 14
   browser:
     runs-on: ubuntu-latest
     steps:
