@@ -54,7 +54,8 @@
 <div class=panel data-panel=words><h2>The offer</h2>
 <label>Business name<input id=brand maxlength=55></label>
 <label>What you sell<input id=item maxlength=130></label>
-<div class=grid><label>Price (USD)<input type=number inputmode=decimal min=0 step=.01 id=price></label><label>Billing<select id=term><option>One time</option><option>Monthly</option><option>Yearly</option></select></label></div>
+<div class=grid><label>Price<input type=number inputmode=decimal min=0 step=.01 id=price></label><label>Currency<select id=currency></select></label></div>
+<label>Billing<select id=term><option>One time</option><option>Monthly</option><option>Yearly</option></select></label>
 <label id=unitLabel>Price is for <span class=opt>optional</span><input id=unit maxlength=24 placeholder="each, per hour, per person"></label>
 <label>Who it is for <span class=opt>optional</span><input id=who maxlength=100 placeholder="apartment renters"></label>
 <label>What’s included<textarea rows=4 id=features maxlength=1200 placeholder="One per line"></textarea></label>
@@ -91,9 +92,9 @@
 <small>Records stay in this browser unless you save to the private cloud. Backups and CSV files contain customer details, so keep them private. Collected counts paid and delivered orders before fees. Refunds are full amounts only.</small></div>
 <div id=planner hidden><div class=card><div id=checklist></div><input type=hidden id=review><input type=hidden id=tested></div>
 <div class=card><h2>What would you earn?</h2><p>Set a goal and add your real costs. Only you can see this.</p><div class=planGrid><div class=grid>
-<label>Monthly goal ($)<input id=goal type=number inputmode=decimal min=0 step=.01></label><label><span id=volume>Sales per month</span><input id=orders type=number inputmode=numeric min=0 step=1></label>
-<label>Payment fee (%)<input id=fee type=number inputmode=decimal min=0 max=100 step=.01></label><label>Flat fee ($)<input id=fixed type=number inputmode=decimal min=0 step=.01></label>
-<label>Cost per sale ($)<input id=variable type=number inputmode=decimal min=0 step=.01></label><label>Monthly costs ($)<input id=overhead type=number inputmode=decimal min=0 step=.01></label></div><div id=results></div></div></div></div>
+<label>Monthly goal<input id=goal type=number inputmode=decimal min=0 step=.01></label><label><span id=volume>Sales per month</span><input id=orders type=number inputmode=numeric min=0 step=1></label>
+<label>Payment fee (%)<input id=fee type=number inputmode=decimal min=0 max=100 step=.01></label><label>Flat fee<input id=fixed type=number inputmode=decimal min=0 step=.01></label>
+<label>Cost per sale<input id=variable type=number inputmode=decimal min=0 step=.01></label><label>Monthly costs<input id=overhead type=number inputmode=decimal min=0 step=.01></label></div><div id=results></div></div></div></div>
 <div id=promoOptions hidden><label>Length<select id=seconds><option value=6>6 seconds</option><option value=9>9 seconds</option><option value=15>15 seconds</option></select></label><label class=studioOnly>Music<select id=music><option value=On>Made for this look</option><option value=None>No music</option></select></label><label class=studioOnly>Opening<select id=opening><option value=Photo>Full picture</option><option value=Split>Side by side</option><option value=Headline>Headline</option></select></label><label>Change<select id=transition><option>Dissolve</option><option>Wipe</option><option>Cut</option></select></label></div>
 <div id=stage></div>
 </article></main>

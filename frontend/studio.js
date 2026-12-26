@@ -1,5 +1,5 @@
 // Fields added with the designs. Projects saved before them have no template and stay on the 1.7 page, called Classic.
-const pageDefaults={template:'Classic',scheme:'',accent:'#6042ef',artKind:'auto',unit:'',subhead:'',benefits:'',about:'',aboutName:'',questionB:'',answerB:'',questionC:'',answerC:'',closing:'',opening:'Photo',logo:'Show',music:'None',logoTone:''};
+const pageDefaults={template:'Classic',scheme:'',accent:'#6042ef',artKind:'auto',unit:'',subhead:'',benefits:'',about:'',aboutName:'',questionB:'',answerB:'',questionC:'',answerC:'',closing:'',opening:'Photo',logo:'Show',music:'None',logoTone:'',currency:'USD'};
 const defaults={...styleDefaults,...pageDefaults,media:'auto',picture:'',pictureB:'',pictureC:'',logoImage:'',cover:'0',layout:'gallery',delivery:'',policy:'',goal:'5000',fee:'0',fixed:'0',variable:'0',overhead:'0',orders:'50',review:'',tested:''};
 ids.push(...Object.keys(defaults));
 let originalIdea="",projects=[],active=0,revision='',conflict=false,photosLost=false;
@@ -65,7 +65,8 @@ function economics(d,price=+d.price){
  let count=contribution>0?Math.ceil((+d.goal + +d.overhead)*period/contribution-1e-9):null;
  return {count,contribution,net:d.orders*contribution/period-d.overhead,gross:d.orders*price/period}
 }
-const usd=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'});
+// Money in the currency of the open page, or of one order.
+const cash=(n,code=$('currency').value)=>moneyText(n,code);
 function plan(d){
  const tasks=[['Name, product and price',d.item&&d.brand&&d.price&&$('price').validity.valid,!d.brand?'brand':!d.item?'item':'price'],['Who it is for and what is included',d.who&&d.features,d.who?'features':'who'],['Delivery and refund terms',d.delivery&&d.policy,d.delivery?'policy':'delivery'],['A way to order',link(d)&&$('email').validity.valid,'pay'],['I read every word on the page',d.review==='yes','reviewBox'],['I opened the downloaded page and tested the order button',d.tested==='yes','testedBox']];
  let done=tasks.filter(t=>t[1]).length;
@@ -76,9 +77,10 @@ function plan(d){
  output.textContent='Enter a price and valid costs to compare scenarios.';return}
  let a=economics(d),one=d.term==='One time',unit=one?'sales per month':'active subscribers';
  $('volume').textContent=one?'Sales per month':'Active subscribers';
- output.innerHTML='<div class="metric"><small>Estimated monthly profit before tax</small><strong>'+usd(a.net)+'</strong><span>'+usd(a.gross)+' gross • '+usd(a.contribution)+' per payment after variable costs</span></div><h3>Price comparison</h3><small>To earn '+usd(d.goal)+' per month after modeled costs</small><table><thead><tr><th>Price</th><th>Required '+unit+'</th></tr></thead><tbody>'+[.8,1,1.2].map(m=>{let price=Math.round(d.price*m*100)/100,b=economics(d,price);return '<tr><td>'+usd(price)+(m===1?' • Current':'')+'</td><td>'+(b.count===null?'No positive margin':b.count.toLocaleString('en-US'))+'</td></tr>'}).join('')+'</tbody></table><small>'+(d.term==='Yearly'?'Annual payments and per-payment costs are spread over 12 months. ':'')+'Assumes steady volume. Enter actual fees and costs. Estimates exclude taxes and any expenses omitted above.</small>'
+ output.innerHTML='<div class="metric"><small>Estimated monthly profit before tax</small><strong>'+cash(a.net)+'</strong><span>'+cash(a.gross)+' gross • '+cash(a.contribution)+' per payment after variable costs</span></div><h3>Price comparison</h3><small>To earn '+cash(d.goal)+' per month after modeled costs</small><table><thead><tr><th>Price</th><th>Required '+unit+'</th></tr></thead><tbody>'+[.8,1,1.2].map(m=>{let price=Math.round(d.price*m*100)/100,b=economics(d,price);return '<tr><td>'+cash(price)+(m===1?' • Current':'')+'</td><td>'+(b.count===null?'No positive margin':b.count.toLocaleString('en-US'))+'</td></tr>'}).join('')+'</tbody></table><small>'+(d.term==='Yearly'?'Annual payments and per-payment costs are spread over 12 months. ':'')+'Assumes steady volume. Enter actual fees and costs. Estimates exclude taxes and any expenses omitted above.</small>'
 }
 $('plan').onclick=()=>{tab='plan';render()};
+$('currency').replaceChildren(...currencies.map(([code,name])=>new Option(code+', '+name,code)));
 $('artKind').replaceChildren(new Option('Choose for me','auto'),...[...new Map(kinds.map(k=>[k[0],k[5]]))].map(([v,t])=>new Option(t,v)),new Option('Simple shapes','shape'));
 function panels(d){
  const selling=tab==='sales',planning=tab==='plan';
@@ -144,7 +146,7 @@ function parseProjects(data,reset=true){return data.projects.map(p=>({sales:vali
  }
  if(Object.hasOwn(pageDefaults,k)){
  const v=p[k]??pageDefaults[k];
- if(typeof v!=='string'||v.length>2000||k==='accent'&&!isHex(v)||k==='template'&&v!=='Classic'&&!Object.hasOwn(designs,v)||k==='artKind'&&!['auto','shape',...kinds.map(x=>x[0])].includes(v)||k==='opening'&&!['Photo','Split','Headline'].includes(v)||k==='logo'&&!['Show','Only','None'].includes(v)||k==='logoTone'&&v&&!isHex(v)||k==='music'&&!['On','None'].includes(v)||k==='scheme'&&!/^[A-Za-z]{0,20}$/.test(v))throw Error('Invalid design setting.');
+ if(typeof v!=='string'||v.length>2000||k==='accent'&&!isHex(v)||k==='template'&&v!=='Classic'&&!Object.hasOwn(designs,v)||k==='artKind'&&!['auto','shape',...kinds.map(x=>x[0])].includes(v)||k==='opening'&&!['Photo','Split','Headline'].includes(v)||k==='logo'&&!['Show','Only','None'].includes(v)||k==='logoTone'&&v&&!isHex(v)||k==='currency'&&!isCurrency(v)||k==='music'&&!['On','None'].includes(v)||k==='scheme'&&!/^[A-Za-z]{0,20}$/.test(v))throw Error('Invalid design setting.');
  return [k,v]
  }
  if(k==='layout'||k==='cover'){

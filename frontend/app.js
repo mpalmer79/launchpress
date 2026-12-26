@@ -14,8 +14,28 @@ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 500" role="img"
 function link(d){
 if(d.pay){try{let u=new URL(d.pay);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch{}return ''}
 return d.email&&$('email').validity.valid?'mailto:'+d.email+'?subject='+encodeURIComponent('Order inquiry: '+d.item):''}
-const amountText=v=>Number.isFinite(+v)?(+v).toLocaleString('en-US',{style:'currency',currency:'USD'}).replace(/\.00$/,''):'$'+v;
-const cost=d=>d.price===''?'Price on request':amountText(d.price)+({'Monthly':' / month','Yearly':' / year'}[d.term]||(d.unit?' '+d.unit:''));
+// Code, name, how it is written before a number, after a number, and the words that may also mean something else.
+const currencies=[
+['USD','US dollar','US\\$','usd|us dollars','dollars|bucks'],['CAD','Canadian dollar','CA\\$|C\\$|CAD\\s?\\$?','cad|canadian dollars'],['AUD','Australian dollar','AU\\$|A\\$|AUD\\s?\\$?','aud|australian dollars'],['NZD','New Zealand dollar','NZ\\$|NZD\\s?\\$?','nzd|new zealand dollars'],['SGD','Singapore dollar','S\\$|SGD\\s?\\$?','sgd|singapore dollars'],['HKD','Hong Kong dollar','HK\\$|HKD\\s?\\$?','hkd|hong kong dollars'],
+['GBP','British pound','£|GBP','£|gbp|quid','pounds'],['EUR','Euro','€|EUR','€|eur|euros?'],['CHF','Swiss franc','CHF|Fr\\.','chf|swiss francs|francs'],['SEK','Swedish krona','SEK','sek|swedish kronor|kronor'],['NOK','Norwegian krone','NOK','nok|norwegian kroner'],['DKK','Danish krone','DKK','dkk|danish kroner'],['PLN','Polish zloty','PLN|zł','pln|zł|zloty|zlotys'],['CZK','Czech koruna','CZK|Kč','czk|kč|koruna'],
+['INR','Indian rupee','₹|INR|Rs\\.?','₹|inr|rs|rupees'],['JPY','Japanese yen','¥|JPY','¥|jpy|yen'],['PHP','Philippine peso','₱|PHP','php|philippine pesos'],['MXN','Mexican peso','MX\\$|MXN\\s?\\$?','mxn|mexican pesos|pesos'],['BRL','Brazilian real','R\\$|BRL','brl|reais'],['ZAR','South African rand','ZAR','zar','rand'],['NGN','Nigerian naira','₦|NGN','ngn|naira'],['KES','Kenyan shilling','KES|KSh','kes|ksh|kenyan shillings'],['AED','UAE dirham','AED','aed|dirhams']];
+const isCurrency=v=>currencies.some(c=>c[0]===v);
+const moneyText=(v,code)=>Number(v).toLocaleString('en-US',{style:'currency',currency:isCurrency(code)?code:'USD'}).replace(/\u00a0/g,' ');
+// Finds which currency a sentence uses and writes its prices with a plain $, the way the parser reads them.
+function readMoney(raw){
+ const number='(\\d[\\d.,]*\\d|\\d)',plain=n=>/^\d{1,3}(?:\.\d{3})*,\d{1,2}$/.test(n)?n.replaceAll('.','').replace(',','.'):/^\d{1,3}(?:\.\d{3})+$/.test(n)?n.replaceAll('.',''):n,signs=/[$£€₹¥₱₦]/.test(raw);
+ let best=null;
+ for(const [code,,before,after,words] of currencies){
+ const rule='(?<![\\p{L}\\d$])(?:'+before+')\\s?'+number+'|'+(['CAD','AUD','NZD','SGD','HKD','USD','MXN'].includes(code)?'\\$?':'(?<![$\\d.,])')+number+'\\s?(?:'+after+(words&&!signs?'|(?:'+words+')(?!\\s+of\\b)':'')+')(?![\\p{L}\\d])';
+ // Browsers from before 2023 cannot read this rule. They keep reading dollars.
+ let found;try{found=raw.match(RegExp(rule,'iu'))}catch{return {text:raw.replace(/\b(\d[\d,]*(?:\.\d{1,2})?)\s*(?:dollars|usd|bucks)\b/gi,'$$$1'),currency:'USD'}}
+ if(found&&(!best||found.index<best.at))best={at:found.index,code,rule}
+ }
+ if(!best)return {text:raw,currency:'USD'};
+ return {text:raw.replace(RegExp(best.rule,'giu'),(_,a,b)=>'$'+plain(a||b)),currency:best.code}
+}
+const amountText=(v,code)=>Number.isFinite(+v)?moneyText(v,code).replace(/\.00$/,''):'$'+v;
+const cost=d=>d.price===''?'Price on request':amountText(d.price,d.currency)+({'Monthly':' / month','Yearly':' / year'}[d.term]||(d.unit?' '+d.unit:''));
 function page(d,preview){
 if(designs[d.template])return studioPage(d,preview);
 let url=link(d),[bg,ink]=brandColors(d);

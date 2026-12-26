@@ -67,7 +67,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 ## Known limits, in suggested order
 
 1. Launchpress does not host pages. Sellers must put the file online themselves.
-2. Prices are in US dollars, and the parser reads English only.
+2. The parser reads English only, and prices are written the English way (€1,200.50) in every currency.
 3. The embedded fonts cover Latin letters. Other scripts fall back to system fonts.
 4. No total storage cap per user for private files (8 MB per file) or custom photos (500 KB per photo).
 5. Browsers without H.264 recording save promos as WebM, which some apps do not accept.

@@ -12,13 +12,16 @@ function validateSales(rows=[]){
  let keys=['ref','name','email','item','brand','date','url','state','changed'];
  if(keys.some(k=>typeof o[k]!=='string'||o[k].length>1500)||!o.ref.trim()||refs.has(o.ref.toLowerCase())||!states.includes(o.state)||!emailOK(o.email)||!Number.isSafeInteger(o.cents)||o.cents<0||o.cents>999999999||o.url&&!safeURL(o.url))throw Error('An order record is invalid.');
  refs.add(o.ref.toLowerCase());
- return {...Object.fromEntries(keys.map(k=>[k,o[k]])),cents:o.cents,...(typeof o.at==='string'&&o.at.length<30&&Number.isFinite(Date.parse(o.at))?{at:o.at}:{})}
+ return {...Object.fromEntries(keys.map(k=>[k,o[k]])),cents:o.cents,...(typeof o.at==='string'&&o.at.length<30&&Number.isFinite(Date.parse(o.at))?{at:o.at}:{}),...(isCurrency(o.currency)?{currency:o.currency}:{})}
  })
 }
 function resetSales(){
  customerMode=false;exactEmail='';$('queryOrders').value='';$('filterOrders').selectedIndex=0;
 }
-function totals(rows){return rows.reduce((sum,o)=>sum+(['Paid','Delivered'].includes(o.state)?o.cents:0),0)}
+// Orders keep the currency they were recorded in. Older ones were all in US dollars. Totals never mix two.
+const orderCurrency=o=>o.currency||'USD';
+const counted=o=>['Paid','Delivered'].includes(o.state)&&orderCurrency(o)===$('currency').value;
+function totals(rows){return rows.reduce((sum,o)=>sum+(counted(o)?o.cents:0),0)}
 function customers(rows){
  const map=new Map();
  for(let o of rows){let k=o.email.toLowerCase();if(!map.has(k))map.set(k,[]);map.get(k).push(o)}
@@ -34,24 +37,24 @@ const monthKey=t=>t.getFullYear()*12+t.getMonth();
 const monthName=(k,style)=>new Date(Math.floor(k/12),k%12,1).toLocaleDateString('en-US',{month:style});
 function months(rows,now=new Date()){
  const end=monthKey(now),list=Array.from({length:6},(_,i)=>({key:end-5+i,cents:0,count:0}));let undated=0;
- for(const o of rows)if(['Paid','Delivered'].includes(o.state)){
+ for(const o of rows)if(counted(o)){
  const t=orderTime(o);if(!t){undated++;continue}
  const m=list[monthKey(t)-end+5];if(m){m.cents+=o.cents;m.count++}
  }
  return {list,undated}
 }
 function paintOverview(rows){
- const {list,undated}=months(rows),now=list[5],before=list[4],top=Math.max(...list.map(m=>m.cents)),paid=rows.filter(o=>['Paid','Delivered'].includes(o.state)).length;
- $('collectedNote').textContent=paid?paid+(paid===1?' order, ':' orders, ')+usd(totals(rows)/100/paid)+' average':'No paid orders yet';
- $('monthTotal').textContent=usd(now.cents/100);
- $('monthNote').textContent=before.cents?usd(before.cents/100)+' in '+monthName(before.key,'long'):now.count+(now.count===1?' order':' orders');
+ const {list,undated}=months(rows),now=list[5],before=list[4],top=Math.max(...list.map(m=>m.cents)),paid=rows.filter(counted).length,other=rows.filter(o=>['Paid','Delivered'].includes(o.state)).length-paid;
+ $('collectedNote').textContent=paid?paid+(paid===1?' order, ':' orders, ')+cash(totals(rows)/100/paid)+' average':'No paid orders yet';if(other)$('collectedNote').textContent+='. '+other+' in another currency not counted';
+ $('monthTotal').textContent=cash(now.cents/100);
+ $('monthNote').textContent=before.cents?cash(before.cents/100)+' in '+monthName(before.key,'long'):now.count+(now.count===1?' order':' orders');
  $('chart').hidden=!top;
- paint($('chart'),'<figcaption>Collected by month</figcaption><div class=bars>'+list.map(m=>'<div><span>'+(m.cents?usd(m.cents/100).replace(/\.00$/,''):'')+'</span><i style="height:'+(m.cents?Math.max(3,Math.round(m.cents/top*96)):0)+'px"></i><small>'+monthName(m.key,'short')+'</small></div>').join('')+'</div>'+(undated?'<small>'+undated+' older order(s) have no readable date. Edit them to add one.</small>':''))
+ paint($('chart'),'<figcaption>Collected by month</figcaption><div class=bars>'+list.map(m=>'<div><span>'+(m.cents?cash(m.cents/100).replace(/\.00$/,''):'')+'</span><i style="height:'+(m.cents?Math.max(3,Math.round(m.cents/top*96)):0)+'px"></i><small>'+monthName(m.key,'short')+'</small></div>').join('')+'</div>'+(undated?'<small>'+undated+' older order(s) have no readable date. Edit them to add one.</small>':''))
 }
 function paintSales(){
  const rows=ordersForProject(),groups=customers(rows),q=$('queryOrders').value.trim().toLowerCase(),filter=$('filterOrders').value;
  $('storeName').textContent='Orders for '+(projects[active].brand||'this page');
- $('collected').textContent=usd(totals(rows)/100);
+ $('collected').textContent=cash(totals(rows)/100);
  $('ready').textContent=rows.filter(o=>o.state==='Paid').length;
  $('people').textContent=groups.length;paintOverview(rows);
  $('filterOrders').hidden=customerMode;$('salesTools').hidden=!rows.length;$('exportSales').hidden=!rows.length;
@@ -61,11 +64,11 @@ function paintSales(){
  $('listCustomers').setAttribute('aria-pressed',customerMode);
  let match=o=>exactEmail?o.email.toLowerCase()===exactEmail:[o.name,o.email,o.item,o.ref].some(s=>s.toLowerCase().includes(q));
  let items=customerMode?groups.map(g=>{
- let o=g[0];return !g.some(match)?'':'<div class=record><div class=row><b>'+esc(o.name)+'</b><b>'+usd(totals(g)/100)+'</b></div><small>'+esc(o.email)+' · '+g.length+' order(s)</small>'+actionButton('history',rows.indexOf(o),'View history')+' '+actionButton('forget',rows.indexOf(o),'Delete customer')+'</div>'
+ let o=g[0];return !g.some(match)?'':'<div class=record><div class=row><b>'+esc(o.name)+'</b><b>'+cash(totals(g)/100)+'</b></div><small>'+esc(o.email)+' · '+g.length+' order(s)</small>'+actionButton('history',rows.indexOf(o),'View history')+' '+actionButton('forget',rows.indexOf(o),'Delete customer')+'</div>'
  }):rows.map((o,i)=>{
  if(!match(o)||filter!=='All orders'&&filter!==o.state)return '';
  let buttons={Pending:[['paid','Mark paid'],['cancel','Cancel']],Paid:[['file','Attach file'],['deliver','Send link'],['refund','Record refund']],Delivered:[['refund','Record refund']],Refunded:[],Cancelled:[]};
- return '<div class=record><div class=row><b>'+esc(o.name)+'</b><span class="tag '+o.state+'">'+o.state+'</span></div><small>'+esc(o.email)+'</small><div class=row><span>'+esc(o.item)+'</span><b>'+usd(o.cents/100)+'</b></div><small>'+esc(o.ref)+' · '+esc(o.date)+' · Updated '+esc(o.changed)+'</small><div class=row>'+[...buttons[o.state],['edit','Edit'],['remove','Delete']].map(([a,t])=>actionButton(a,i,t)).join('')+'</div></div>'
+ return '<div class=record><div class=row><b>'+esc(o.name)+'</b><span class="tag '+o.state+'">'+o.state+'</span></div><small>'+esc(o.email)+'</small><div class=row><span>'+esc(o.item)+'</span><b>'+cash(o.cents/100,orderCurrency(o))+'</b></div><small>'+esc(o.ref)+' · '+esc(o.date)+' · Updated '+esc(o.changed)+'</small><div class=row>'+[...buttons[o.state],['edit','Edit'],['remove','Delete']].map(([a,t])=>actionButton(a,i,t)).join('')+'</div></div>'
  });
  $('records').innerHTML=items.join('')||(rows.length?'<div class="record empty"><h3>No matches</h3><p>Change the search or filter.</p></div>':'<div class="record empty"><h3>No orders yet</h3><p>When someone buys or asks, record it here. You will see who paid, what to deliver next and how each month went.</p></div>')
 }
@@ -95,7 +98,7 @@ function modal(title,body,button,run,follow=true){
 }
 const stamp=()=>new Date().toLocaleString();
 const dayText=t=>t?[t.getFullYear(),t.getMonth()+1,t.getDate()].map(n=>String(n).padStart(2,'0')).join('-'):'';
-const orderFields=(o,state)=>'<label>Customer name<input id=buyer required maxlength=90 value="'+esc(o.name)+'"></label><label>Email<input id=address type=email required maxlength=200 value="'+esc(o.email)+'"></label><label>Product or service<input required id=product maxlength=130 value="'+esc(o.item)+'"></label><div class=grid><label>Amount (USD)<input id=amount type=number inputmode=decimal min=0 max=9999999.99 step=.01 required value="'+esc(o.amount)+'"></label><label>Order date<input id=placed type=date value="'+o.day+'" max="'+dayText(new Date())+'"></label></div><label>Order or invoice number<input id=reference maxlength=80 required placeholder="INV-1001" value="'+esc(o.ref)+'"></label>'+(state?'<label>Status<select id=orderState>'+states.map(s=>'<option'+(s===state?' selected':'')+'>'+s+'</option>').join('')+'</select></label>':'');
+const orderFields=(o,state)=>'<label>Customer name<input id=buyer required maxlength=90 value="'+esc(o.name)+'"></label><label>Email<input id=address type=email required maxlength=200 value="'+esc(o.email)+'"></label><label>Product or service<input required id=product maxlength=130 value="'+esc(o.item)+'"></label><div class=grid><label>Amount ('+esc(orderCurrency(o))+')<input id=amount type=number inputmode=decimal min=0 max=9999999.99 step=.01 required value="'+esc(o.amount)+'"></label><label>Order date<input id=placed type=date value="'+o.day+'" max="'+dayText(new Date())+'"></label></div><label>Order or invoice number<input id=reference maxlength=80 required placeholder="INV-1001" value="'+esc(o.ref)+'"></label>'+(state?'<label>Status<select id=orderState>'+states.map(s=>'<option'+(s===state?' selected':'')+'>'+s+'</option>').join('')+'</select></label>':'');
 // Checks the form. `except` is the row being edited, which may keep its own reference.
 function readOrder(rows,except=-1){
  const ref=$('reference').value.trim(),email=$('address').value.trim().toLowerCase(),name=$('buyer').value.trim(),item=$('product').value.trim(),cents=Math.round(100*Number($('amount').value)),day=$('placed').value;
@@ -105,16 +108,16 @@ function readOrder(rows,except=-1){
 }
 $('newOrder').onclick=()=>{
  const d=fields(),today=dayText(new Date());
- modal('Record order','<p>One payment or invoice. Never enter card or bank details.</p>'+orderFields({name:'',email:'',item:d.item,amount:d.price,ref:'',day:today}),'Save as pending',rows=>{
+ modal('Record order','<p>One payment or invoice. Never enter card or bank details.</p>'+orderFields({name:'',email:'',item:d.item,amount:d.price,currency:d.currency,ref:'',day:today}),'Save as pending',rows=>{
  const {day,...o}=readOrder(rows),t=day&&day!==today?new Date(day+'T12:00'):new Date();
- return [{...o,date:t.toLocaleString(),at:t.toISOString(),changed:stamp(),brand:d.brand,url:'',state:'Pending'},...rows]
+ return [{...o,date:t.toLocaleString(),at:t.toISOString(),changed:stamp(),brand:d.brand,url:'',state:'Pending',currency:d.currency},...rows]
  })
 };
 $('records').onclick=e=>{
  let btn=e.target.closest('button');if(!btn)return;
  let i=+btn.dataset.index,o=ordersForProject()[i],a=btn.dataset.action;
  if(a==='history'){resetSales();exactEmail=o.email.toLowerCase();$('queryOrders').value=o.email;paintSales();return}
- let info='<p><b>'+esc(o.name)+'</b><br>'+esc(o.email)+'<br>'+esc(o.ref)+' · '+esc(o.item)+' · '+usd(o.cents/100)+'</p>';
+ let info='<p><b>'+esc(o.name)+'</b><br>'+esc(o.email)+'<br>'+esc(o.ref)+' · '+esc(o.item)+' · '+cash(o.cents/100,orderCurrency(o))+'</p>';
  let update=(state,url='')=>rows=>rows.map((row,j)=>j===i?{...row,state,url,changed:stamp()}:row);
  if(a==='edit'){
  const was=dayText(orderTime(o));
@@ -151,6 +154,6 @@ function csvCell(v){
  return '"'+s.replaceAll('"','""')+'"'
 }
 $('exportSales').onclick=()=>{
- let table=[['Reference','Recorded','Customer','Email','Offer','Amount USD','Status','Updated'],...ordersForProject().map(o=>[o.ref,o.date,o.name,o.email,o.item,(o.cents/100).toFixed(2),o.state,o.changed])];
+ let table=[['Reference','Recorded','Customer','Email','Offer','Amount','Currency','Status','Updated'],...ordersForProject().map(o=>[o.ref,o.date,o.name,o.email,o.item,(o.cents/100).toFixed(2),orderCurrency(o),o.state,o.changed])];
  download('orders.csv','\ufeff'+table.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8')
 }
