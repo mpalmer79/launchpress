@@ -29,9 +29,18 @@ test('ordinary sentences are understood',()=>{
  ['My business Ember & Oak sells soy candles for renters at 24 dollars',{brand:'Ember & Oak',item:'Soy candles',who:'renters',price:'24'}],
  ['Dog walking for busy apartment owners at $18 per visit called Second Lap. Includes a walk and water.',{brand:'Second Lap',item:'Dog walking',who:'busy apartment owners',unit:'per visit'}],
  ['Meal plans for people with diabetes at $15/month',{item:'Meal plans',who:'people with diabetes',term:'Monthly',unit:''}],
- ['Coaching from $80 to $120 per session',{item:'Coaching',price:'80',unit:'per session'}],
+ ['Coaching from $80 to $120 per session',{item:'Coaching',price:'80',unit:'per session and up'}],
  ['Sell soy candles with wooden wicks for $24',{item:'Soy candles',price:'24',features:'wooden wicks'}],
  ['A massage at $60 for 90 minutes',{item:'Massage',price:'60',who:'',features:'90 minutes'}],
+ ['I bake custom birthday cakes. Prices start at $65. Gluten free available.',{item:'Custom birthday cakes',price:'65',unit:'and up',features:'Gluten free available.'}],
+ ['Hi! I\'m a photographer and I do family portraits for $200',{item:'Family portraits',price:'200'}],
+ ['My name is Dana and I sell vintage lamps for $80',{item:'Vintage lamps',brand:'Vintage Lamps'}],
+ ['I knit scarves, hats, and mittens. $30 each',{item:'Scarves, hats, and mittens',unit:'each',features:''}],
+ ['I want to sell my ebook about sourdough for beginners, it\'s $12',{item:'Ebook about sourdough',who:'beginners',price:'12',features:''}],
+ ['Personal training sessions - $55/session - 60 minutes, custom plan',{item:'Personal training sessions',unit:'per session',features:'60 minutes, custom plan'}],
+ ['Notion template for students, $9: class tracker, reading list',{who:'students',features:'class tracker, reading list'}],
+ ['I tutor math for middle schoolers at $35/hr',{item:'Math tutoring',who:'middle schoolers',unit:'per hour'}],
+ ['I clean houses in Dover for $120 per visit, supplies included',{item:'Cleaning houses in Dover',brand:'Cleaning Houses',features:'supplies included'}],
  ['Mugs for £24',{item:'Mugs',price:''}]
  ]){const got=parse(text);for(const k in want)assert.equal(got[k],want[k],text+' -> '+k)}
 });

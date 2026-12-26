@@ -17,7 +17,7 @@ function content(d){
  const items=listOf(d.features),url=link(d),soon=!url;
  return {items,url,brand:d.brand||'Your brand',item:d.item||'Your offer',who:d.who,title:d.headline||d.item||'Your offer',price:cost(d),
  eyebrow:(d.item||'')+(d.who?' for '+d.who:''),
- sub:d.subhead||(items.length?'Includes '+sentence(items)+'.':d.who?'Made for '+d.who+'.':''),
+ sub:d.subhead||(items.length?'Includes '+(items.length>4||items.join().length>120?sentence(items.slice(0,2)).replace(/ and (?!.* and )/,', ')+' and more.':sentence(items)+'.'):d.who?'Made for '+d.who+'.':''),
  cta:soon?'Orders opening soon':d.callout||(d.pay?'Order now':'Request yours'),
  benefits:pairs(d.benefits),about:d.about,aboutName:d.aboutName,
  faqs:[[d.question,d.answer],[d.questionB,d.answerB],[d.questionC,d.answerC]].filter(([q,a])=>q&&a),

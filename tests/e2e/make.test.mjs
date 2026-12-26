@@ -20,7 +20,8 @@ for(const [name,width,height] of [['desktop',1360,850],['phone',390,844]])test('
 test('typing updates the preview in place, clicking the page finds the field, undo works',async t=>{
  const page=await visit(t),frame=await make(page);
  await frame.locator('h1').waitFor();
- const same=await page.evaluate(()=>{const d=document.querySelector('#device iframe').contentDocument;d.documentElement.dataset.mark='1';d.documentElement.style.scrollBehavior='auto';d.scrollingElement.scrollTop=300;return d.scrollingElement.scrollTop});
+ // The browser may nudge the scroll itself when a headline wraps to another line count. Off here, so only our own patching is measured.
+ const same=await page.evaluate(()=>{const d=document.querySelector('#device iframe').contentDocument;d.documentElement.dataset.mark='1';d.documentElement.style.scrollBehavior='auto';d.documentElement.style.overflowAnchor='none';d.scrollingElement.scrollTop=300;return d.scrollingElement.scrollTop});
  await page.click('.ptabs [data-panel=words]');
  await page.fill('#headline','Three scents <b>at home</b>');
  await frame.locator('h1',{hasText:'Three scents <b>at home</b>'}).waitFor();

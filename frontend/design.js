@@ -43,17 +43,18 @@ const kinds=[
  ['music',/\b(music\w*|guitars?|pianos?|sing(ing|er)?|songs?|beats?|drums?|violins?|vinyl|dj)\b/i,'Turn it up.','Poster','Tomato','Music'],
  ['camera',/\b(photo(s|graph\w*)?|portraits?|video(s|graph\w*)?|film(s|ing)?|headshots?|presets?)\b/i,'Look a little longer.','Grid','Signal','Camera'],
  ['weight',/\b(fitness|workouts?|gym|yoga|pilates|strength|personal train(er|ing)|running|marathon)\b/i,'Show up. Start here.','Poster','Pine','Fitness'],
- ['home',/\b(clean(ing|er)?|handyman|plumb\w+|paint(ing|er)s?|repairs?|house ?sitting|moving|organi[sz](ing|er)|interiors?|furniture|shel(f|ves))\b/i,'Come home to this.','Grid','Blueprint','Home'],
+ ['home',/\b(clean(ing|er)?|handyman|plumb\w+|paint(ing|er)s?|repairs?|house ?sitting|moving|organi[sz](ing|er)|interiors?|furniture|lamps?|rugs?|decor|shel(f|ves))\b/i,'Come home to this.','Grid','Blueprint','Home'],
  ['book',/\b(books?|e-?books?|guides?|journals?|planners?|zines?|workbooks?|notebooks?|stor(y|ies)|novels?|newsletters?|stationery)\b/i,'Open to page one.','Atelier','Sage','Book'],
  ['chat',/\b(coach(ing)?|tutor(ing|s)?|lessons?|mentor\w*|consult\w*|therap\w+|calls?|class(es)?|workshops?|teach\w*|counsel\w*)\b/i,'Start where you are.','Atelier','Slate','Conversation'],
+ ['book',/\b(resumes?|cover letters?|copywriting|proofreading|editing|writing|translation)\b/i,'Say it better.','Atelier','Slate','Book'],
  ['screen',/\b(bookkeeping|accounting|tax(es)?|payroll|invoic\w+)\b/i,'Close the books.','Nocturne','Aurora','Screen'],
- ['screen',/\b(websites?|apps?|software|templates?|courses?|online|digital|spreadsheets?|marketing|designs?|logos?|notion|code|coding|social media|virtual assistant|resumes?)\b/i,'Open a new tab.','Nocturne','Aurora','Screen'],
+ ['screen',/\b(websites?|apps?|software|templates?|courses?|online|digital|spreadsheets?|marketing|designs?|logos?|notion|code|coding|social media|virtual assistant)\b/i,'Start with a clean page.','Nocturne','Aurora','Screen'],
  ['print',/\b(prints?|posters?|art|artwork|paintings?|illustrations?|stickers?|cards?|calligraphy)\b/i,'Give the wall something to say.','Poster','Marigold','Art print'],
  ['toy',/\b(toys?|kids?|bab(y|ies)|children|games?|puzzles?|plush\w*)\b/i,'Playtime starts here.','Market','Sky','Toys'],
  ['box',/\b(box(es)?|subscription|kits?|gifts?|bundles?|sets?|hampers?)\b/i,'Open it up.','Market','Peach','Gift box']
 ];
-// The product decides. Contents only help when the product says nothing.
-const kindOf=d=>kinds.find(k=>k[0]===d.artKind)||kinds.find(k=>k[1].test(d.item||''))||kinds.find(k=>k[1].test(d.features||''));
+// The product decides, and an ebook about bread is a book. Contents only help when the product says nothing.
+const kindOf=d=>kinds.find(k=>k[0]===d.artKind)||(/\b(e-?books?|workbooks?|cookbooks?|zines?|novels?)\b/i.test(d.item||'')&&kinds.find(k=>k[0]==='book'))||kinds.find(k=>k[1].test(d.item||''))||kinds.find(k=>k[1].test(d.features||''));
 const kindArt={
  candle:c=>'<path fill="'+c.pop+'" d="M0-262c44 52 52 84 52 112a52 52 0 0 1-104 0c0-34 26-54 52-112z"/><path fill="'+c.bg+'" d="M0-190c20 26 24 38 24 52a24 24 0 0 1-48 0c0-16 12-26 24-52z"/><path stroke="'+c.ink+'" stroke-width="7" stroke-linecap="round" d="M0-104v34"/><rect x="-128" y="-66" width="256" height="300" rx="26" fill="'+c.accent+'"/><ellipse cy="-62" rx="128" ry="26" fill="'+mix(c.accent,c.bg,.45)+'"/><rect x="-84" y="38" width="168" height="126" rx="4" fill="'+c.bg+'"/><path stroke="'+c.ink+'" stroke-width="5" d="M-52 78H52M-52 100H52M-24 124H24"/><path fill="'+c.ink+'" opacity=".12" d="M74-46q54-6 54-20v274q0 26-26 26H74z"/>',
  bottle:c=>'<rect x="-34" y="-250" width="68" height="78" rx="10" fill="'+c.ink+'"/><path fill="'+c.accent+'" d="M-40-172h80v34q66 22 66 92v244q0 36-36 36H-70q-36 0-36-36V-46q0-70 66-92z"/><rect x="-106" y="-6" width="212" height="150" fill="'+c.bg+'"/><circle cy="50" r="30" fill="'+c.pop+'"/><path stroke="'+c.ink+'" stroke-width="5" d="M-54 108H54"/><path fill="#fff" opacity=".18" d="M-84-30q0-44 30-66v320h-30z"/><g transform="translate(178 128)"><rect x="-54" y="-20" width="108" height="126" rx="14" fill="'+c.pop+'"/><rect x="-60" y="-52" width="120" height="38" rx="8" fill="'+c.ink+'"/></g>',
