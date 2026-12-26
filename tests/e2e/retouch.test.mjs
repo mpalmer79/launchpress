@@ -6,6 +6,16 @@ import {visit,make,accessible} from './helpers.mjs';
 const photo=(page,busy)=>page.evaluate(busy=>{const c=document.createElement('canvas');c.width=900;c.height=700;const x=c.getContext('2d');x.fillStyle='#d2ccc2';x.fillRect(0,0,900,700);if(busy){x.fillStyle='#4a6a55';for(let i=0;i<18;i++)for(let j=i%2;j<14;j+=2)x.fillRect(i*50,j*50,50,50)}
  x.save();x.translate(470,500);x.scale(1,.18);const g=x.createRadialGradient(0,0,0,0,0,260);g.addColorStop(0,'#00000066');g.addColorStop(1,'#00000000');x.fillStyle=g;x.fillRect(-300,-300,600,600);x.restore();x.fillStyle='#a8421f';x.fillRect(300,200,300,300);return c.toDataURL('image/png').split(',')[1]},busy).then(s=>({name:'a.png',mimeType:'image/png',buffer:Buffer.from(s,'base64')}));
 
+test('a new seller can lift the product in all six looks before picking one',async t=>{
+ const page=await visit(t),looks=()=>page.evaluate(()=>[...document.querySelectorAll('#wLooks iframe')].filter(f=>f.contentDocument.querySelector('.hero img.cut')).length);
+ await page.fill('#wIdea','Clay boxes for £24 called Slow Kiln');await page.setInputFiles('#wPhotos',await photo(page));await page.getByText('1 photo added').waitFor();await page.click('#wGo');
+ await page.getByLabel('Lift my product off').waitFor();assert.equal(await looks(),0,'the photo is shown as it is first');await accessible(page,'looks with a lift');
+ await page.getByLabel('Lift my product off').check();await page.waitForFunction(()=>[...document.querySelectorAll('#wLooks iframe')].every(f=>f.contentDocument.querySelector('.hero img.cut')));
+ await page.getByLabel('Lift my product off').uncheck();await page.waitForFunction(()=>![...document.querySelectorAll('#wLooks iframe')].some(f=>f.contentDocument.querySelector('img.cut')));
+ await page.getByLabel('Lift my product off').check();await page.click('#wLooks button >> nth=1');await page.waitForFunction(()=>$('welcome').hidden);assert.equal(await page.inputValue('#cutouts'),'picture');
+ // A photo that cannot be cut cleanly gets no offer.
+ const other=await visit(t);await other.fill('#wIdea','Clay boxes for £24');await other.setInputFiles('#wPhotos',await photo(other,true));await other.getByText('1 photo added').waitFor();await other.click('#wGo');await other.locator('#wLooks button').first().waitFor();assert.equal(await other.isVisible('#wLiftBox'),false)
+});
 test('a product is lifted off a plain background and stands on the shop color, and undo brings the photo back',async t=>{
  const page=await visit(t);await make(page);await page.getByRole('button',{name:'Photos',exact:true}).first().click();assert.equal(await page.isVisible('#photoStudio'),false,'nothing to improve yet');
  await page.setInputFiles('#uploadPhoto',await photo(page));await page.locator('#photoLift').waitFor();const before=await page.inputValue('#picture');await accessible(page,'photo studio');
