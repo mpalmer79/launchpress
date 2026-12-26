@@ -10,6 +10,7 @@ Type one sentence about what you sell. Get a designed sales page, matching ads a
 - **Ads:** four layouts in four sizes (PNG), a fifth that shows everything for sale, and ads about any one product, in the same design, plus social, ad and email wording.
 - **Promo:** a short video with original music, or silent, saved as MP4 or WebM, or animated HTML.
 - **Board:** everything side by side, with a logo mark or your own logo, and colors that can come from your own photo.
+- **Photo studio:** better light in one tap, and products lifted off a plain background onto your shop's color. Photos are not uploaded for this.
 - **Things to print:** flyer, price sign, business card, thank you card, sticker and, with several products, a price list as PDF at true size, with a QR code that opens your page once it is online, or your checkout link or email. One tick makes files for a print shop, with color past the cut line.
 - **Scenes:** a street poster, a market stall and a packed parcel, drawn with your real designs in them (PNG).
 - **Launch kit:** one ZIP with all of the above.

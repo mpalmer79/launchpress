@@ -46,8 +46,8 @@ function drawStudio(canvas,m,images,scene,s=99){
  return f.total
  }
  function picture(i,x,y,bw,bh,clip){
- const img=images[i%images.length],zoom=s>=9?1:1+.14*(1-ease(s/1.3))+s*.016,r=zoom*Math.max(bw/img.naturalWidth,bh/img.naturalHeight),iw=img.naturalWidth*r,ih=img.naturalHeight*r;
- c.save();clip();c.clip();c.drawImage(img,x+(bw-iw)/2,y+(bh-ih)/2,iw,ih);c.restore()
+ const img=images[i%images.length],zoom=s>=9?1:1+.14*(1-ease(s/1.3))+s*.016,r=zoom*Math.max(bw/img.naturalWidth,bh/img.naturalHeight),cut=m.cuts?.includes(i),fit=cut?zoom*Math.min(bw/img.naturalWidth,bh/img.naturalHeight):r,iw=img.naturalWidth*fit,ih=img.naturalHeight*fit;
+ c.save();clip();c.clip();if(cut){c.fillStyle=k.soft;c.fillRect(x,y,bw,bh)}c.drawImage(img,x+(bw-iw)/2,y+(bh-ih)/2,iw,ih);c.restore()
  }
  function shaped(i,x,y,bw,bh){
  picture(i,x,y,bw,bh,()=>{
@@ -127,10 +127,10 @@ function drawStudio(canvas,m,images,scene,s=99){
  if(scene==='photo'){
  const cw=wide?w*.46:w-2*pad*.7,ch=wide?h-2*pad*.7:Math.min(h*.5,690*u),x=pad*.7,y=wide?pad*.7:h-ch-(tall?low*.75:pad*.7);
  // Drawings are centered in the part the panel leaves free. Photos fill the whole picture.
- if(m.drawn){
- const fx=wide?x+cw:0,fy=0,fw=w-fx,fh=wide?h:y,side=Math.max(fw,fh)*(name==='Poster'?1.3:1.04),px=fx+(fw-side)/2,py=fy+(fh-side)/2;
- c.fillStyle=name==='Poster'?k.pop:k.soft;c.fillRect(0,0,w,h);
- if(name==='Atelier'){c.fillStyle=m.floor;c.fillRect(0,py+side*.76,w,h)}
+ const cut=m.cuts?.includes(0);if(m.drawn||cut){
+ const fx=wide?x+cw:0,fy=0,fw=w-fx,fh=wide?h:y,side=cut?Math.min(fw,fh)*1.06:Math.max(fw,fh)*(name==='Poster'?1.3:1.04),px=fx+(fw-side)/2,py=fy+(fh-side)/2;
+ c.fillStyle=name==='Poster'&&!cut?k.pop:k.soft;c.fillRect(0,0,w,h);
+ if(name==='Atelier'&&!cut){c.fillStyle=m.floor;c.fillRect(0,py+side*.76,w,h)}
  picture(0,px,py,side,side,()=>box(px,py,side,side,0))
  }else picture(0,0,0,w,h,()=>box(0,0,w,h,0));
  if(name==='Nocturne'){
@@ -226,7 +226,7 @@ const layoutsFor=d=>adLayouts.filter(([id])=>id==='range'?offers(d).length:id!==
 let adOffer='';
 function aboutOffer(d,o){
  const shot=shotOf(d,o.name),https=o.url.startsWith('https');
- return {...d,item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||'Ask for a price',price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,pictureB:'',pictureC:'',cover:'0'}
+ return {...d,item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||'Ask for a price',price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,cutouts:isCut(d,shot)?'picture':'',pictureB:'',pictureC:'',cover:'0'}
 }
 const adAbout=d=>{const o=offers(d).find(x=>x.name===adOffer);return o?aboutOffer(d,o):d};
 const adPicker=d=>{const list=offers(d);return list.length?'<label class=adPick>Make it about<select id=adPick data-key=pick><option value="">'+esc(d.item||'Main product')+'</option>'+list.map(o=>'<option value="'+esc(o.name)+'"'+(o.name===adOffer?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>':''};
@@ -240,7 +240,8 @@ function adModel(d,index=formatIndex){
  const own=d.logo==='None'?'':ownLogo(d),shown=list.length?list:['data:image/svg+xml;charset=utf-8,'+encodeURIComponent(illustration(d,1000,1000))];
  // Product photos follow the main ones, and the logo stays last.
  const shots=extra.map(o=>shotOf(d,o.name)),kept=shots.filter(Boolean),tiles=extra.length?[{name:d.item||title,price:d.price===''?'':cost(d),at:0},...extra.map((o,i)=>({name:o.name,price:o.price,at:shots[i]?shown.length+kept.indexOf(shots[i]):-1}))]:null;
- return {name:l.name,drawn:!list.length,...seasonModel(d,l),...(tiles?{tiles,rangeTitle:'All for sale'}:{}),...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
+ const pics=[...shown,...kept],cuts=pics.flatMap((src,i)=>isCut(d,src)?[i]:[]);
+ return {name:l.name,drawn:!list.length,...(cuts.length?{cuts}:{}),...seasonModel(d,l),...(tiles?{tiles,rangeTitle:'All for sale'}:{}),...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
  brand:d.brand||'Your brand',item:d.item||title,who:d.who?'For '+d.who:'',title,eyebrow:title===d.item?(d.who?'For '+d.who:''):d.item,price:d.priceText??cost(d),cta:url?d.callout||(d.pay?'Order now':'Request yours'):'',items,included:priced?'For sale':(sectionWords[l.name]||sectionWords.Atelier)[0],...(priced?{priced}:{}),
  duration:Number(d.seconds)||9,transition:d.transition,music:d.music==='On',scenes,
  images:[...shown,...kept,...(own?[own]:[])]}

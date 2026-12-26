@@ -132,3 +132,4 @@ dialog{border:0;border-radius:20px;width:min(500px,calc(100vw - 24px));max-heigh
 }
 @media(min-width:560px) and (max-width:860px){.adGrid,.adGrid.f3{grid-template-columns:repeat(2,minmax(0,1fr))}#wShow{grid-template-columns:repeat(3,250px);justify-content:center;transform:rotate(-4deg);height:600px}#wShow div{height:540px}#wShow iframe{transform:scale(.6411)}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
+#photoStudio .dayTools{margin-bottom:10px}#photoStudio small{display:block;margin-bottom:18px}

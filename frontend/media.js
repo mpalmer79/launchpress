@@ -34,7 +34,7 @@ function showMedia(d){
  paint($('tiles'),photos.slice(0,3).map((src,i)=>'<button title="'+photoList[i]+'" aria-pressed="'+(d.media!=='custom'&&items.includes(src))+'" data-photo="'+i+'"><img src="'+src+'" alt="'+photoList[i]+'"></button>').join('')+'<button data-photo="art" aria-pressed="'+!cur+'">Drawing</button>'+(d.picture?'<button data-photo="custom" aria-pressed="'+(d.media==='custom')+'">Mine</button>':''));
  $('coverArea').hidden=items.length<2;
  paint($('covers'),items.map((src,i)=>'<button data-index="'+i+'" aria-pressed="'+(src===cur)+'"><img alt="Use photo '+(i+1)+' as cover" src="'+src+'"></button>').join(''));
- $('clearPhoto').hidden=!d.picture
+ $('clearPhoto').hidden=!d.picture;paintRetouch(d)
 }
 $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)chooseMedia(b.dataset.photo)};
 $('covers').onclick=e=>{const b=e.target.closest('button');if(b){$('cover').value=b.dataset.index;$('cover').dispatchEvent(new Event('input'))}};
@@ -61,12 +61,12 @@ $('uploadPhoto').onchange=async e=>{
  for(const file of files)pictures.push(await compressPhoto(file));
  await keepPhotos([Object.fromEntries(photoKeys.map((k,i)=>[k,pictures[i]]))]);
  if(active!==idx)return;
- photoKeys.forEach((k,i)=>$(k).value=pictures[i]||'');
+ photoKeys.forEach((k,i)=>$(k).value=pictures[i]||'');markCut(photoKeys,false);
  $('layout').value='gallery';chooseMedia('custom')
  }catch{$('status').textContent='Select one to three JPG, PNG or WebP photos up to 12 MB each.'}
  finally{e.target.disabled=false;e.target.value=''}
 };
-$('clearPhoto').onclick=()=>{photoKeys.forEach(k=>$(k).value='');$('layout').value='gallery';chooseMedia('auto')};
+$('clearPhoto').onclick=()=>{photoKeys.forEach(k=>$(k).value='');markCut(photoKeys,false);$('layout').value='gallery';chooseMedia('auto')};
 const formats=[['Square',1080,1080],['Portrait',1080,1350],['Story',1080,1920],['Landscape',1920,1080]];
 let formatIndex=0;
 function poster(d,index=formatIndex){
