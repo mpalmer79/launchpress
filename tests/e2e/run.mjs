@@ -18,7 +18,7 @@ try{
  const url='http://127.0.0.1:'+port,until=Date.now()+45000;
  while(!await fetch(url).then(r=>r.ok,()=>false)){if(Date.now()>until||server.exitCode!==null)throw Error('The server did not start.\n'+log);await new Promise(r=>setTimeout(r,200))}
  const names=process.argv.slice(2),files=readdirSync('tests/e2e').filter(f=>f.endsWith('.test.mjs')&&(!names.length||names.some(n=>f.includes(n)))).map(f=>'tests/e2e/'+f);
- code=await new Promise(done=>spawn(process.execPath,['--test','--test-concurrency='+({webkit:1,firefox:2}[process.env.E2E_BROWSER]||4),...files],{stdio:'inherit',env:{...process.env,E2E_URL:url}}).on('exit',done))
+ code=await new Promise(done=>spawn(process.execPath,['--test','--test-concurrency='+(process.env.E2E_BROWSER==='webkit'?1:process.env.CI?2:4),...files],{stdio:'inherit',env:{...process.env,E2E_URL:url}}).on('exit',done))
 }catch(e){console.error(e.message)}
 finally{if(server&&server.exitCode===null){const gone=new Promise(r=>server.on('exit',r));server.kill();await Promise.race([gone,new Promise(r=>setTimeout(r,4000))])}rmSync(state,{recursive:true,force:true})}
 process.exit(code??1);
