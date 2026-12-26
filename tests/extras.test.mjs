@@ -15,7 +15,7 @@ test('new pages get the extras from the seller’s own words, and older pages do
  assert.ok(!full.includes('data-edit')&&!/undefined|NaN/.test(full));
  const old=page(candles,{extras:'None'});for(const part of ['class=band','class="opts drawn"','class=how','class=peek','.band{'])assert.ok(!old.includes(part),part);assert.ok(old.includes('<section class=opts id=choices>'));
  // A project saved before has no such field, and its drawing stays the one it had.
- assert.equal(get('pageDefaults.extras'),'None');assert.equal(get('kindOf({item:"Leather bags"})??null'),null);assert.equal(get('kindOf({item:"Honey"})[0]'),'bottle');assert.deepEqual(get('["Leather bags","Honey","Winter boots","Running shoes","Cutting boards","Tea bags","Sourdough bread"].map(item=>kindOf({item,extras:"On"})?.[0])'),['bag','jar','boot','shoe','board','cup','bread']);
+ assert.equal(get('pageDefaults.extras'),'None');assert.equal(get('kindOf({item:"Leather bags"})??null'),null);assert.equal(get('kindOf({item:"Honey"})[0]'),'bottle');assert.deepEqual(get('["Guitar lessons","Leather bags","Honey","Winter boots","Running shoes","Cutting boards","Tea bags","Sourdough bread"].map(item=>kindOf({item,extras:"On"})?.[0])'),['guitar','bag','jar','boot','shoe','board','cup','bread']);
  for(const kind of get('kinds.map(k=>k[0])'))assert.ok(get('typeof kindArt['+JSON.stringify(kind)+']')==='function',kind)
 });
 test('the extras say only what is true for this shop',()=>{
@@ -42,4 +42,16 @@ test('an ad and the promo show every color or scent, unless the shop sells other
  assert.deepEqual(get('layoutsFor({...fields(),...'+start(candles)+'}).find(x=>x[0]==="range")'),['range','Every choice']);
  assert.equal(model(candles,{extras:'None'}).tiles,undefined);assert.equal(model(candles,{choices:'Size: Small, Large'}).tiles,undefined);assert.deepEqual(model(candles,{others:'Matches: 3'}).tiles.map(t=>t.name),['Soy candles','Matches']);
  assert.equal(get('adModel(aboutOffer({...fields(),...'+start(candles)+'},{name:"Matches",price:"$3",url:""}))').tiles,undefined)
+});
+test('services are booked, and products are ordered',()=>{
+ for(const [t,service] of [['Guitar lessons for beginners at $40 an hour',true],['Dog walking in Leeds for £15 a walk',true],['Wedding photography for $1800',true],['House cleaning for $90',true],['Photography prints for $30',false],['Cleaning spray for $9',false],['Mugs for £24',false],['A hiking guide for $12',false],['Walking sticks for $30',false]]){
+ const html=page(t+' called Test. Email a@b.example');assert.equal(html.includes('How to book'),service,t);assert.equal(html.includes('Agree payment and delivery'),!service,t)
+ }
+ assert.deepEqual(get('(({item,price,unit})=>[item,price,unit])('+start('Dog walking in Leeds for £15 a walk called Good Boy')+')'),['Dog walking in Leeds','15','per walk'])
+});
+test('other products get a drawing each, or none of them does',()=>{
+ const shop='Mugs for £24, bowls for £30, plates for £18 called Slow Kiln. Email hi@k.example',cards=html=>html.match(/<section class=also.*?<\/section>/s)[0];
+ assert.equal(cards(page(shop)).match(/<svg/g).length,2);assert.ok(cards(page(shop)).includes('class=cards'));
+ assert.deepEqual(get('["Ceramic plates","Acai bowls"].map(item=>kindOf({item,extras:"On"})?.[0]??"")'),['dish','']);
+ for(const more of [{extras:'None'},{others:'Bowls: 30\nZorblats: 9'},{media:'custom',picture:'data:image/webp;base64,UklGRg=='}])assert.ok(!cards(page(shop,more)).includes('<svg'),JSON.stringify(more))
 });
