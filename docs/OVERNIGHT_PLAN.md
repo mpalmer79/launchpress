@@ -1,0 +1,66 @@
+# Overnight plan
+
+If work stops, resume from this file and the branch `claude/adoring-cerf-1q8f27`.
+
+## Vision
+
+A person who makes something types one sentence. Seconds later they see their own offer in six page designs that look like different studios made them, pick one, and have a matching page, ads and promo to download. Everything after that is a small improvement they can see as they make it. Launchpress only says what the seller said: it never makes up a review, a number or a promise, so the result is safe to publish. The editor stays out of the way, works with a thumb, and never loses work.
+
+## What a first-time seller runs into in 1.7
+
+Checked at 1360px and 390px with a candle offer.
+
+1. The first screen is an admin form with 20 controls and someone else's hiking guide. Nothing says "start here".
+2. On a phone the preview sits below about 1,900px of form. You type and see nothing change.
+3. The page is one hero and a footer. It looks unfinished at desktop size.
+4. Anything other than hiking, bookkeeping or food gets the same purple spirograph.
+5. System Arial and Georgia everywhere, in the app and in the exports.
+6. Ads and promos are half picture, half small text, in one layout. The ad has no call to action.
+7. Contents are pasted raw: "three scents, a 40 hour burn time" starts in lower case.
+8. "$40 an hour" silently becomes "$40".
+9. Normal sentences such as "I make candles and sell them for $24" parse badly.
+10. No undo. Delete sits beside Duplicate.
+11. Each keystroke reloads the preview, which flickers and jumps to the top.
+12. Orders cannot be corrected, and totals have no sense of time.
+13. Photos fill the 5 MB browser storage.
+14. After export there is no help with what to do next.
+
+## Ranked work
+
+| # | Item | Done when | State |
+|---|---|---|---|
+| 1 | Six storefront designs | Each has its own type, layout and four color sets, with included, benefits, about, FAQ and closing sections. Shipped fonts are embedded. Old projects look exactly as before until changed. Works offline and at 390px. | Done |
+| 2 | Wording and parser | Ordinary sentences parse. Headlines are picked from several built only from typed facts. Units such as "per hour" are kept. | Done |
+| 3 | Guided first run | Sentence, then six live looks of your own page, then the editor. | Done |
+| 4 | New editor | Preview always visible, phone sheet, undo and redo, click the page to edit, no flicker. | Done |
+| 5 | Matching ads and promos | Four layouts in four sizes, drawn in the chosen design. Promo uses the same look. One ZIP holds everything. | Done |
+| 6 | Browser tests in Actions | Real Chromium covers first run, editing, export, phone, storage and cloud. | Done |
+| 7 | Photos in IndexedDB | 1.7 data moves without loss, and failure falls back to the old way. | Done |
+| 8 | Orders | Records can be edited, with a monthly overview. | Done |
+| 9 | Launch help, empty states, accessibility | Checklist items jump to the field. Keyboard and contrast checked. | Done |
+
+After items 3, 6 and 9: a fresh walkthrough and a re-rank, logged below.
+
+## Decisions
+
+- **Old projects keep the old design.** A project without a `template` field is "Classic" and renders with the 1.7 code. Nobody's live page changes by surprise.
+- **No hosting of pages.** It needs a decision about domains, abuse and sign-in that belongs to the owner.
+- **No AI service.** Wording comes from local rules, since keys and paid services are off limits.
+
+- **Drawn products instead of more stock photos.** Twenty two drawings, made in code for this project, adapt to every design and color set. No licensing risk, and a candle seller sees a candle.
+- **Mood headlines.** The first headline is a short line for the product type ("Light one and stay in."). It holds no claim. The facts sit right above and below it. "Try another" offers plainer ones.
+- **One canvas painter for ads and promos.** Stills and video cannot drift apart, and text always fits.
+- **Fonts are embedded.** Eight open fonts, about 275 KB in the app. A page carries only the ones its design uses, 30 to 100 KB.
+- **Photo references.** IndexedDB holds photos per account. If it fails, photos stay in browser storage as in 1.7.
+- **Two development packages:** `playwright` for browser tests and `axe-core` for accessibility checks. Neither ships.
+
+## Log
+
+- Items 1 to 9 have a first complete version. A fixture written by the real 1.7 code proves old pages, ads and promos are byte for byte the same.
+- Browser tests run against the production build with a temporary database.
+- Walkthrough after items 3, 6 and 9, with awkward sentences, long text, tablets, odd photos and only a keyboard. Fixed: greetings and introductions read as products, dashes, "prices start at", goods listed before a price, books about bread shown as bread, save errors covering the tabs, one huge ad column on tablets, promos that stood still, lost keyboard focus after picking a look.
+- Strict review of the whole change found three problems, all fixed: photos could be cleared while another tab could still undo to them, backups over 10 MB could not be imported, and "and more" could follow a complete list.
+- One browser test failed only in Actions. The likely cause is Chrome's own scroll adjustment, so the test now switches that off and still demands an exact match.
+- Second round, after the owner asked for more wow: launch board, living drawings, photo colors, logo marks, Surprise me, MP4 promos, and tests in Firefox and WebKit.
+- The board opens after a look is picked because it is the moment that sells the product: one sentence, then a whole launch.
+- Left for later, in order: page hosting, currencies, uploading a logo.

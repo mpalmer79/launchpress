@@ -1,17 +1,22 @@
 # Launchpress
 
-Describe an offer, get a sales page, a set of ads, a promo video, a profit plan and a private order log.
+Type one sentence about what you sell. Get a designed sales page, matching ads and a promo video, plus a profit plan and a private order log.
+
+![One sentence, six designs of your own page](docs/screenshots/after-looks.jpg)
 
 ## What it does
 
-- **Storefront:** turns one sentence into an editable sales page and exports it as a single HTML file.
-- **Ad kit:** four graphic sizes (PNG) plus social, ad and email copy.
-- **Motion:** a short silent promo, saved as video or animated HTML.
+- **Storefront:** six designs with four color sets each. Click any text to edit it. Exports as a single HTML file that works offline.
+- **Ads:** four layouts in four sizes (PNG), in the same design, plus social, ad and email wording.
+- **Promo:** a short silent video, saved as MP4 or WebM, or animated HTML.
+- **Board:** everything side by side, with a logo mark and colors that can come from your own photo.
+- **Things to print:** flyer, price sign, business card, thank you card and sticker as PDF at true size, with a QR code that opens your checkout link or email.
+- **Launch kit:** one ZIP with all of the above.
 - **Launch plan:** checklist and monthly profit planner.
-- **Sales:** manual order records, delivery queue, customer history and CSV export.
+- **Sales:** manual order records you can edit, a monthly overview, delivery queue, customer history and CSV export.
 - **Private cloud and files:** signed-in users can save their workspace and product files.
 
-Launchpress never takes payments and never sends email. Orders are recorded by hand, and exported pages link to the seller's own checkout.
+It uses only what the seller typed: no made-up reviews, numbers or guarantees. It never takes payments and never sends email. Orders are recorded by hand, and exported pages link to the seller's own checkout.
 
 ## Run it
 
@@ -38,7 +43,9 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 npm run check
 ```
 
-Runs the tests, type check, lint and build. GitHub Actions runs the same command on every push and pull request.
+Runs the tests, type check, lint and build. After a build, `npm run e2e` tests the real thing in Chromium with a temporary database. On a new machine, run `npx playwright install chromium` once first. GitHub Actions runs both on every push and pull request.
+
+The shipped fonts are open. Their notices are in [docs/FONTS.md](docs/FONTS.md).
 
 ## Hosting
 

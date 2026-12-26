@@ -1,55 +1,119 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=account content=""><title>Launchpress • Business studio</title>
-<link rel="stylesheet" href="sales.css"><style>
-*{box-sizing:border-box}body{margin:0;background:#f3f3f8;color:#191928;font:15px Arial,sans-serif}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{background:white;padding:17px 5%;border-bottom:1px solid #dddde7}strong{font-size:22px;letter-spacing:-1px}i{display:inline-block;background:#6042ef;color:white;font:bold 23px Arial;padding:4px 8px;border-radius:9px;margin-right:8px}main{max-width:1420px;margin:auto;padding:34px 5%}h1{font-size:clamp(30px,4vw,46px);letter-spacing:-2px;margin:0 0 9px}p,small{color:#676779;line-height:1.55}p{margin:0 0 22px}button,input,textarea,select{font:inherit;color:inherit;border:1px solid #dbdbe6;border-radius:10px;background:white;padding:11px;min-width:0}button{cursor:pointer;font-size:14px;font-weight:600}button:hover{border-color:#6746fc;filter:brightness(.96)}.primary{background:#6042ef;color:white;border:none;padding:14px 20px}section{display:grid;grid-template-columns:minmax(300px,33%) 1fr;gap:24px;align-items:start}aside,article{border:1px solid #dfdfea;border-radius:18px;background:white;overflow:hidden}aside{padding:22px}label,summary{display:block;font-weight:bold;font-size:14px}summary{cursor:pointer;padding:17px 0;display:list-item}input,textarea,select{display:block;width:100%;margin:8px 0 13px;font-weight:400;font-size:15px}textarea{line-height:1.5;resize:vertical;background:#f8f8fc}aside button{width:100%}details{border-top:1px solid #e6e6ee;margin-top:15px}details+details{margin:0}nav{padding:12px;flex-wrap:wrap}nav button{border-color:transparent;color:#66657b}nav .on{background:#efebff;color:#5733da}#stage{padding:22px;background:#dfdeed;background-image:radial-gradient(#c5c4da 1px,transparent 1px);background-size:16px 16px}iframe{width:100%;height:605px;border:0;background:white;border-radius:12px;display:block;margin:auto;box-shadow:0 8px 20px #25214915}.card{background:white;padding:22px;border-radius:12px;margin:0 auto 14px;overflow-wrap:anywhere}.card p{white-space:pre-line;margin:12px 0}.card h3{margin:0}.card svg{width:100%;max-width:340px}#status{display:block;padding-top:12px;color:#5842b6}#status:empty{display:none}#examples{border:0;color:#6246d9;font-size:13px;padding:4px;width:auto}#notice{font-size:13px;padding:14px 20px;color:#625979}.row label{flex:1}#save{font-size:12px;color:#626275} @media(max-width:850px){section{display:block}aside{margin-bottom:16px}main{padding:20px 3%}#stage{padding:8px}nav{gap:1px}nav button,nav .primary{padding:10px 7px;font-size:13px}header{padding:14px 4%}strong{font-size:19px}#save{max-width:110px}}
-#bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;align-items:center}#project{margin:0;max-width:360px;width:auto;flex:1;min-width:160px;font-weight:bold}#bar label{cursor:pointer}#bar button,#bar label{font-size:13px;padding:10px 12px}#planner{padding:20px;background:#efeff7}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.metric{padding:22px;background:#241c50;color:white;border-radius:14px}.metric small{color:#cfc8ff}.metric strong{display:block;font-size:32px;margin:7px 0}.metric span{font-size:13px}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}td,th{padding:12px 4px;text-align:left;border-bottom:1px solid #e6e4f3}td:last-child,th:last-child{text-align:right}tbody tr:nth-child(2){color:#6042ef;font-weight:bold;background:#f6f4ff}progress{width:100%;accent-color:#6042ef;margin:10px 0}.task{padding:6px;color:#706980}.ok{color:#13705e}input[type=checkbox]{display:inline;width:auto;accent-color:#6042ef}#planner h3{margin:16px 0 8px}#score{font-size:12px}#save{overflow-wrap:anywhere}article,aside{min-width:0}#bar label{color:#5943ac}nav>div{display:flex;flex-wrap:wrap}#bar button:hover{background:#eeeaff}@media(max-width:520px){#planner{padding:8px}.card{padding:15px}#project{max-width:100%}#bar{gap:4px}.metric strong{font-size:26px}} </style>
-<header><strong><i>↗</i>Launchpress <small style="font:12px Arial;letter-spacing:0">1.7</small></strong><button id=cloudButton>Private cloud</button><button id=filesButton>Private files</button><span id=save>Local workspace</span></header>
-<dialog id=vault><div class=row><h2>Private product files</h2><button id=exitVault aria-label="Close files">✕</button></div><p>Upload products for email delivery. These files stay out of storefronts and project backups.</p><label>Offer name<input id=fileOffer maxlength=130></label><label>Product file<input id=filePick type=file accept=".pdf,.zip,.png,.jpg,.jpeg,.webp,.txt,.epub"></label><small>PDF, ZIP, PNG, JPEG, WebP, TXT or EPUB, up to 8 MB. Only upload files you trust.</small><p><button class=primary id=fileSend>Upload privately</button></p><p class=signIn><a href="/signin-with-chatgpt?return_to=/" target=_top>Sign in to use this</a></p><div role=status id=fileStatus></div><div id=fileList></div></dialog>
-<dialog id=cloudBox><div class=row><h2>Private cloud</h2><button id=dismissCloud aria-label="Close cloud">✕</button></div>
-<p>Save all projects and customer records to your private account. Open this panel on another device to load them. Browser edits stay local until you save again.</p>
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=account content=""><title>Launchpress</title>
+<link rel="stylesheet" href="sales.css"></head><body class=loading>
+<svg width=0 height=0 style="position:absolute" aria-hidden=true><defs>
+<symbol id=i-page viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9h16M8 13h5M8 16h3"/></symbol>
+<symbol id=i-ads viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15 8.5h.01"/></symbol>
+<symbol id=i-play viewBox="0 0 24 24"><path d="M4 5h16v14H4zM10 9l5 3-5 3z"/></symbol>
+<symbol id=i-plan viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6.5h8M12 12.5h8M12 18.5h8"/></symbol>
+<symbol id=i-orders viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+<symbol id=i-board viewBox="0 0 24 24"><path d="M4 4h9v9H4zM17 4h3v9h-3zM4 17h5v3H4zM13 17h7v3h-7z"/></symbol>
+<symbol id=i-spark viewBox="0 0 24 24"><path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM19 16v5M16.5 18.5h5"/></symbol>
+<symbol id=i-undo viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></symbol>
+<symbol id=i-redo viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H9a5 5 0 0 0 0 10h3"/></symbol>
+<symbol id=i-edit viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
+<symbol id=i-more viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width=3 /></symbol>
+<symbol id=i-down viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+<symbol id=i-close viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</defs></svg>
+<section id=welcome hidden aria-label="Start a new page">
+<div class=wtop><span class=logo><i aria-hidden=true>↗</i>Launchpress</span><button type=button class=quiet id=skipWelcome>Go to the editor</button></div>
+<div id=stepOne><div class=ask><h1>Say what you sell.<br>See it designed.</h1>
+<p>One sentence is enough. You get a page, ads and a short video that match.</p>
+<label for=wIdea class=hide>What do you sell?</label>
+<div class=askBox><textarea id=wIdea rows=3 maxlength=900 placeholder="I make soy candles and sell them for $24. They come with…"></textarea>
+<div class=askRow><label class="btn quiet" for=wPhotos><svg class=ic aria-hidden=true><use href="#i-ads"/></svg><span id=wPhotoText>Add photos</span></label><input class=hide type=file id=wPhotos multiple accept="image/jpeg,image/png,image/webp"><button type=button class=primary id=wGo>Design my page</button></div></div>
+<div id=wError role=alert></div>
+<div class=chips><span>Try one:</span><button type=button data-idea="I make soy candles in small batches and sell them for $24 each, called Ember & Oak. They come with three scents, a 40 hour burn time and gift wrapping.">Soy candles</button><button type=button data-idea="I teach guitar to nervous beginners for $40 an hour. You get a weekly video call, a practice plan and song sheets.">Guitar lessons</button><button type=button data-idea="Dog walking for busy apartment owners at $18 per visit called Second Lap. Includes a 30 minute walk, fresh water and a photo update.">Dog walking</button><button type=button data-idea="Sell a weekend hiking guide for New England families at $19 called Trail Notes. Include 12 short hikes, parking tips and printable packing lists.">Hiking guide</button></div></div>
+<div id=wShow aria-hidden=true></div></div>
+<div id=stepTwo hidden><div class=looksHead><div><h1 id=looksTitle tabindex=-1>Pick a look</h1><p>All six are your page. Choose the one that feels right. You can switch at any time.</p></div><button type=button class=quiet id=wBack>Change the sentence</button></div><div id=wLooks></div></div>
+</section>
+<div id=shell>
+<header id=topbar><span class=logo><i aria-hidden=true>↗</i><b>Launchpress</b></span>
+<select id=project aria-label="Saved projects"></select>
+<div class=pairs><button type=button id=undo aria-label=Undo title="Undo (Ctrl+Z)" disabled><svg class=ic aria-hidden=true><use href="#i-undo"/></svg></button><button type=button id=redo aria-label=Redo title="Redo (Ctrl+Shift+Z)" disabled><svg class=ic aria-hidden=true><use href="#i-redo"/></svg></button></div>
+<span id=save role=status></span>
+<details id=more class=menu><summary aria-label="Projects, cloud and files"><svg class=ic aria-hidden=true><use href="#i-more"/></svg></summary><div>
+<button type=button id=add>New page</button><button type=button id=duplicate>Duplicate this page</button><hr>
+<button type=button id=cloudButton>Private cloud</button><button type=button id=filesButton>Private product files</button><hr>
+<button type=button id=backup>Back up everything</button><label class=btn for=restore>Import a backup</label><input class=hide type=file id=restore accept=".json"><hr>
+<button type=button id=removeProject>Delete this page</button></div></details>
+<button type=button class=primary id=download aria-label=Download><svg class=ic aria-hidden=true><use href="#i-down"/></svg><span>Download</span></button></header>
+<nav id=tabs aria-label=Workspace><button type=button id=board><svg class=ic aria-hidden=true><use href="#i-board"/></svg>Board</button><button type=button id=web><svg class=ic aria-hidden=true><use href="#i-page"/></svg>Page</button><button type=button id=ads><svg class=ic aria-hidden=true><use href="#i-ads"/></svg>Ads</button><button type=button id=motion><svg class=ic aria-hidden=true><use href="#i-play"/></svg>Promo</button><button type=button id=plan><svg class=ic aria-hidden=true><use href="#i-plan"/></svg>Launch <span id=score></span></button><button type=button id=manage><svg class=ic aria-hidden=true><use href="#i-orders"/></svg>Orders</button></nav>
+<div id=legacy role=status hidden><p id=legacyInfo></p><button type=button id=adoptLegacy>Add to this account</button> <button type=button id=skipLegacy>Not now</button></div>
+<main id=work>
+<aside id=editor aria-label=Editor>
+<div class=ptabs role=group aria-label="Editor sections"><button type=button data-panel=design>Design</button><button type=button data-panel=words>Words</button><button type=button data-panel=pictures>Photos</button><button type=button data-panel=selling>Selling</button><button type=button id=closeSheet aria-label="Close editor"><svg class=ic aria-hidden=true><use href="#i-close"/></svg></button></div>
+<div class=panel data-panel=design><button type=button id=surprise class=spark><svg class=ic aria-hidden=true><use href="#i-spark"/></svg>Surprise me</button><h2>Look</h2><div id=looks class=looks></div><input type=hidden id=template value=Classic><input type=hidden id=scheme>
+<div id=studioControls><h2>Colors</h2><div id=schemes class=schemes></div><button type=button id=photoColors class=spark><svg class=ic aria-hidden=true><use href="#i-ads"/></svg>Use my photo’s colors</button>
+<label>Drawing<select id=artKind></select></label><small id=artNote>Shown when you have no photos. Picked from your product name.</small><label>Logo mark<select id=logo><option value=Show>Show on the page</option><option value=None>Hide</option></select></label></div>
+<div id=classicControls><h2>Classic options</h2><div id=swatch></div>
+<label>Color palette<select id=palette><option>Theme</option><option>Midnight</option><option>Ocean</option><option>Cherry</option><option>Custom</option></select></label>
+<div class=grid><label>Layout<select id=placement><option>Photo right</option><option>Photo left</option><option>Framed</option></select></label><label>Type<select id=lettering><option>Editorial</option><option>Modern</option></select></label></div>
+<label>Art direction<select id=theme><option>Alpine sunset</option><option>Indigo orbit</option><option>Citrus studio</option></select></label></div>
+<div id=customColors class=grid3><label>Background<input id=paper type=color></label><label>Text<input id=typeInk type=color></label><label id=accentLabel>Accent<input id=accent type=color></label></div></div>
+<div class=panel data-panel=words><h2>The offer</h2>
+<label>Business name<input id=brand maxlength=55></label>
+<label>What you sell<input id=item maxlength=130></label>
+<div class=grid><label>Price (USD)<input type=number inputmode=decimal min=0 step=.01 id=price></label><label>Billing<select id=term><option>One time</option><option>Monthly</option><option>Yearly</option></select></label></div>
+<label id=unitLabel>Price is for <span class=opt>optional</span><input id=unit maxlength=24 placeholder="each, per hour, per person"></label>
+<label>Who it is for <span class=opt>optional</span><input id=who maxlength=100 placeholder="apartment renters"></label>
+<label>What’s included<textarea rows=4 id=features maxlength=1200 placeholder="One per line"></textarea></label>
+<h2>Page text</h2>
+<div class=labelRow><label for=headline>Headline</label><button type=button class=link id=shuffle>Try another</button></div><input id=headline maxlength=90 placeholder="Uses the product name">
+<label>Line under the headline <span class=opt>optional</span><textarea id=subhead rows=2 maxlength=240 placeholder="Uses what’s included"></textarea></label>
+<label>Order button <span class=opt>optional</span><input id=callout maxlength=32 placeholder="Order now"></label>
+<div class=studioOnly><label>Closing line <span class=opt>optional</span><input id=closing maxlength=90 placeholder="Uses the product name"></label>
+<label>Reasons to buy <span class=opt>optional</span><textarea id=benefits rows=3 maxlength=1200 placeholder="Poured by hand: Small batches, checked one at a time."></textarea><small>One per line. Add a colon for a short heading. Only say what is true.</small></label>
+<h2>About you</h2><label>Your story <span class=opt>optional</span><textarea id=about rows=3 maxlength=1200 placeholder="Who makes this, and why"></textarea></label><label>Signed <span class=opt>optional</span><input id=aboutName maxlength=80 placeholder="Your name"></label></div>
+<h2>Questions</h2><label>Question 1<input id=question maxlength=110 placeholder="Do you take custom requests?"></label><label>Answer 1<textarea rows=2 id=answer maxlength=450></textarea></label>
+<div class=studioOnly><label>Question 2<input id=questionB maxlength=110></label><label>Answer 2<textarea rows=2 id=answerB maxlength=450></textarea></label><label>Question 3<input id=questionC maxlength=110></label><label>Answer 3<textarea rows=2 id=answerC maxlength=450></textarea></label></div>
+<details><summary>Start again from a sentence</summary><label for=idea class=hide>Business idea</label>
+<textarea rows=4 id=idea maxlength=900>Sell a weekend hiking guide for New England families at $19 called Trail Notes. Include 12 short hikes, parking tips and printable packing lists.</textarea>
+<button type=button id=generate>Make a new page from this</button><button type=button class=link id=examples>Show an example</button></details></div>
+<div class=panel data-panel=pictures id=mediaBox><h2>Your photos</h2>
+<label class="btn drop" for=uploadPhoto><svg class=ic aria-hidden=true><use href="#i-ads"/></svg>Choose 1 to 3 photos</label><input class=hide id=uploadPhoto multiple type=file accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WebP. They are resized on your device. Everyone who opens your page can see them.</small>
+<input type=hidden id=media value=auto><input type=hidden id=picture><input type=hidden id=pictureB><input type=hidden id=pictureC><input type=hidden id=cover value=0>
+<div id=coverArea><h2>Main photo</h2><div id=covers></div><label>Show<select id=layout><option value=gallery>All photos</option><option value=single>Main photo only</option></select></label></div>
+<h2>Or use a sample</h2><div id=tiles></div><small>Sample photos are placeholders. Use your own before you sell, so buyers see the real thing.</small><button type=button class=link id=clearPhoto>Remove my photos</button></div>
+<div class=panel data-panel=selling id=contact><h2>How people order</h2>
+<label>Checkout link<input type=url id=pay placeholder="https://…"></label><small>A public payment link from your payment provider. Check that its price matches. Never paste keys or card details.</small>
+<label>Or an email for requests<input type=email id=email placeholder="hello@example.com"></label><small>Shown on the page. You arrange payment yourself.</small>
+<h2>After they order</h2><label>How they receive it<textarea id=delivery maxlength=600 rows=3 placeholder="Shipped within three working days."></textarea></label><label>Refund policy<textarea id=policy maxlength=600 rows=3></textarea></label><small>Both appear on your page as questions and answers.</small></div>
+</aside>
+<article id=view>
+<div id=viewBar><div class=seg role=group aria-label="Preview size"><button type=button id=wide>Desktop</button><button type=button id=phone>Phone</button></div><div id=notice></div></div>
+<div id=sales hidden>
+<div class=row><h1 id=storeName tabindex=-1></h1><div class=pairs><button type=button id=exportSales>Export CSV</button><button type=button class=primary id=newOrder>Record order</button></div></div>
+<div class=stats><div><small>Collected</small><b id=collected></b><small id=collectedNote></small></div><div><small>This month</small><b id=monthTotal></b><small id=monthNote></small></div><div><small>Ready to deliver</small><b id=ready></b></div><div><small>Customers</small><b id=people></b></div></div>
+<figure id=chart hidden></figure>
+<div class="row wrap" id=salesTools><div class=seg><button type=button id=listOrders>Orders</button><button type=button id=queue>To deliver</button><button type=button id=listCustomers>Customers</button></div><input id=queryOrders type=search placeholder="Search name, email, item or reference" aria-label="Search sales"><select id=filterOrders aria-label="Filter orders"><option>All orders</option><option>Pending</option><option>Paid</option><option>Delivered</option><option>Refunded</option><option>Cancelled</option></select></div>
+<div id=records></div>
+<small>Records stay in this browser unless you save to the private cloud. Backups and CSV files contain customer details, so keep them private. Collected counts paid and delivered orders before fees. Refunds are full amounts only.</small></div>
+<div id=planner hidden><div class=card><div id=checklist></div><input type=hidden id=review><input type=hidden id=tested></div>
+<div class=card><h2>What would you earn?</h2><p>Set a goal and add your real costs. Only you can see this.</p><div class=planGrid><div class=grid>
+<label>Monthly goal ($)<input id=goal type=number inputmode=decimal min=0 step=.01></label><label><span id=volume>Sales per month</span><input id=orders type=number inputmode=numeric min=0 step=1></label>
+<label>Payment fee (%)<input id=fee type=number inputmode=decimal min=0 max=100 step=.01></label><label>Flat fee ($)<input id=fixed type=number inputmode=decimal min=0 step=.01></label>
+<label>Cost per sale ($)<input id=variable type=number inputmode=decimal min=0 step=.01></label><label>Monthly costs ($)<input id=overhead type=number inputmode=decimal min=0 step=.01></label></div><div id=results></div></div></div></div>
+<div id=promoOptions hidden><label>Length<select id=seconds><option value=6>6 seconds</option><option value=9>9 seconds</option><option value=15>15 seconds</option></select></label><label class=studioOnly>Opening<select id=opening><option value=Photo>Full picture</option><option value=Split>Side by side</option><option value=Headline>Headline</option></select></label><label>Change<select id=transition><option>Dissolve</option><option>Wipe</option><option>Cut</option></select></label></div>
+<div id=stage></div>
+</article></main>
+<button type=button class=primary id=openSheet><svg class=ic aria-hidden=true><use href="#i-edit"/></svg>Edit</button></div>
+<div id=status role=status aria-live=polite></div>
+<dialog id=kit aria-labelledby=kitTitle><div class=row><h2 id=kitTitle>Download</h2><button type=button id=closeKit aria-label=Close><svg class=ic aria-hidden=true><use href="#i-close"/></svg></button></div>
+<div id=kitIssues></div>
+<button type=button class="kitRow primary" id=kitAll><b>Everything</b><span>Your page, all ads in four sizes, an animated promo, and words for posts and email. One ZIP file.</span></button>
+<button type=button class=kitRow id=kitPage><b>Just the page</b><span>One file, index.html. Works offline.</span></button>
+<div id=kitStatus role=status></div>
+<h3>Put it online</h3><ol><li>Open index.html on your computer to check it.</li><li>Sign in to any web host that accepts HTML files. Many have a free plan.</li><li>Upload index.html. The host gives you a link.</li><li>Open the link on your phone and test the order button.</li></ol><small>The page has no tracking and loads nothing from other sites.</small></dialog>
+<dialog id=vault><div class=row><h2>Private product files</h2><button type=button id=exitVault aria-label="Close files"><svg class=ic aria-hidden=true><use href="#i-close"/></svg></button></div><p>Keep the files you deliver by email here. They never appear on your page or in backups.</p><label>Product name<input id=fileOffer maxlength=130></label><label>File<input id=filePick type=file accept=".pdf,.zip,.png,.jpg,.jpeg,.webp,.txt,.epub"></label><small>PDF, ZIP, PNG, JPEG, WebP, TXT or EPUB, up to 8 MB. Only upload files you trust.</small><p><button type=button class=primary id=fileSend>Upload privately</button></p><p class=signIn><a href="/signin-with-chatgpt?return_to=/" target=_top>Sign in to use this</a></p><div role=status id=fileStatus></div><div id=fileList></div></dialog>
+<dialog id=cloudBox><div class=row><h2>Private cloud</h2><button type=button id=dismissCloud aria-label="Close cloud"><svg class=ic aria-hidden=true><use href="#i-close"/></svg></button></div>
+<p>Save all pages and customer records to your private account, then load them on another device. Edits stay in this browser until you save again.</p>
 <p class=signIn><a href="/signin-with-chatgpt?return_to=/" target=_top>Sign in to use this</a></p><div id=cloudInfo role=status></div>
 <p id=localInfo></p>
-<button id=uploadCloud class=primary disabled>Save to cloud</button> <button id=readCloud disabled>Load cloud copy</button>
-<p><small>Loading replaces this browser’s projects and preserves one local recovery copy. Back up before switching devices. Cloud limit is 1.5 MB per workspace, not counting photos.</small></p>
-<button id=previousLocal>Download recovery copy</button> <button id=deleteRecovery>Delete recovery copy</button> <button id=deleteCloud disabled>Delete cloud copy</button>
+<button type=button id=uploadCloud class=primary disabled>Save to cloud</button> <button type=button id=readCloud disabled>Load cloud copy</button>
+<p><small>Loading replaces the pages in this browser and keeps one recovery copy here. Back up before switching devices. The limit is 1.5 MB, not counting photos.</small></p>
+<button type=button id=previousLocal>Download recovery copy</button> <button type=button id=deleteRecovery>Delete recovery copy</button> <button type=button id=deleteCloud disabled>Delete cloud copy</button>
 </dialog>
-<main><div id=legacy role=status hidden><p id=legacyInfo></p><button id=adoptLegacy>Add to this account</button> <button id=skipLegacy>Not now</button></div><h1>Build your storefront</h1><p>Describe your offer to create a sales page and a set of ads.</p>
-<div id=bar><select id=project aria-label="Saved projects"></select><button id=add>＋ New</button><button id=duplicate>Duplicate</button><button id=removeProject>Delete</button><button id=backup>Back up all (private)</button><label>Import backup<input hidden style="display:none" type=file id=restore accept=".json"></label></div><section><aside><details id=brandPanel><summary>Brand &amp; layout</summary>
-<div id=swatch></div>
-<label>Color palette<select id=palette><option>Theme</option><option>Midnight</option><option>Ocean</option><option>Cherry</option><option>Custom</option></select></label>
-<div id=customColors class=grid><label>Background<input id=paper type=color></label><label>Text<input id=typeInk type=color></label></div>
-<div class=grid><label>Layout<select id=placement><option>Photo right</option><option>Photo left</option><option>Framed</option></select></label><label>Type<select id=lettering><option>Editorial</option><option>Modern</option></select></label></div>
-<label>Headline<input id=headline maxlength=90 placeholder="Defaults to the product name"></label>
-<label>Order button<input id=callout maxlength=32 placeholder="Uses your order method"></label>
-<label>Customer question<input id=question maxlength=110></label><label>Answer<textarea rows=2 id=answer maxlength=450></textarea></label>
-<div class=grid><label>Video length<select id=seconds><option value=6>6 seconds</option><option value=9>9 seconds</option><option value=15>15 seconds</option></select></label><label>Transition<select id=transition><option>Dissolve</option><option>Wipe</option><option>Cut</option></select></label></div></details><div id=mediaBox><div class=row><b>Storefront media</b><button id=clearPhoto>Reset photo</button></div><div id=tiles></div><input type=hidden id=media value=auto><input type=hidden id=picture><input type=hidden id=pictureB><input type=hidden id=pictureC><input type=hidden id=cover value=0><div id=coverArea><label>Cover photo</label><div id=covers></div><select id=layout aria-label="Storefront photo display"><option value=gallery>Interactive gallery</option><option value=single>Cover only</option></select></div><label>Upload 1–3 public photos<input id=uploadPhoto multiple type=file accept="image/jpeg,image/png,image/webp"></label><small>Select photos together. The cover appears in your ads.</small></div><div class=row><label for=idea>Business idea</label><button id=examples>Try another example ↻</button></div>
-<textarea rows=5 id=idea>Sell a weekend hiking guide for New England families at $19 called Trail Notes. Include 12 short hikes, parking tips and printable packing lists.</textarea>
-<button class=primary id=generate>✦ &nbsp; Generate new kit</button><small id=status role=status></small>
-<details open><summary>Offer & design</summary>
-<label>Business name<input id=brand maxlength=55></label>
-<label>Product or service<input id=item maxlength=130></label>
-<div class=row><label>Price (USD)<input type=number min=0 step=.01 id=price></label><label>Billing<select id=term><option>One time</option><option>Monthly</option><option>Yearly</option></select></label></div>
-<label>Audience<input id=who maxlength=100></label>
-<label>What's included<textarea rows=2 id=features maxlength=360></textarea></label>
-<label>Art direction<select id=theme><option>Alpine sunset</option><option>Indigo orbit</option><option>Citrus studio</option></select></label></details>
-<details><summary>Delivery & refunds</summary><label>How customers receive the offer<textarea id=delivery maxlength=600 rows=3></textarea></label><label>Refund policy<textarea id=policy maxlength=600 rows=3></textarea></label><small>Both fields are public on the exported page. You handle fulfillment.</small></details><details id=contact><summary>Checkout & inquiries</summary>
-<label>Hosted checkout URL<input type=url id=pay placeholder="https://…"></label>
-<label>Public contact email<input type=email id=email placeholder="hello@example.com"></label>
-<small>Use a public payment link matching the offer, currency and billing period. Never enter keys or card data. With email alone, customers can request an order. You handle delivery and refunds.</small></details>
-<details><summary>How to launch</summary><small>Use “Sell [offer] for [audience] at $[price] called [brand]. Include [details].” Local rules extract these fields. Check all wording and add your order method. Download the HTML and open it to test. Upload it as index.html to your web host. Save your ads separately. Projects are stored in this browser. Back up all projects before changing devices. Import adds copies. Backups include customer records, checkout links and private estimates. Keep them private.</small></details></aside>
-<article><nav><div><button class=on id=web>Storefront</button><button id=ads>Ad kit</button><button id=motion>Motion</button><button id=plan>Launch plan <span id=score></span></button><button id=manage>Sales</button><button id=phone aria-label="Toggle phone width">Mobile</button></div><button class=primary id=download>↓ Export HTML</button></nav>
-<div id="sales" hidden>
-<div class="row"><div><h2 id="storeName"></h2><small>Order management</small></div><button id="exportSales">↓ Export CSV</button></div>
-<div class="stats"><div><small>Collected</small><b id="collected"></b></div><div><small>Ready to deliver</small><b id="ready"></b></div><div><small>Customers</small><b id="people"></b></div></div>
-<div class="row wrap"><div><button id="listOrders">Orders</button> <button id="listCustomers">Customers</button> <button id="queue">Delivery queue</button></div><button class=primary id="newOrder">＋ Record order</button></div>
-<div class="row"><input id="queryOrders" type=search placeholder="Search name, email, item or reference" aria-label="Search sales"><select id="filterOrders" aria-label="Filter orders"><option>All orders</option><option>Pending</option><option>Paid</option><option>Delivered</option><option>Refunded</option><option>Cancelled</option></select></div>
-<div id="records"></div>
-<small>Records stay in this browser. Backups and CSV files contain customer information. Store them privately. Collected totals count recorded paid and delivered orders before fees. Refunds are full amounts only.</small>
-</div>
-<dialog id="orderBox"><form id="orderForm"><div class=row><h2 id="modalTitle">Record order</h2><button type=button aria-label="Close" id="closeBox">✕</button></div>
-<div id="formBody"></div><div id="formError" role=alert></div><button class=primary id="commitOrder">Save order</button></form></dialog>
-<div id=planner hidden><div class=card><div id=checklist></div><input type=hidden id=review><input type=hidden id=tested><label><input id=reviewBox type=checkbox> I reviewed the offer and policies</label><label><input id=testedBox type=checkbox> I tested the exported order path</label></div>
-<div class=card><h3>Monthly profit planner</h3><p>Set a target and compare three prices. Costs start at zero.</p><div class=grid>
-<label>Profit goal ($)<input id=goal type=number min=0 step=.01></label><label><span id=volume>Sales per month</span><input id=orders type=number min=0 step=1></label>
-<label>Payment fee (%)<input id=fee type=number min=0 max=100 step=.01></label><label>Flat fee ($)<input id=fixed type=number min=0 step=.01></label>
-<label>Other cost per payment ($)<input id=variable type=number min=0 step=.01></label><label>Monthly overhead ($)<input id=overhead type=number min=0 step=.01></label></div><div id=results></div></div></div><div id=stage></div><div id=notice></div></article></section></main>
-<script src="app.js"></script><script src="media.js"></script><script src="sales.js"></script><script src="motion.js"></script><script src="studio.js"></script><script src="cloud.js"></script><script src="files.js"></script></html>
+<dialog id=orderBox><form id=orderForm><div class=row><h2 id=modalTitle>Record order</h2><button type=button aria-label=Close id=closeBox><svg class=ic aria-hidden=true><use href="#i-close"/></svg></button></div>
+<div id=formBody></div><div id=formError role=alert></div><button class=primary id=commitOrder>Save order</button></form></dialog>
+<script src="app.js"></script><script src="writer.js"></script><script src="fonts.js"></script><script src="design.js"></script><script src="templates.js"></script><script src="media.js"></script><script src="ads.js"></script><script src="sales.js"></script><script src="motion.js"></script><script src="store.js"></script><script src="shell.js"></script><script src="board.js"></script><script src="print.js"></script><script src="studio.js"></script><script src="cloud.js"></script><script src="files.js"></script></body></html>

@@ -1,6 +1,6 @@
 const cloudBox=$('cloudBox'),cloudInfo=$('cloudInfo');
 let remote=null;
-const summary=data=>data.projects.length+' project(s), '+data.projects.reduce((count,p)=>count+(p.sales?.length||0),0)+' order(s)';
+const summary=data=>data.projects.length+' page(s), '+data.projects.reduce((count,p)=>count+(p.sales?.length||0),0)+' order(s)';
 async function cloudFetch(url,type,method,body){
  const res=await fetch(url,{method,cache:'no-store',headers:{'X-Launchpress':'1','X-Launchpress-Account':account,'Content-Type':type},body});
  if(res.status===409)throw Error('A newer cloud copy exists. Back up this browser and reopen Private cloud to review it.');
@@ -43,7 +43,7 @@ async function unpackPhotos(data){
  return {data:swapPhotos(data,v=>urls.get(v)??v),missing}
 }
 function checkLocal(){
- if(conflict||!revision||revision!==localStorage.getItem(store('press2'))||revision!==JSON.stringify({projects,active}))throw Error('Local changes need attention. Download a backup before refreshing.');
+ if(conflict||!revision||revision!==localStorage.getItem(store('press2'))||revision!==snapshot(projects,active))throw Error('Local changes need attention. Download a backup before refreshing.');
 }
 function busy(value){
  $('dismissCloud').disabled=value;
@@ -68,7 +68,7 @@ cloudBox.oncancel=e=>{if($('dismissCloud').disabled)e.preventDefault()};
 $('uploadCloud').onclick=async()=>{
  try{
  checkLocal();parseProjects({projects},false);busy(true);
- const local=JSON.parse(revision);
+ const local=JSON.parse(JSON.stringify({projects,active}));
  let data=await packPhotos(local,remote.data?photoValues(remote.data):[]),result;
  try{result=await api({revision:remote.revision,data})}
  catch(e){
@@ -90,7 +90,8 @@ $('readCloud').onclick=async()=>{
  checkLocal();
  const next=parseProjects(data,false),index=data.active;
  if(!next[index])throw Error('Invalid workspace.');
- const value=JSON.stringify({projects:next,active:index}),before=localStorage.getItem(store('pressRecovery'));
+ await keepPhotos(next);checkLocal();
+ const value=snapshot(next,index),before=localStorage.getItem(store('pressRecovery'));
  try{localStorage.setItem(store('pressRecovery'),revision);localStorage.setItem(store('press2'),value)}
  catch{
  localStorage.removeItem(store('pressRecovery'));if(before)localStorage.setItem(store('pressRecovery'),before);
@@ -101,7 +102,10 @@ $('readCloud').onclick=async()=>{
  cloudInfo.textContent='Loaded. '+cloudInfo.textContent
  }catch(e){busy(false);cloudInfo.textContent=e.message}
 };
-$('previousLocal').onclick=()=>download('launchpress-recovery.json',JSON.stringify({format:'launchpress2',projects:JSON.parse(localStorage.getItem(store('pressRecovery'))).projects}),'application/json');
+$('previousLocal').onclick=async()=>{
+ try{const {list,missing}=await findPhotos(JSON.parse(localStorage.getItem(store('pressRecovery'))).projects);download('launchpress-recovery.json',JSON.stringify({format:'launchpress2',projects:list}),'application/json');if(missing)cloudInfo.textContent='Downloaded, but '+missing+' photo(s) are no longer in this browser.'}
+ catch{cloudInfo.textContent='The photos in this copy could not be opened. Close other tabs, reload and try again.'}
+};
 $('deleteRecovery').onclick=()=>{
  if(!confirm('Permanently delete the recovery copy kept in this browser?'))return;
  localStorage.removeItem(store('pressRecovery'));$('previousLocal').hidden=$('deleteRecovery').hidden=true

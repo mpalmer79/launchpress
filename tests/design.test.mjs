@@ -1,0 +1,168 @@
+import vm from 'node:vm';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync,readdirSync} from 'node:fs';
+import {browser} from './browser.mjs';
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const get=(b,code)=>JSON.parse(b.run('JSON.stringify('+code+')'));
+const old=JSON.parse(readFileSync('tests/fixtures/workspace-1.7.json','utf8'));
+test('projects saved by 1.7 open whole and look exactly the same',()=>{
+ const b=browser(JSON.stringify(old.workspace));
+ old.output.forEach((want,i)=>{
+  b.run('openProject('+i+')');
+  assert.equal(b.el.template.value,'Classic');
+  assert.equal(sha(b.run('page(fields())')),want.page);
+  assert.equal(sha(b.run('poster(fields(),2)')),want.poster);
+  assert.equal(sha(b.run('JSON.stringify(campaign(fields()))')),want.promo)
+ });
+ const now=JSON.parse(b.localStorage.press2).projects;
+ old.workspace.projects.forEach((p,i)=>{for(const k in p)assert.deepEqual(now[i][k],p[k],k)});
+ assert.equal(get(b,'parseProjects('+JSON.stringify(old.workspace)+')').length,2)
+});
+test('ordinary sentences are understood',()=>{
+ const b=browser(),parse=text=>get(b,'parse('+JSON.stringify(text)+')');
+ for(const [text,want] of [
+ ['I make soy candles and sell them for $24',{item:'Soy candles',price:'24',who:''}],
+ ['I teach guitar to nervous beginners for $40 an hour. You get a weekly video call, a practice plan and song sheets.',{item:'Guitar lessons',who:'nervous beginners',price:'40',unit:'per hour',features:'a weekly video call, a practice plan and song sheets.'}],
+ ['Handmade soy candles, $24 each, three scents and gift wrapping',{item:'Handmade soy candles',price:'24',unit:'each',features:'three scents and gift wrapping'}],
+ ['My business Ember & Oak sells soy candles for renters at 24 dollars',{brand:'Ember & Oak',item:'Soy candles',who:'renters',price:'24'}],
+ ['Dog walking for busy apartment owners at $18 per visit called Second Lap. Includes a walk and water.',{brand:'Second Lap',item:'Dog walking',who:'busy apartment owners',unit:'per visit'}],
+ ['Meal plans for people with diabetes at $15/month',{item:'Meal plans',who:'people with diabetes',term:'Monthly',unit:''}],
+ ['Coaching from $80 to $120 per session',{item:'Coaching',price:'80',unit:'per session and up'}],
+ ['Sell soy candles with wooden wicks for $24',{item:'Soy candles',price:'24',features:'wooden wicks'}],
+ ['A massage at $60 for 90 minutes',{item:'Massage',price:'60',who:'',features:'90 minutes'}],
+ ['I bake custom birthday cakes. Prices start at $65. Gluten free available.',{item:'Custom birthday cakes',price:'65',unit:'and up',features:'Gluten free available.'}],
+ ['Hi! I\'m a photographer and I do family portraits for $200',{item:'Family portraits',price:'200'}],
+ ['My name is Dana and I sell vintage lamps for $80',{item:'Vintage lamps',brand:'Vintage Lamps'}],
+ ['I knit scarves, hats, and mittens. $30 each',{item:'Scarves, hats, and mittens',unit:'each',features:''}],
+ ['I want to sell my ebook about sourdough for beginners, it\'s $12',{item:'Ebook about sourdough',who:'beginners',price:'12',features:''}],
+ ['Personal training sessions - $55/session - 60 minutes, custom plan',{item:'Personal training sessions',unit:'per session',features:'60 minutes, custom plan'}],
+ ['Notion template for students, $9: class tracker, reading list',{who:'students',features:'class tracker, reading list'}],
+ ['I tutor math for middle schoolers at $35/hr',{item:'Math tutoring',who:'middle schoolers',unit:'per hour'}],
+ ['I clean houses in Dover for $120 per visit, supplies included',{item:'Cleaning houses in Dover',brand:'Cleaning Houses',features:'supplies included'}],
+ ['Mugs for £24',{item:'Mugs',price:''}]
+ ]){const got=parse(text);for(const k in want)assert.equal(got[k],want[k],text+' -> '+k)}
+});
+test('lists split where a person would split them',()=>{
+ const b=browser(),list=s=>get(b,'listOf('+JSON.stringify(s)+')');
+ assert.deepEqual(list('12 short hikes, parking tips and printable packing lists.'),['12 short hikes','Parking tips','Printable packing lists']);
+ assert.deepEqual(list('salt and pepper'),['Salt and pepper']);
+ assert.deepEqual(list('ten recipes and a grocery list'),['Ten recipes','A grocery list']);
+ assert.deepEqual(list('1,200 stickers, a sheet'),['1,200 stickers','A sheet']);
+ assert.deepEqual(list('- one\n* two, with a comma\n\n'),['One','Two, with a comma']);
+ assert.deepEqual(list(''),[])
+});
+test('wording adds no numbers, and none of the claims a seller must earn',()=>{
+ const b=browser(),idea='I make soy candles and sell them for $24. They come with three scents and gift wrapping.';
+ b.run('var d={...defaults,...starter('+JSON.stringify(idea)+')}');
+ const text=[...get(b,'headlines(d)'),...get(b,'copy(d)').map(x=>x[1]),...get(b,'kinds').map(k=>k[2]),...Object.values(get(b,'sectionWords')).flat()].join('\n');
+ assert.deepEqual([...new Set(text.match(/\d+/g))],['24']);
+ assert.doesNotMatch(text,/best|guarantee|#1|rated|review|trusted|limited|hurry|only \d|customers love|sold|free|proven/i)
+});
+const sample=`{...defaults,...starter('Sell handmade soy candles for renters at $24 called Ember & Oak. Include three scents, a long burn time and gift wrapping.')}`;
+test('every design escapes text, leaves private data out and loads nothing from outside',()=>{
+ const b=browser();
+ b.run('var d={...'+sample+`,brand:'<b>Ember</b>',headline:'</style><script>x</script>',subhead:'"quote"',benefits:'<i>One</i>: <u>two</u>',about:'<img src=x>',aboutName:'<s>',questionB:'<q>',answerB:'</details>',closing:'<h9>',pay:'https://example.org/pay?a=1&b=2',goal:'98765',overhead:'43210',sales:[{email:'secret@example.org',name:'Private Person'}]}`);
+ for(const name of get(b,'Object.keys(designs)')){
+  b.run('d.template='+JSON.stringify(name));
+  const html=b.run('page(d)'),model=b.run('JSON.stringify(adModel(d,0))'),promo=b.run('studioMovie(adModel(d,0),d)');
+  assert.doesNotMatch(html,/<script|<img src=x|<h9|<q>|<u>|<b>Ember|data-edit/,name);
+  assert.match(html,/&lt;img src=x&gt;/);assert.match(html,/pay\?a=1&amp;b=2/);
+  for(const text of [html,model,promo])assert.doesNotMatch(text,/secret@example|Private Person|98765|43210/);
+  assert.doesNotMatch(model,/example\.org/);assert.doesNotMatch(promo,/example\.org\/pay/);
+  assert.equal(promo.match(/<\/script>/g).length,1);new vm.Script(promo.split('<script>')[1].split('</script>')[0]);
+  for(const url of html.match(/(?:src|href)="[^"]*"|url\([^)]{0,40}/g))assert.match(url,/^(src="data:image|href="data:image\/svg|href="#|href="https:\/\/example\.org\/pay|url\(data:|url\(#lp)/,url)
+ }
+});
+test('every color set is readable',()=>{
+ const b=browser();
+ const bad=get(b,`Object.entries(designs).flatMap(([template,x])=>[...Object.keys(x.sets),'Custom'].map(scheme=>{const l=look({template,scheme,paper:'#ffe08a',typeInk:'#ffd000',accent:'#ff9900'});return [template+' '+scheme,contrast(l.bg,l.ink),contrast(l.soft,l.ink),contrast(l.accent,l.onAccent),contrast(l.pop,l.onPop),contrast(l.bg,l.link),contrast(l.soft,l.link)]})).filter(x=>x.slice(1).some(n=>n<4.5))`);
+ assert.deepEqual(bad,[])
+});
+test('ads and promos draw in every design, size and layout without outside variables',()=>{
+ const b=browser(),src=b.run('[drawStudio,drawMovie].join(";")');
+ let drawn=[];
+ const ctx2d=new Proxy({},{get:(t,k)=>k==='measureText'?s=>({width:s.length*20}):k==='fillText'?(s,x,y)=>{assert.ok(Number.isFinite(x)&&Number.isFinite(y));drawn.push(s)}:k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k in t?t[k]:()=>{},set:(t,k,v)=>{t[k]=v;return true}});
+ const canvas=()=>({getContext:()=>ctx2d}),box=vm.createContext({document:{createElement:canvas}});vm.runInContext(src,box);
+ for(const name of get(b,'Object.keys(designs)'))for(const size of [0,1,2,3])for(const cta of [true,false]){
+  const m=get(b,'adModel({...'+sample+',template:'+JSON.stringify(name)+(cta?",pay:'https://example.org/a'":'')+'},'+size+')');
+  Object.assign(box,{m,canvas:canvas(),images:[{naturalWidth:400,naturalHeight:300}]});
+  for(const scene of ['photo','split','headline','list','offer']){box.scene=scene;drawn=[];vm.runInContext('drawStudio(canvas,m,images,scene)',box);assert.ok(drawn.length>2,name+scene);assert.ok(drawn.includes('$24'),name+scene+' shows the price')}
+  for(const t of [0,.2,3.1,8.99,9])vm.runInContext('drawMovie(canvas,m,images,'+t+')',box)
+ }
+});
+test('backups with new fields round trip, and bad values are refused',()=>{
+ const b=browser();b.run('var d={...'+sample+',scheme:"Sage",artKind:"candle",about:"Hello"}');
+ const back=get(b,'parseProjects({projects:[d]})')[0];
+ assert.equal(back.template,'Atelier');assert.equal(back.scheme,'Sage');assert.equal(back.about,'Hello');
+ for(const patch of ['template:"constructor"','template:"Nope"','accent:"red"','artKind:"x"','scheme:"<b>"','about:5','opening:"x"'])assert.throws(()=>b.run('parseProjects({projects:[{...d,'+patch+'}]})'),undefined,patch)
+});
+test('undo and redo cover the page but never orders',()=>{
+ const b=browser();b.el.brand.value='First';b.run('render()');b.el.item.value='Second';b.run('render()');
+ b.run("projects[active].sales=[{ref:'A'}]");
+ b.el.undo.onclick();assert.equal(b.el.brand.value,'First');assert.notEqual(b.el.item.value,'Second');
+ b.el.undo.onclick();assert.equal(b.el.brand.value,'Trail Notes');
+ b.el.redo.onclick();b.el.redo.onclick();assert.equal(b.el.item.value,'Second');
+ assert.equal(b.run('projects[active].sales.length'),1)
+});
+test('monthly totals use real dates only',()=>{
+ const b=browser(),now='new Date(2026,2,15)';
+ const row=(at,state,date='')=>({state,cents:1000,at,date});
+ const got=get(b,'months('+JSON.stringify([row('2026-03-02T12:00:00Z','Paid'),row('2026-02-10T12:00:00Z','Delivered'),row('2026-02-11T12:00:00Z','Refunded'),row('2020-01-01T12:00:00Z','Paid'),row(undefined,'Paid','31.12.2025 late')])+','+now+')');
+ assert.deepEqual(got.list.map(m=>m.cents),[0,0,0,0,1000,1000]);assert.equal(got.undated,1);
+ assert.equal(b.run("orderTime({date:new Date(2026,4,6,9,30).toLocaleString()}).getMonth()"),4)
+});
+test('the ZIP can be read back',async()=>{
+ const b=browser();b.run('var Blob=globalThis.Blob');
+ const bytes=Buffer.from(b.run("zip([['a.txt','hello'],['ads/b.txt','é']]).parts.length")?b.run("zip([['a.txt','hello'],['ads/b.txt','é']]).bytes()"):[]);
+ const end=bytes.length-22;assert.equal(bytes.readUInt32LE(end),0x06054b50);assert.equal(bytes.readUInt16LE(end+10),2);
+ let at=bytes.readUInt32LE(end+16);assert.equal(bytes.readUInt32LE(at),0x02014b50);
+ const {crc32}=await import('node:zlib');assert.equal(bytes.readUInt32LE(at+16),crc32('hello'));
+ at=bytes.readUInt32LE(at+42);assert.equal(bytes.readUInt32LE(at),0x04034b50);assert.equal(bytes.subarray(at+35,at+40).toString(),'hello')
+});
+test('no em dashes in the interface or docs',()=>{
+ const files=[...readdirSync('frontend').filter(f=>/\.(js|css|html)$/.test(f)&&!['photos.js','fonts.js'].includes(f)).map(f=>'frontend/'+f),'README.md','CHANGELOG.md','CLAUDE.md','docs/OVERNIGHT_PLAN.md','docs/FONTS.md'];
+ for(const f of files)assert.ok(!readFileSync(f,'utf8').includes('\u2014'),f)
+});
+test('promos record as H.264 MP4 when the browser can, and never as an odd MP4 while WebM works',()=>{
+ const pick=(test,then)=>browser().run('globalThis.MediaRecorder=function(){};MediaRecorder.isTypeSupported=t=>'+test+';'+(then||'')+'videoType()');
+ assert.match(pick('true'),/avc1/);
+ assert.match(pick("t==='video/mp4'||t.startsWith('video/webm')"),/webm/);
+ assert.equal(pick('false'),undefined);
+ // A type that failed its playback check is not tried again.
+ assert.match(pick('true',"videoTypes=videoTypes.filter(t=>!t.includes('avc1'));"),/webm/)
+});
+test('colors taken from a photo are readable and follow the photo',()=>{
+ const b=browser(),run=(rgb,dark)=>get(b,'colorsFrom(Uint8ClampedArray.from('+JSON.stringify([...Array(60).fill([...rgb,255]),...Array(200).fill([236,234,230,255])].flat())+'),'+dark+')');
+ for(const [rgb,strong] of [[[190,60,40],0],[[40,120,200],2],[[90,160,60],1],[[230,200,40],0]])for(const dark of [false,true]){
+  const c=run(rgb,dark),v=[1,3,5].map(i=>parseInt(c.accent.slice(i,i+2),16));
+  assert.equal(v.indexOf(Math.max(...v)),strong,rgb+' '+c.accent);
+  b.run('var c='+JSON.stringify(c));assert.ok(b.run('contrast(c.paper,c.accent)')>=4.5);assert.ok(b.run('contrast(c.paper,c.typeInk)')>=7)
+ }
+ assert.equal(run([120,120,120],false),null,'a gray photo has no color to take')
+});
+test('every product has a logo mark that is valid, self-contained and safe',()=>{
+ const b=browser();
+ for(const kind of get(b,'[...Object.keys(kindArt)]'))for(const template of get(b,'Object.keys(designs)')){
+  const svg=b.run('markOf({...'+sample+',artKind:'+JSON.stringify(kind)+',template:'+JSON.stringify(template)+",brand:'<script>',item:'x'})");
+  assert.doesNotMatch(svg,/undefined|NaN|<script|<text|(?:href|src)=/);assert.equal((svg.match(/<g/g)||[]).length,(svg.match(/<\/g>/g)||[]).length,kind)
+ }
+ assert.doesNotMatch(b.run('page({...'+sample+",logo:'None'})"),/rel=icon|class=brand><img/);
+ assert.throws(()=>b.run("parseProjects({projects:[{...blank(),logo:'<x>'}]})"),/Invalid design/)
+});
+test('QR codes match ones checked with a separate decoder, and a link that is too long gives none',()=>{
+ const b=browser();
+ for(const [text,size,want] of [['https://example.org/pay',25,'b9781923c0fcc03e'],['mailto:hello@example.org?subject=Order%20inquiry',33,'ddbb4b23b5c13c1a'],['https://example.org/'+'a1-'.repeat(70),61,'3b19b053ad5bd1d8']]){
+  const grid=get(b,'qrCode('+JSON.stringify(text)+')');assert.equal(grid.length,size);
+  assert.equal(sha(grid.map(r=>r.map(Number).join('')).join('')).slice(0,16),want,text)
+ }
+ assert.equal(b.run("qrCode('x'.repeat(900))"),null)
+});
+test('the PDF has one page per picture at its true size, and its index points at every object',()=>{
+ const b=browser(),out=Buffer.from(get(b,"[...pdf([{jpeg:new Uint8Array([255,216,255,217]),w:1748,h:2480,mmw:148,mmh:210},{jpeg:new Uint8Array([255,216,0,255,217]),w:1050,h:600,mmw:88.9,mmh:50.8}])]")).toString('latin1');
+ assert.ok(out.startsWith('%PDF-1.4'));assert.match(out,/\/Count 2/);assert.match(out,/MediaBox\[0 0 419\.53 595\.28\]/);assert.match(out,/MediaBox\[0 0 252\.00 144\.00\]/);
+ const start=Number(out.match(/startxref\n(\d+)/)[1]);assert.equal(out.slice(start,start+4),'xref');
+ const rows=[...out.slice(start).matchAll(/^(\d{10}) 00000 n $/gm)];assert.equal(rows.length,8);
+ rows.forEach((m,i)=>assert.ok(out.slice(Number(m[1])).startsWith((i+1)+' 0 obj')))
+});

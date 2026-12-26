@@ -1,0 +1,83 @@
+// Turns the seller's sentence into fields, and the fields into wording. It rearranges what was typed and never adds facts.
+const units='hour|hr|session|class|lesson|person|week|day|night|dozen|pair|piece|seat|pack|item|project|visit|room|page|mile|bag|bottle|jar|box|set';
+function parse(raw){
+raw=raw.replace(/\b(\d[\d,]*(?:\.\d{1,2})?)\s*(?:dollars|usd|bucks)\b/gi,'$$$1');
+// Greetings, introductions and dashes used as commas.
+raw=raw.replace(/^(?:hi|hello|hey)\b(?:\s+there)?[\s!,.]*/i,'').replace(/^(?:my name is|i['’]m|i am|we['’]re|we are)\b[^.!]*?(?:,|\band\b)\s+(?=(?:i|we)\s+[a-z]+\s)/i,'').replace(/^((?:my name is|i['’]m|i am)\b[^.!]*[.!]\s*)(?=\S)/i,'').replace(/\s+[-–]\s+(?=\$)/g,' ').replace(/\s+[-–]\s+/g,', ');
+let named;
+const shop=raw.match(/^(?:(?:[Mm]y|[Oo]ur)\s+(?:small\s+)?(?:business|shop|store|company|brand|studio|bakery),?\s+(?:is\s+called\s+)?)?([A-Z][\w&'’.-]*(?:\s+(?:[A-Z&][\w&'’.-]*|of|and|the))*),?\s+(?:sells|offers|makes|teaches|bakes|provides|and (?:i|we) sell)\s+/);
+if(shop&&!/^(I|We|He|She|They|It)$/i.test(shop[1])){named=shop[1];raw='Sell '+raw.slice(shop[0].length)}
+const cut=raw.match(/\s*(?:[.,]\s*|\b(?:and|that|which|they|it|each one)\s+)*\b(?:includes?|including|with:|comes? with|you(?:['’]ll| will)? get|featuring)\s+/i);
+let head=cut?raw.slice(0,cut.index):raw,details=cut?raw.slice(cut.index+cut[0].length):'';
+const nameRule=/\b(?:called|named|brand:)\s+(?:["“]([^"”]+)["”]|([^.,$"“”]+?)(?=\s+(?:for|at|priced|with|and sell|that)\b|[.,$]|\s*$))/i;
+const amount='\\$\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:\\s*(?:to|-|–)\\s*\\$\\s*[\\d,.]*\\d)?\\s*(?:(?:per |\\/|an? )?(?:month|year|mo|yr)(?:ly)?\\b|annually\\b|(each|apiece)\\b|(?:per |\\/ ?|an? )('+units+')\\b)?',lead='(?:(?:(?:prices?|rates?|they|it)\\s+)?start(?:s|ing)?\\s+(?:at|from)|(?:for|at)?\\s*(?:it[\'’]?s|it is|they[\'’]re|they are|each is|prices? (?:is|are)|only|just)|for|at|from|priced at|costs?)\\s*';
+const billing=head;
+let name=head.match(nameRule);if(name)head=head.replace(name[0],' ');
+let price=head.match(RegExp('(?:'+lead+')?'+amount,'i'));
+if(price)head=head.replace(price[0],' ');
+else{
+// The price may follow the contents, as in "a guide including maps for $20 called Foo".
+price=details.match(RegExp('\\b'+lead+amount,'i'));
+if(price){
+const late=name?null:details.match(nameRule);
+if(late){name=late;details=details.replace(late[0],' ')}
+details=details.replace(price[0],' ')
+}
+}
+const tidy=s=>s.replace(/\s+/g,' ').replace(/\s+([.,])/g,'$1').trim();
+const period=billing+' '+(price?.[0]||'');
+const term=/monthly|per month|a month|\/mo/i.test(period)?'Monthly':/yearly|annually|per year|a year|\/yr|\/year/i.test(period)?'Yearly':'One time';
+// "From $65" and "$65 to $90" are lowest prices, and the page has to say so.
+const least=/\bstart|\bfrom\s*\$|\$\s*[\d,.]+\s*(?:to|-|–)\s*\$/i.test(price?.[0]||'');
+const unit=((price?.[2]?'each':price?.[3]?'per '+price[3].toLowerCase().replace(/^hr$/,'hour'):'')+(least?' and up':'')).trim();
+head=tidy(head.replace(/\s+and\s+(?:i |we )?sell\s+(?:them|it|these)?(?:\s+(?:online|each|locally))?/i,' ').replace(/(?:for|at|from)?\s*[£€¥]\s*[\d,.]*\d/g,' '));
+// "I knit scarves" sells scarves. "I clean houses" sells cleaning houses. "I tutor math" sells math tutoring.
+const does=head.match(/^(?:i|we)\s+(?:also\s+)?(?:hand\s?)?(knit|sew|crochet|paint|draw|carve|craft|grow|roast|brew|cook|print|clean|repair|fix|walk|groom|train|wash|mow|tutor|coach)\s+/i)?.[1].toLowerCase();
+if(does){
+ head=head.replace(/^.*?\s(?:hand\s?)?(?:knit|sew|crochet|paint|draw|carve|craft|grow|roast|brew|cook|print|clean|repair|fix|walk|groom|train|wash|mow|tutor|coach)\s+/i,'');
+ if(/^(clean|repair|fix|walk|groom|train|wash|mow)$/.test(does))head=does+'ing '+head;
+ if(/^(tutor|coach)$/.test(does)){const stop=head.search(/\s+(?:for|in|to)\s|[.,]/i);head=(stop<0?head:head.slice(0,stop))+' '+does+'ing'+(stop<0?'':head.slice(stop))}
+}
+const teaching=/^(?:(?:i|we)\s+)?teach/i.test(head);
+head=head.replace(/^(?:hi,?\s+)?(?:(?:i['’]m|we['’]re|i am|we are|i|we|please)\s+)?(?:(?:want to|would like to|love to|also)\s+)?(?:(?:sell|offer|launch|build|create|make|bake|teach|run|design|provide|do|own|have|write|craft)(?:ing)?\s+)?/i,'').replace(/^(?:a |an |the |my |our |some )/i,'');
+// Without "include", anything after the first comma or full stop is contents.
+if(!details){
+ const goods=/^[^,.:;\d]+(?:, [^,.:;\d]+)*,? and [^,.:;\d]+(?=\s*(?:[.;]|$))/.exec(head)?.[0],listed=goods&&goods.includes(',')&&goods.split(/,\s*(?:and\s+)?|\s+and\s+/).every(x=>x.trim().split(' ').length<3);
+ const from=listed?goods.length:0,rest=head.slice(from).search(/[.,;:!](?:\s|$)/),stop=rest<0?-1:rest+from;
+ if(stop>0){details=head.slice(stop+1).replace(/^[\s.,:;]+/,'').replace(/^(?:they|it|each one|these)\s+/i,'').replace(/^(?:have|has|are|is)\s+/i,'');head=head.slice(0,stop)}
+ else{const w=head.match(/\s+with\s+/i),f=head.search(/\s+for\s+/i);if(w&&(f<0||w.index<f)){const rest=head.slice(w.index+w[0].length),g=rest.search(/\s+for\s+/i);details=g<0?rest:rest.slice(0,g);head=head.slice(0,w.index)+(g<0?'':rest.slice(g))}}
+}
+head=head.replace(/[.\s,;!"“”]+$/,'');
+let at=head.search(/\s+for\s+/i),join=/^\s+for\s+/i;
+if(at<0&&teaching){at=head.search(/\s+to\s+/i);join=/^\s+to\s+/i}
+let item=at<0?head:head.slice(0,at),who=at<0?'':head.slice(at).replace(join,'');
+if(/^\d+\s*(?:minutes?|mins?|hours?|days?|weeks?)\b/i.test(who)){details=details?details+', '+who:who;who=''}
+if(teaching&&item&&!/lessons?|class|course|workshop|coaching|tutoring/i.test(item))item+=' lessons';
+const plain=item.replace(/,/g,'').split(' ').slice(0,3);while(plain.length>1&&/^(?:and|or|in|of|for|with|about|the|a|an|to|by|on)$/i.test(plain.at(-1)))plain.pop();
+const brand=(name?.[1]||name?.[2]||named)?.trim();
+return {brand:brand||plain.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '),item:item.charAt(0).toUpperCase()+item.slice(1),who,price:price?.[1].replaceAll(',','')||'',term,unit,features:tidy(details).replace(/^[\s,;:]+/,''),theme:$('theme').options[/hike|hiking|travel|outdoor|trail/i.test(raw)?0:/food|meal|art |cook|recipe/i.test(raw)?2:1].value,pay:'',email:''}}
+// Headline choices. The first is a short mood line for the kind of product, with no claim in it.
+function headlines(d){
+ const items=listOf(d.features),kind=kindOf(d),item=d.item||'',brand=(d.brand||'').trim(),own=brand&&!item.toLowerCase().startsWith(brand.toLowerCase());
+ const short=items.filter(x=>x.length<=34);
+ return [...new Set([kind&&kind[2],d.who&&item+', made for '+d.who+'.',short.length>1&&short.slice(0,2).join('. ')+'.',own&&'Meet '+brand+'.',short[2]&&short[2]+', and more inside.',d.who&&'For '+d.who+'.',item])].filter(s=>s&&s.length<=90)
+}
+// A complete new project from one sentence.
+function starter(raw){
+ const d=parse(raw),kind=kindOf(d);
+ const items=listOf(d.features);
+ const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate'};
+ return {...full,headline:headlines(full)[0]||''}
+}
+function copy(d){
+ const items=listOf(d.features),url=link(d),bullets=items.map(x=>'• '+x).join('\n'),hook=d.headline||d.item;
+ const action=d.pay&&url?'Order here: '+url:url?'Email '+d.email+' to order.':'Orders opening soon.';
+ const name=d.item+(d.who?' for '+d.who:''),join=(...parts)=>parts.filter(Boolean).join('\n\n');
+ return [
+ ['Social post',join(hook,hook===d.item&&!d.who?'':name+(d.brand?', from '+d.brand:'')+'.',bullets,cost(d)+'. '+action)],
+ ['Short ad',d.brand+': '+d.item+'. '+(items[0]?items.slice(0,2).join('. ')+'. ':'')+cost(d)+'. '+action],
+ ['Launch email',join('Subject: '+(d.brand?d.brand+': ':'')+d.item,'Hi,','I have something new to share: '+lowerFirst(d.item)+(d.who?' for '+d.who:'')+'.',items.length?'Here is what is included:\n'+bullets:'',cost(d)+'. '+action,'Thank you for reading,\n'+(d.aboutName||d.brand))],
+ ['Message to a friend','Hi! I just put up a page for '+lowerFirst(d.item)+(d.who?', made for '+d.who:'')+'. '+(d.price===''?'':'It is '+cost(d)+'. ')+(d.pay&&url?'Here is the link: '+url:url?'You can reach me at '+d.email+'.':'I will send you the link when orders open.')+' If you know someone who would like it, please pass it on.'],
+ ['Marketplace listing',join('Title: '+name,d.subhead||'',items.length?'Included:\n'+bullets:'',d.about,'Price: '+cost(d),d.delivery&&'Delivery: '+d.delivery,d.policy&&'Refunds: '+d.policy)]
+ ]
+}

@@ -11,12 +11,23 @@ import css from '../frontend/sales.css?raw';
 import sales from '../frontend/sales.js?raw';
 import studio from '../frontend/studio.js?raw';
 import sync from '../frontend/cloud.js?raw';
+import writer from '../frontend/writer.js?raw';
+import fonts from '../frontend/fonts.js?raw';
+import design from '../frontend/design.js?raw';
+import templates from '../frontend/templates.js?raw';
+import ads from '../frontend/ads.js?raw';
+import store from '../frontend/store.js?raw';
+import shell from '../frontend/shell.js?raw';
+import board from '../frontend/board.js?raw';
+import print from '../frontend/print.js?raw';
 import {workspace} from './storage.mjs';
 const assets = new Map([
  ['/app.js',[app,'text/javascript']],['/motion.js',[motion,'text/javascript']],
  ['/files.js',[vault,'text/javascript']],['/media.js',[photos+'\n'+media,'text/javascript']],
  ['/',[html,'text/html']],['/index.html',[html,'text/html']],['/sales.css',[css,'text/css']],
- ['/sales.js',[sales,'text/javascript']],['/studio.js',[studio,'text/javascript']],['/cloud.js',[sync,'text/javascript']]
+ ['/sales.js',[sales,'text/javascript']],['/studio.js',[studio,'text/javascript']],['/cloud.js',[sync,'text/javascript']],
+ ['/writer.js',[writer,'text/javascript']],['/fonts.js',[fonts,'text/javascript']],['/design.js',[design,'text/javascript']],
+ ['/templates.js',[templates,'text/javascript']],['/ads.js',[ads,'text/javascript']],['/store.js',[store,'text/javascript']],['/shell.js',[shell,'text/javascript']],['/board.js',[board,'text/javascript']],['/print.js',[print,'text/javascript']]
 ]);
 const etags=new Map<string,string>();
 // FNV-1a over the file text. Used only to detect changed assets, never for security.
@@ -29,7 +40,7 @@ function etag(path:string,body:string){
  }
  return tag
 }
-const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'";
+const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; media-src blob:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'";
 const worker={
  async fetch(request:Request,env:Cloudflare.Env){
   const path=new URL(request.url).pathname;

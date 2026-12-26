@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {accessible,fits,idea,make,visit} from './helpers.mjs';
+for(const [name,width,height] of [['desktop',1360,850],['phone',390,844]])test('one sentence becomes a page, '+name,async t=>{
+ const page=await visit(t,{width,height});
+ await page.locator('#welcome').waitFor();await accessible(page,'first screen');await fits(page);
+ await page.click('#wGo');assert.match(await page.textContent('#wError'),/Tell us what you sell/);
+ await page.fill('#wIdea',idea);
+ await page.frameLocator('#wShow iframe >> nth=0').getByText('for apartment renters').first().waitFor();
+ await page.click('#wGo');assert.equal(await page.locator('#wLooks button').count(),6);await fits(page);
+ for(let i=0;i<6;i++)await page.frameLocator('#wLooks iframe >> nth='+i).locator('h1').waitFor({state:'attached'});
+ await accessible(page,'looks');
+ await page.locator('#wLooks button').nth(2).click();
+ await page.getByText('Ember & Oak is ready').waitFor();await fits(page);
+ await accessible(page,'board');await page.click('#web');
+ const frame=page.frameLocator('#device iframe');
+ await frame.getByRole('heading',{name:'Light one and stay in.'}).waitFor();await fits(page);
+ await page.reload();await frame.getByRole('heading',{name:'Light one and stay in.'}).waitFor();
+ assert.equal(await page.isVisible('#welcome'),false,'the first run shows once');
+ assert.equal(await page.evaluate(()=>projects.length),1,'the sample is replaced')
+});
+test('typing updates the preview in place, clicking the page finds the field, undo works',async t=>{
+ const page=await visit(t),frame=await make(page);
+ await frame.locator('h1').waitFor();
+ // The browser may nudge the scroll itself when a headline wraps to another line count. Off here, so only our own patching is measured.
+ const same=await page.evaluate(()=>{const d=document.querySelector('#device iframe').contentDocument;d.documentElement.dataset.mark='1';d.documentElement.style.scrollBehavior='auto';d.documentElement.style.overflowAnchor='none';d.scrollingElement.scrollTop=300;return d.scrollingElement.scrollTop});
+ await page.click('.ptabs [data-panel=words]');
+ await page.fill('#headline','Three scents <b>at home</b>');
+ await frame.locator('h1',{hasText:'Three scents <b>at home</b>'}).waitFor();
+ assert.deepEqual(await page.evaluate(()=>{const d=document.querySelector('#device iframe').contentDocument;return [d.documentElement.dataset.mark,d.scrollingElement.scrollTop]}),['1',same]);
+ await page.keyboard.press('Control+z');await frame.locator('h1',{hasText:'Light one'}).waitFor();
+ await page.keyboard.press('Control+Shift+z');await frame.locator('h1',{hasText:'Three scents'}).waitFor();
+ // The preview allows no scripts, so Playwright cannot retry inside it. Let the entrance finish before clicking.
+ await page.waitForFunction(()=>{const a=document.querySelector('#device iframe').contentDocument.querySelector('.act');return getComputedStyle(a).animationName==='none'});
+ await page.click('.ptabs [data-panel=design]');await frame.locator('.price').first().click();
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'price');
+ await page.click('.ptabs [data-panel=design]');
+ for(const name of ['Atelier','Poster','Grid','Nocturne','Market','Fieldbook']){await page.click('[data-look='+name+']');await frame.locator('body.'+name).waitFor()}
+ await page.click('[data-scheme=Dusk]');assert.equal(await page.inputValue('#scheme'),'Dusk');
+ await page.click('[data-scheme=Custom]');assert.equal(await page.inputValue('#paper'),'#f4ebe8','custom starts from the colors in use')
+});
+test('the board shows the whole launch, surprise me is one undo step, and its files download',async t=>{
+ const page=await visit(t);await make(page,idea,0,false);
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'board','the keyboard lands in the workspace');
+ await page.getByText('Ember & Oak is ready').waitFor();
+ await page.frameLocator('.t-phone iframe').locator('h1').waitFor();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.board canvas')].every(c=>c.getContext('2d').getImageData(540,540,1,1).data[3]===255));
+ const before=await page.evaluate(()=>JSON.stringify(fields()));
+ await page.click('#boardShuffle');await page.waitForFunction(b=>JSON.stringify(fields())!==b,before);
+ await page.click('#undo');await page.waitForFunction(b=>JSON.stringify(fields())===b,before);
+ const [logo]=await Promise.all([page.waitForEvent('download'),page.click('#logoSave')]);assert.equal(logo.suggestedFilename(),'ember-oak-logo.png');
+ const [board]=await Promise.all([page.waitForEvent('download'),page.click('#boardSave')]);assert.equal(board.suggestedFilename(),'ember-oak-board.png');
+ await page.click('.t-promo .over');await page.locator('#recordMovie').waitFor();
+ await page.click('#board');await page.click('.t-phone .over');await page.locator('#device.phone').waitFor()
+});
+test('a photo gives the first look its colors, and the button gives them to any look',async t=>{
+ const page=await visit(t);
+ const photo=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');x.fillStyle='#e8e4dc';x.fillRect(0,0,200,200);x.fillStyle='#1f7a4d';x.fillRect(50,50,100,100);return c.toDataURL('image/png').split(',')[1]});
+ await page.setInputFiles('#wPhotos',{name:'a.png',mimeType:'image/png',buffer:Buffer.from(photo,'base64')});await page.getByText('1 photo added').waitFor();
+ await make(page);assert.equal(await page.inputValue('#scheme'),'Custom');
+ const green=async()=>{const [r,g,b]=(await page.inputValue('#accent')).match(/[0-9a-f]{2}/g).map(x=>parseInt(x,16));return g>r&&g>b};
+ assert.ok(await green());
+ await page.click('[data-look=Nocturne]');assert.notEqual(await page.inputValue('#scheme'),'Custom');
+ await page.click('#photoColors');await page.getByText('Colors taken from your photo').waitFor();assert.ok(await green());assert.equal(await page.inputValue('#scheme'),'Custom')
+});
+test('the preview runs no script, even in a frame that allows them',async t=>{
+ // Each blocked script is reported in the console, which is the point here.
+ const page=await visit(t,{allow:/Content.Security.Policy|content security policy|blocked|Refused/i});await make(page);
+ const ran=await page.evaluate(()=>new Promise(done=>{const f=document.createElement('iframe');f.sandbox='allow-same-origin allow-scripts';f.srcdoc='<body><script>parent.hacked=1</script><img src="data:," onerror="parent.hacked=1">';f.onload=()=>setTimeout(()=>done(window.hacked),300);document.body.append(f)}));
+ assert.equal(ran,undefined)
+});

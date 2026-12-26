@@ -1,14 +1,37 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
+
+### Added
+
+- First run: type one sentence, see your own offer in six designs, pick one. Photos can be added at the same step.
+- Six storefront designs with four color sets each, plus custom colors: Atelier, Poster, Grid, Nocturne, Market and Fieldbook. Pages can have sections for contents, benefits, the maker, questions and a closing call.
+- Drawings for 21 kinds of product, used until you add photos.
+- Four ad layouts in four sizes, and a promo with real movement, all in the chosen design.
+- One ZIP with the page, every ad, the promo, the logo, the board and the wording.
+- The launch board: page, phone, ads, playing promo, logo, colors and type side by side. It opens after you pick a look, and can be saved as one picture.
+- Things to print, as PDF at true size: flyer, price sign, business card, thank you card and sticker. They carry a QR code that opens your checkout link or email.
+- Living pages: flames flicker, steam rises, records turn, and sections glide in. Visitors who ask for less motion see still pages.
+- Colors from your own photo, a logo mark for every shop, and "Surprise me" for a new combination in one undo step.
+- Undo and redo, and click any text on the page to edit it.
+- Edit an order, and see the last six months.
+- Browser tests on the production build (`npm run e2e`), also run by GitHub Actions, in Chromium, Firefox and WebKit.
 
 ### Changed
+
+- Promos save as MP4 where the browser can record it, and WebM elsewhere.
+- New workspace. The preview is always visible, and phones get bottom tabs and an editing sheet.
+- Ordinary sentences are understood far better, with units such as "per hour" and "and up".
+- Photos are kept in IndexedDB, so they no longer fill the 5 MB browser storage. If that is not available they are stored as before.
+- Backups over 10 MB can be imported.
 
 - Custom photos in the cloud copy are stored as separate private files, so they no longer count toward the 1.5 MB workspace limit. Unused photos are cleared by later saves, and deleting the cloud copy deletes its photos.
 - Loading a cloud copy that does not fit in browser storage now explains the problem and keeps the earlier recovery copy.
 
 ### Upgrade notes
 
+- Pages made before 2.0 keep their old look, called Classic, until you choose a new one.
+- The first visit moves photos out of the saved text. **Download a backup before rolling back to 1.7**, because 1.7 cannot read the moved photos. It also ignores the new design fields.
 - No database migration. The existing `BUCKET` binding is used.
 - Older cloud copies still load. Their photos move on the next cloud save. Backups keep photos inside the file, as before.
 - Tabs still open on 1.7 cannot load a copy saved by this version until they are reloaded. Rolling the site back to 1.7 has the same effect on those copies.

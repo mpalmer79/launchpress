@@ -1,14 +1,14 @@
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const source=['app','photos','media','sales','motion','studio','cloud','files'].map(n=>readFileSync('frontend/'+n+'.js','utf8')).join('\n');
+const source=['app','writer','fonts','design','templates','photos','media','ads','sales','motion','store','shell','board','print','studio','cloud','files'].map(n=>readFileSync('frontend/'+n+'.js','utf8')).join('\n');
 // Runs the real scripts in a mock DOM. `send` stands in for fetch.
 export function browser(seed,{account='',storage={},send}={}){
- const el={},document={querySelector:()=>({content:account}),querySelectorAll:()=>[],getElementById:k=>el[k]??={value:'',validity:{valid:true},addEventListener(){},style:{},options:[],replaceChildren(...args){this.options=args},querySelectorAll(){return[]},firstChild:{style:{}},showModal(){},close(){}}};
+ const el={},document={body:{dataset:{},classList:{add(){},remove(){}}},querySelector:()=>({content:account}),querySelectorAll:()=>[],getElementById:k=>el[k]??={value:'',validity:{valid:true},addEventListener(){},dispatchEvent(){},style:{},options:[],replaceChildren(...args){this.options=args},querySelectorAll(){return[]},querySelector(){return null},setAttribute(){},focus(){},dataset:{},classList:{add(){},remove(){}},firstChild:{style:{}},showModal(){},close(){}}};
  const localStorage={getItem:k=>localStorage[k]??null,setItem:(k,v)=>localStorage[k]=v,removeItem:k=>delete localStorage[k],...storage};
  if(seed)localStorage.press2=seed;
  document.getElementById('idea').value='Sell a hiking guide for families at $19 called Trail Notes.';
  document.getElementById('theme').options=[{value:'Alpine sunset'},{value:'Indigo orbit'},{value:'Citrus studio'}];el.theme.selectedIndex=0;
- const ctx=vm.createContext({document,localStorage,fetch:send,confirm:()=>true,URL,crypto,TextEncoder,btoa,atob,Option:function(t,v){this.value=v}});
+ const ctx=vm.createContext({document,localStorage,fetch:send,confirm:()=>true,Blob:class{constructor(parts){this.parts=parts}bytes(){return this.parts.flatMap(p=>[...p])}},setTimeout:()=>0,clearTimeout(){},URL,crypto,TextEncoder,btoa,atob,Option:function(t,v){this.value=v}});
  vm.runInContext(source,ctx);
  return {el,localStorage,run:code=>vm.runInContext(code,ctx)}
 }
