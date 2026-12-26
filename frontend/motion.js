@@ -94,7 +94,8 @@ function animatedPage(model){
 // H.264 MP4 first, since phones and social apps take it. A bare 'video/mp4' may hold a codec they reject, so it comes last.
 // A type that fails its playback check is dropped, so the next try uses another.
 let videoTypes=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.42E028','video/webm;codecs=vp8','video/webm','video/mp4'];
-const videoType=()=>typeof MediaRecorder==='function'?videoTypes.find(m=>MediaRecorder.isTypeSupported(m)):undefined;
+let soundTypes=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E028,mp4a.40.2','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+const videoType=sound=>typeof MediaRecorder==='function'?(sound?soundTypes:videoTypes).find(m=>MediaRecorder.isTypeSupported(m)):undefined;
 let disposeMotion=()=>{};
 function motionPanel(d){
  const modern=studio(d),model=modern?adModel(d):campaign(d),draw=modern?drawMovie:drawPromo,stage=$('stage'),still=modern?1.6:model.duration/9;
@@ -104,18 +105,21 @@ function motionPanel(d){
  stage.innerHTML='<div class="movie"><canvas id=screen width="'+model.w+'" height="'+model.h+'" role=img aria-label="Promo preview"></canvas></div><div class="movieTools"><label>Size<select id=movieSize>'+formats.map(([name,w,h],i)=>'<option value="'+i+'" '+(i===formatIndex?'selected':'')+'>'+name+' · '+w+' × '+h+'</option>').join('')+'</select></label><div class=row><button id=playMovie>Play</button><span id=elapsed></span></div><input aria-label="Preview position" type=range min=0 step=.01 max="'+model.duration+'" id=scrub><div class=sceneButtons>'+names.map(n=>'<button type=button>'+n+'</button>').join('')+'</div><button class=primary id=recordMovie>Save video</button><button id=htmlMovie>Save animated HTML</button><small id=movieStatus role=status>Loading preview…</small></div>';
  const canvas=$('screen'),play=$('playMovie'),record=$('recordMovie'),status=$('movieStatus'),slider=$('scrub');
  let stopped=false,raf=0,rec,stream,time=still,playing=false,images;
- function halt(){playing=false;cancelAnimationFrame(raf);play.textContent='Play'}
+ function halt(){playing=false;sound?.stop();cancelAnimationFrame(raf);play.textContent='Play'}
  function endStream(){stream?.getTracks().forEach(t=>t.stop())}
- disposeMotion=()=>{stopped=true;halt();if(rec?.state==='recording')rec.stop();endStream()};
+ disposeMotion=()=>{stopped=true;halt();if(rec?.state==='recording')rec.stop();endStream();sound?.close()};
  $('movieSize').onchange=e=>{formatIndex=Number(e.target.value);render()};
  $('htmlMovie').onclick=()=>download('promo-'+size+'.html',modern?studioMovie(model,d):animatedPage(model),'text/html');
- let mime=canvas.captureStream&&videoType();
+ const sound=model.music&&typeof AudioContext==='function'?soundPlayer(model.name,model.duration):null;
+ let mime=canvas.captureStream&&videoType(sound);
  const controls=[play,slider,$('movieSize'),...stage.querySelectorAll('.sceneButtons button')];
  function locked(v){for(const control of controls)control.disabled=v}
  record.disabled=true;locked(true);
  function frame(t){time=t;slider.value=t;$('elapsed').textContent=t.toFixed(1)+' / '+model.duration+' s';draw(canvas,model,images,t)}
  function start(recording){
- halt();playing=true;play.textContent='Pause';
+ // A recording has its music running already, so only a preview starts over.
+ if(!recording){halt();sound?.start(time)}
+ playing=true;play.textContent='Pause';
  const offset=performance.now()-time*1000;
  function loop(now){
  if(stopped)return;
@@ -127,7 +131,7 @@ function motionPanel(d){
  }
  (modern?readyModel(model):loadFrames(model)).then(imgs=>{
  if(stopped)return;images=imgs;frame(time);locked(false);record.disabled=!mime;
- status.textContent=mime?'Saves as '+(mime.includes('mp4')?'MP4':'WebM')+', with no sound. Keep this tab open while it records.':'Recording unavailable in this browser. Use animated HTML.';
+ status.textContent=mime?'Saves as '+(mime.includes('mp4')?'MP4':'WebM')+', '+(sound?'with music':'with no sound')+'. Keep this tab open while it records.':'Recording unavailable in this browser. Use animated HTML.';
  play.onclick=()=>{if(playing)return halt();if(time>=model.duration||time===still)frame(0);start(false)};
  slider.oninput=()=>{halt();frame(+slider.value)};
  stage.querySelectorAll('.sceneButtons button').forEach((b,i)=>b.onclick=()=>{halt();frame((i+.5)*model.duration/names.length)});
@@ -135,10 +139,10 @@ function motionPanel(d){
  if(rec?.state==='recording'){halt();rec.onstop=null;rec.stop();finish('Recording cancelled.');return}
  function finish(msg){endStream();locked(false);status.textContent=msg;record.textContent='Save video'}
  try{
- halt();frame(0);stream=canvas.captureStream(24);
+ halt();frame(0);stream=canvas.captureStream(24);const track=sound?.start(0,true);if(track)stream.addTrack(track);
  const pieces=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5500000});
  rec.ondataavailable=e=>{if(e.data.size)pieces.push(e.data)};
- const drop=()=>{videoTypes=videoTypes.filter(m=>m!==mime);mime=videoType();return mime?'This video format did not work here. Press Save video to try another.':'Recording does not work in this browser. Save the animated HTML instead.'};
+ const drop=()=>{videoTypes=videoTypes.filter(m=>m!==mime);soundTypes=soundTypes.filter(m=>m!==mime);mime=videoType(sound);return mime?'This video format did not work here. Press Save video to try another.':'Recording does not work in this browser. Save the animated HTML instead.'};
  rec.onerror=()=>{halt();rec.onstop=null;finish(drop());record.disabled=!mime};
  rec.onstop=()=>{
  if(stopped)return;
