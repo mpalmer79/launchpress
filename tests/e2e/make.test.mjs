@@ -146,3 +146,8 @@ test('sale prices and choices can be read in every color set',async t=>{
  const buyer=await page.context().browser().newContext({viewport:{width:390,height:800},reducedMotion:'reduce'});
  await Promise.all([0,1,2,3].map(async n=>{const shop=await buyer.newPage();for(const [name,html] of all.filter((_,i)=>i%4===n)){await shop.goto('about:blank');await shop.setContent(html);await shop.locator('.order li button').nth(1).click();await fits(shop);await accessible(shop,name)}}));await buyer.close()
 });
+test('one sentence with sizes, colors and a sale makes a page with all of them',async t=>{
+ const page=await visit(t,{width:390,height:844}),frame=await make(page,'I print t-shirts in small, medium and large, in navy and cream, for $25, on sale for $20 until March 3 2099, called Inkwell. Email hello@ink.example');
+ await frame.locator('.opts li').nth(4).waitFor();assert.deepEqual((await frame.locator('.opts li').allTextContents()),['Small','Medium','Large','Navy','Cream']);assert.equal(await frame.locator('.was').first().textContent(),'Normal price: $25');
+ assert.deepEqual([await page.inputValue('#sale'),await page.inputValue('#saleEnds'),await page.inputValue('#price')],['20','2099-03-03','25'])
+});

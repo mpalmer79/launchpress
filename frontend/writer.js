@@ -95,9 +95,38 @@ function headlines(d){
  const short=items.filter(x=>x.length<=34);
  return [...new Set([kind&&tell(d,kind[2]),d.who&&tell(d,'{}, made for {}.',item,d.who),short.length>1&&short.slice(0,2).join('. ')+'.',own&&tell(d,'Meet {}.',brand),short[2]&&tell(d,'{}, and more inside.',short[2]),d.who&&tell(d,'For {}.',d.who),item])].filter(s=>s&&s.length<=90)
 }
+// Sizes, colors and a sale in an English sentence are taken out before the rest is read, so "T-shirts in small, medium and
+// large" is not a product called "T-shirts in small". Anything that does not fit exactly stays where it was.
+function setAside(raw,now=new Date()){
+ const out={},choices=[];let text=raw;
+ const size='(?:one size|(?:extra[ -])?(?:small|large)|medium|x{0,3}s|m|x{0,4}l|[2-5]xl)',dye='(?:[a-z]+ )?(?:'+Object.keys(dyes).join('|')+')',list=x=>x+'(?:(?:\\s*,\\s*(?:and |or )?|\\s+(?:and|or)\\s+|\\s*/\\s*|\\s*&\\s*)'+x+')+';
+ const lead='(?:[,.;]?\\s*(?:and\\s+)?(?:(?:they|it|which|that|these|all)\\s+)?(?:(?:is|are)\\s+)?(?:available|comes?|offered)?\\s*';
+ // A list that goes on with a word we do not know, and one that sits with a second product, are left alone.
+ const priced=x=>/[$£€₹¥₱₦]\s?\d|\d\s?€/.test(x),more='(?!\\s*,\\s*[a-z]+\\b\\s*(?:,|(?:and|or|for|at)\\b))(?!\\s*,?\\s*(?:and|or|&)\\s+(?!(?:in|sizes?|colou?rs?|sell|they|it|i|we|comes?|includes?|each)\\b)[a-z])';
+ const take=(name,rule)=>{const m=text.match(RegExp(rule+more,'i'));if(!m||/^black (?:and|&) white$/i.test(m[1].trim())||priced(text.slice(0,m.index))&&priced(text.slice(m.index)))return;const parts=m[1].split(/\s*,\s*(?:and |or )?|\s+(?:and|or)\s+|\s*[/&]\s*/i).map(x=>/^(?:x*[sml]|\dxl)$/i.test(x)?x.toUpperCase():capital(x.toLowerCase()));if(new Set(parts).size<2)return;choices.push(name+': '+parts.join(', '));text=text.slice(0,m.index)+(/^\s*[.;]/.test(m[0])?'. ':' ')+text.slice(m.index+m[0].length).replace(/^\s*(?=[,.;])/,'')};
+ take('Size',lead+'\\b(?:in|sizes?|in sizes?)\\s+)('+list(size)+')(?![\\w-])(?!\\s+(?!(?:for|at|and|or|in|called|named|with|from|sizes?|on|each)\\b)[a-z])(?:\\s+sizes?)?');
+ take('Size',lead+'\\bsizes?\\s+)('+list('\\d{1,2}(?:\\.5)?')+')(?![\\w-])');
+ take('Color',lead+'\\b(?:in|colou?rs?|in colou?rs?)\\s+)('+list(dye)+')(?![\\w-])(?!\\s+(?!(?:for|at|and|or|in|called|named|with|from|on|each)\\b)[a-z])');
+ // "On sale for $18, normally $24" and "$24, now $18". The lower one is the sale, and only words that say so count.
+ const money='((?:[A-Z]{0,2}[$£€₹¥₱₦]\\s?\\d[\\d,]*(?:\\.\\d{1,2})?)|(?:\\d[\\d.]*(?:,\\d{1,2})?\\s?€))(\\s(?:each|apiece))?',value=x=>+readMoney(x).text.replace(/[^\d.]/g,'');
+ for(const [rule,low,high] of [['(?:(?:now|on sale) )?(?:(?:for|at) )?(?:(?:now|only) )?'+money+'[\\s,(]+(?:was|normally|usually|regularly|reduced from|down from|instead of)\\s+'+money+'\\)?',1,3],['(?:\\(?(?:was|were|normally|usually)\\s+)?'+money+'[\\s,(]+(?:and |but )?(?:now|(?:now )?on sale (?:for|at)|reduced to|down to)\\s+(?:only |just )?'+money+'\\)?',3,1]]){
+ const m=text.match(RegExp(rule,'i'));if(!m||!(value(m[low])<value(m[high]))||priced(text.slice(0,m.index)))continue;
+ out.sale=String(value(m[low]));let rest=text.slice(m.index+m[0].length);
+ const months='january|february|march|april|may|june|july|august|september|october|november|december',day=rest.match(RegExp('^[\\s,]*(?:until|till|through|ends?(?: on)?)\\s+(?:the )?(?:('+months+'|(?:'+months.replace(/([a-z]{3})[a-z]*/g,'$1')+'|sept)\\.?)\\s+(\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of )?('+months+'|(?:'+months.replace(/([a-z]{3})[a-z]*/g,'$1')+'|sept)\\b))(?:,?\\s+(20\\d\\d))?','i'));
+ if(day){
+ const month=months.split('|').findIndex(x=>x.startsWith((day[1]||day[4]).slice(0,3).toLowerCase())),n=+(day[2]||day[3]);let when=new Date(+day[5]||now.getFullYear(),month,n);
+ if(!day[5]&&isoDay(when)<isoDay(now))when=new Date(now.getFullYear()+1,month,n);
+ if(when.getMonth()===month){out.saleEnds=isoDay(when);rest=rest.slice(day[0].length)}
+ }
+ const before=text.slice(0,m.index);text=before+(/(?:for|at|,)\s*$/.test(before)?'':'for ')+m[high]+(m[low+1]||m[high+1]||'')+rest;break
+ }
+ if(choices.length)out.choices=choices.join('\n');
+ return {text:text===raw?raw:text.replace(/ {2,}/g,' ').replace(/ +(?=[,.;])/g,'').replace(/,{2,}/g,',').trim(),out}
+}
 // A complete new project from one sentence.
 function starter(raw){
- const abroad=readAbroad(raw),d={...parse(abroad?abroad.text:raw),language:abroad?abroad.lang:'en'};
+ const abroad=readAbroad(raw);let first={text:raw,out:{}};if(!abroad)try{first=setAside(raw)}catch{}
+ const d={...parse(abroad?abroad.text:first.text),...first.out,language:abroad?abroad.lang:'en'};
  let items=listOf(d.features);
  if(abroad){
  const back=s=>unbridge(s,abroad.lang);if(!/\b(?:called|sells)\b/.test(abroad.text))d.brand=plainBrand(d.brand,abroad.lang);
