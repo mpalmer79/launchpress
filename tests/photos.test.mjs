@@ -171,6 +171,19 @@ test('a logo counts as a used picture: it must exist, and cleanup leaves it alon
  assert.equal((await s.save(0,[{logoImage}])).status,200);
  assert.deepEqual([...s.objects.keys()].map(k=>k.split('/').pop()),[hash(logo)])
 });
+test('the worker counts every picture field the browser knows',async()=>{
+ const {photoRefs}=await import('../worker/photos.mjs'),keys=JSON.parse(browser().run('JSON.stringify(imageKeys)')),ids=keys.map((_,i)=>String(i%10).repeat(63)+'abcdefghijklmnop'[i%6]);
+ assert.deepEqual([...photoRefs({projects:[Object.fromEntries(keys.map((k,i)=>[k,'cloud:'+ids[i]]))]})].sort(),[...new Set(ids)].sort());assert.equal(new Set(ids).size,keys.length)
+});
+test('product photos reach another device with their names, and older copies load without them',async()=>{
+ const s=await server(),url=b=>'data:image/jpeg;base64,'+b.toString('base64'),b=await s.page(),a=url(jpeg(6)),c=url(jpeg(7));
+ b.el.others.value='Bowls: 30\nPlates: 18';b.el.shotA.value=a;b.el.shotC.value=c;b.el.shotNames.value='Bowls\n-\nPlates';b.run('render()');await save(b);assert.ok(!s.row().payload.includes('data:image'));
+ const two=await s.page();await two.el.cloudButton.onclick();await two.el.readCloud.onclick();assert.match(two.el.cloudInfo.textContent,/^Loaded/);
+ assert.deepEqual(JSON.parse(two.run("JSON.stringify(['Bowls','plates','Mugs'].map(n=>shotOf(projects[0],n)))")),[a,c,'']);
+ const old=JSON.parse(two.run('JSON.stringify(projects[0])'));for(const k of Object.keys(old))if(k.startsWith('shot'))delete old[k];
+ assert.equal(two.run('shotOf(parseProjects({projects:['+JSON.stringify(old)+']})[0],"Bowls")'),'');
+ for(const bad of [{shotA:'https://example.org/x.png'},{shotB:'cloud:'+'a'.repeat(64)},{shotNames:5}])assert.throws(()=>two.run('parseProjects({projects:[{...projects[0],...'+JSON.stringify(bad)+'}]})'),JSON.stringify(bad))
+});
 test('a logo and Safari photos reach another device unchanged, and never as references in backups',async()=>{
  const s=await server(),url=(type,b)=>'data:image/'+type+';base64,'+b.toString('base64'),b=await s.page(),photo=url('jpeg',jpeg(4)),logo=url('png',png(5));
  addPhotos(b,photo);b.el.logoImage.value=logo;b.el.logoTone.value='#112233';b.run('render()');await save(b);

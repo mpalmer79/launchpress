@@ -83,3 +83,20 @@ test('one sentence with three products lists them all, and each can have its own
  const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-print=all]')]);assert.ok((await readFile(await file.path())).toString('latin1').includes('/Count 7/'));
  await page.click('.ptabs [data-panel=words]');await page.fill('#others','');await paper.waitFor({state:'detached'})
 });
+test('a product photo stays with its product when lines move, change or go',async t=>{
+ const page=await visit(t);await page.fill('#wIdea','Handmade mugs for £24, bowls for £30 and plates for £18 called Slow Kiln');await page.click('#wGo');
+ await page.locator('#wLooks button').first().click();await page.click('#web');await page.click('.ptabs [data-panel=words]');
+ const frame=page.frameLocator('#stage iframe'),pic=async color=>Buffer.from((await page.evaluate(color=>{const c=document.createElement('canvas');c.width=300;c.height=200;const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,300,200);return c.toDataURL('image/png')},color)).split(',')[1],'base64');
+ const add=async(name,color)=>{const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'Add a photo of '+name}).click()]);await chooser.setFiles({name:'a.png',mimeType:'image/png',buffer:await pic(color)});await page.getByRole('button',{name:'Remove photo of '+name}).waitFor()};
+ await add('Plates','#ff0000');await frame.locator('.also li img').waitFor();assert.equal(await frame.locator('.also .cards').count(),0);
+ await add('Bowls','#0000ff');await frame.locator('.also .cards li img').nth(1).waitFor();await accessible(page,'product photos');
+ // Which color each product shows on the page.
+ const shows=()=>page.evaluate(async()=>{const out={},doc=new DOMParser().parseFromString(page(fields()),'text/html');for(const li of doc.querySelectorAll('.also li')){const src=li.querySelector('img')?.src;if(!src){out[li.querySelector('h3').textContent]='';continue}const i=await loadPicture(src),c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(i,0,0,1,1);const [r,,b]=x.getImageData(0,0,1,1).data;out[li.querySelector('h3').textContent]=r>b?'red':'blue'}return out});
+ assert.deepEqual(await shows(),{Bowls:'blue',Plates:'red'});
+ await page.fill('#others','Plates: 18\nBowls: 30');await page.waitForFunction(()=>listed[0]==='Plates');assert.deepEqual(await shows(),{Plates:'red',Bowls:'blue'});
+ await page.fill('#others','Dinner plates: 20\nBowls: 30');await page.waitForFunction(()=>listed[0]==='Dinner plates');assert.deepEqual(await shows(),{'Dinner plates':'red',Bowls:'blue'});
+ await page.fill('#others','Vases: 40\nDinner plates: 20\nBowls: 30');await page.waitForFunction(()=>listed.length===3);assert.deepEqual(await shows(),{Vases:'','Dinner plates':'red',Bowls:'blue'});
+ await page.waitForFunction(()=>!localStorage.press2.includes('data:image')&&localStorage.press2.includes('Vases'));await page.reload();await frame.locator('.also li img').nth(1).waitFor();assert.deepEqual(await shows(),{Vases:'','Dinner plates':'red',Bowls:'blue'});
+ await page.click('.ptabs [data-panel=words]');await page.getByRole('button',{name:'Remove photo of Bowls'}).click();await page.getByRole('button',{name:'Add a photo of Bowls'}).waitFor();assert.deepEqual(await shows(),{Vases:'','Dinner plates':'red',Bowls:''});
+ await page.fill('#others','Bowls: 30');await page.waitForFunction(()=>listed.length===1);assert.ok(!(await page.evaluate(()=>page(fields()))).includes('loading=lazy'),'the photo of a removed product is not exported')
+});
