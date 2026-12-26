@@ -101,7 +101,7 @@ function starter(raw){
  let items=listOf(d.features);
  if(abroad){
  const back=s=>unbridge(s,abroad.lang);if(!/\b(?:called|sells)\b/.test(abroad.text))d.brand=plainBrand(d.brand,abroad.lang);
- for(const k of ['brand','item','who'])d[k]=back(d[k]);items=items.map(back);d.others=d.others.split('\n').map(line=>{const at=line.lastIndexOf(': ');return at<0?line:back(line.slice(0,at))+line.slice(at)}).join('\n')
+ for(const k of ['brand','item','who'])d[k]=back(d[k]);items=items.map(x=>capital(back(x.replace(/^with\s+/i,''))));d.others=d.others.split('\n').map(line=>{const at=line.lastIndexOf(': ');return at<0?line:back(line.slice(0,at))+line.slice(at)}).join('\n')
  }
  const kind=kindOf({...d,features:items.join('\n')});
  const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On',basket:'On'};

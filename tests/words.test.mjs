@@ -65,6 +65,11 @@ test('a first sentence in another language gives the same facts as in English',(
  ['Vendo candele di soia a 24 € l’una, chiamate Casa Lume. Includono tre profumi e un biglietto.',['it','Casa Lume','Candele di soia','','24','EUR','each','','Tre profumi\nUn biglietto','Accendine una e resta a casa.']],
  ['Vendo sabonetes artesanais por R$ 24,90 cada, chamados Flor de Sal. Incluem três aromas e uma caixa.',['pt','Flor de Sal','Sabonetes artesanais','','24.90','BRL','each','','Três aromas\nUma caixa','Um pequeno luxo diário.']],
  ['Ik geef pianolessen voor beginners voor € 30 per uur',['nl','Pianolessen','Pianolessen','beginners','30','EUR','per hour','','','Zet het harder.']],
+ ['Hola, soy Ana y hago joyas de plata. Anillos por 35 € y collares por 60 €. Mi tienda se llama Luna Plata.',['es','Luna Plata','Joyas de plata','','35','EUR','','Collares: 60','Anillos','Pequeñas cosas de cada día.']],
+ ['Bonjour, je tricote des écharpes en laine et je les vends 45 € pièce',['fr','Écharpes en Laine','Écharpes en laine','','45','EUR','each','','','Faites-le vôtre.']],
+ ['Meine Marke heißt Waldlicht. Ich verkaufe Holzlampen für 89 €',['de','Waldlicht','Holzlampen','','89','EUR','','','','Das ist Waldlicht.']],
+ ['Insegno yoga a principianti per 15 € a lezione',['it','Lezioni di Yoga','Lezioni di yoga a principianti','','15','EUR','per class','','','Presentati. Inizia da qui.']],
+ ['Guía de senderismo para familias por 19,50 $ la docena, llamada Rutas',['es','Rutas','Guía de senderismo','familias','19.50','USD','per dozen','','','Toma el camino largo.']],
  // The seller's own "y" and "en" come back as they were typed.
  ['Ik verkoop mokken voor € 24 per stuk, genaamd Klei en Vuur',['nl','Klei en Vuur','Mokken','','24','EUR','each','','','Even rustig, met een kop.']]
  ])assert.deepEqual(read(t),want,t);
