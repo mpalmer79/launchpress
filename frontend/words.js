@@ -11,6 +11,9 @@ Who’s behind it|Quién está detrás|Qui est derrière|Wer dahintersteckt|Chi 
 Questions|Preguntas|Questions|Fragen|Domande|Perguntas|Vragen
 How to order|Cómo pedir|Comment commander|So bestellst du|Come ordinare|Como encomendar|Zo bestel je
 Choose what you like|Elige lo que te guste|Choisissez ce qui vous plaît|Such dir etwas aus|Scegli ciò che ti piace|Escolha o que gostar|Kies wat je mooi vindt
+How to book|Cómo reservar|Comment réserver|So buchst du|Come prenotare|Como reservar|Zo boek je
+Say what you need|Di qué necesitas|Dites ce qu’il vous faut|Sag, was du brauchst|Di’ di cosa hai bisogno|Diga do que precisa|Zeg wat je nodig hebt
+Agree a time and payment|Acuerda la hora y el pago|Convenez de l’heure et du paiement|Termin und Zahlung absprechen|Accordati su orario e pagamento|Combine o horário e o pagamento|Spreek tijd en betaling af
 Send one email|Envía un correo|Envoyez un seul e-mail|Schick eine E-Mail|Invia un’email|Envie um e-mail|Stuur één e-mail
 Agree payment and delivery|Acuerda el pago y la entrega|Convenez du paiement et de la livraison|Zahlung und Lieferung absprechen|Accordati su pagamento e consegna|Combine o pagamento e a entrega|Spreek betaling en levering af
 Included|Incluido|Inclus|Enthalten|Incluso|Incluído|Inbegrepen
@@ -71,6 +74,13 @@ per day|por día|par jour|pro Tag|al giorno|por dia|per dag
 per night|por noche|par nuit|pro Nacht|a notte|por noite|per nacht
 per week|por semana|par semaine|pro Woche|a settimana|por semana|per week
 per person|por persona|par personne|pro Person|a persona|por pessoa|per persoon
+per walk|por paseo|par promenade|pro Spaziergang|a passeggiata|por passeio|per wandeling
+per wash|por lavado|par lavage|pro Wäsche|a lavaggio|por lavagem|per wasbeurt
+per haircut|por corte|par coupe|pro Haarschnitt|a taglio|por corte|per knipbeurt
+per ride|por trayecto|par trajet|pro Fahrt|a corsa|por viagem|per rit
+per tour|por visita|par visite guidée|pro Tour|a tour|por passeio|per rondleiding
+per call|por llamada|par appel|pro Anruf|a chiamata|por chamada|per gesprek
+per photo|por foto|par photo|pro Foto|a foto|por foto|per foto
 per session|por sesión|par séance|pro Sitzung|a seduta|por sessão|per sessie
 per class|por clase|par cours|pro Kurs|a lezione|por aula|per les
 per lesson|por clase|par leçon|pro Stunde Unterricht|a lezione|por aula|per les

@@ -28,13 +28,27 @@ function bandHtml(d,c,price){
  const words=[...new Set([c.item,...(choicesOf(d).find(x=>x.values.every(v=>toneOf(x.name,v.label)))?.values.map(v=>v.label.replace(/ \+.*$/,''))||c.items.filter(x=>x.length<34)).slice(0,4),price,c.brand])].filter(Boolean),row=words.map(x=>'<span>'+esc(x)+'</span>').join('');
  return '<div class=band aria-hidden="true"><p>'+row.repeat(Math.ceil(16/words.length))+'</p></div>'
 }
+// A service is booked, not delivered. The last word before "in Leeds" or "for beginners" says which it is.
+const serviceWord=/^(lessons?|class(es)?|coaching|tutoring|teaching|consult(ing|ations?|ancy)|therapy|counsell?ing|massages?|facials?|walk(s|ing)?|sitting|boarding|grooming|training|cleaning|gardening|landscaping|photography|videography|catering|repairs?|haircuts?|workshops?|tours?|sessions?|bookkeeping|accounting|proofreading|editing|translation|plumbing|painting|tuning|moving|styling|planning)$/i;
+const isService=d=>/^per (hour|session|class|lesson|visit|walk|wash|haircut|tour|call)\b/.test(d.unit||'')||serviceWord.test((d.item||'').trim().split(/\s+(?:in|for|at|with|on|near|and|&)\s+/i)[0].split(/\s+/).at(-1))||Boolean(d.language&&d.language!=='en'&&(kindAbroad(d.item||'')?.[0]==='chat'||/limpieza|ménage|nettoyage|reinigung|putzen|pulizi|limpeza|schoonmaak/i.test(d.item||'')));
 // Only for orders by email, where this is exactly what happens.
+const bookSteps=[['Say what you need','M4 5h16v11H10l-5 4v-4H4z'],['Send one email','M3 6h18v12H3zM3 7l9 6 9-6'],['Agree a time and payment','M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4']];
+const howTitle=d=>isService(d)?'How to book':'How to order';
 const steps=[['Choose what you like','M5 6h14M5 12h14M5 18h8M16 18l2 2 4-4'],['Send one email','M3 6h18v12H3zM3 7l9 6 9-6'],['Agree payment and delivery','M4 12l5 5L20 6']];
-const howList=d=>'<ol>'+steps.map(([x,path])=>'<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>'+tell(d,x)+'</b></li>').join('')+'</ol>';
+const howList=d=>'<ol>'+(isService(d)?bookSteps:steps).map(([x,path])=>'<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>'+tell(d,x)+'</b></li>').join('')+'</ol>';
 // Beside the order form when the page has one, or a section of its own.
 const hasHow=(d,c)=>hasExtras(d)&&c.url.startsWith('mailto:');
-const howHtml=(d,c)=>hasHow(d,c)&&!basketItems(d).length?'<section class=how id=how><h2>'+tell(d,'How to order')+'</h2>'+howList(d)+'</section>':'';
-const orderHtml=(d,c,section)=>section&&hasHow(d,c)?section.replace('class=order','class="order both"').replace(/<\/section>$/,()=>'<div class=how><h3>'+tell(d,'How to order')+'</h3>'+howList(d)+'</div></section>'):section;
+const howHtml=(d,c)=>hasHow(d,c)&&!basketItems(d).length?'<section class=how id=how><h2>'+tell(d,howTitle(d))+'</h2>'+howList(d)+'</section>':'';
+const orderHtml=(d,c,section)=>section&&hasHow(d,c)?section.replace('class=order','class="order both"').replace(/<\/section>$/,()=>'<div class=how><h3>'+tell(d,howTitle(d))+'</h3>'+howList(d)+'</div></section>'):section;
+// A drawing for each of the other products, when the shop uses drawings and every one of them has its own.
+function offerArts(d){
+ if(!hasExtras(d)||frames(d).length)return [];
+ const c=look(d),dark=contrast(c.bg,'#000000')<4,o=dark?{...c,ink:mix(c.accent,c.bg,.5),bg:c.ink}:c,list=offers(d).map(x=>{const a=aboutOffer(d,x);return a.artKind==='food'&&['cup','dish'].includes(kindOf(d)?.[0])?{...a,artKind:'dish'}:a});
+ return list.some((x,i)=>!kindOf(x)||shotOf(d,offers(d)[i].name))?[]:list.map((x,i)=>{
+ const swap=i%2===0&&contrast(c.soft,c.pop)>=1.45,body=swap?{...o,accent:c.pop,pop:c.accent}:o;
+ return '<svg viewBox="100 100 800 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="'+c.soft+'" d="M0 0h1000v1000H0z"/><ellipse cx="500" cy="766" rx="250" ry="20" fill="#000" opacity=".13"/>'+objectArt(x,body)+'</svg>'
+ })
+}
 // The product looks over the edge of the last section, in colors that show on it.
 // The same choices for ads and the promo: names, and a picture of each.
 function adChoices(d){
@@ -57,7 +71,7 @@ function extrasCss(l){
 .how h2{margin-bottom:clamp(20px,2.6vw,40px)}.how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:24px clamp(16px,2.4vw,40px)}.how li{border-top:${loud?4:1}px solid ${loud?ink:line};padding-top:22px;display:flex;align-items:center;gap:16px}.how svg{width:52px;height:52px;flex:none;padding:13px;border-radius:${grid||loud?0:'50%'};background:${accent};color:${onAccent}}.how b{font-weight:600;font-size:20px;line-height:1.3}.how h3{margin-bottom:22px;font-size:26px}
 .both .how{margin-top:56px;${grid?'grid-column:5/-1':''}}.both .how li{justify-content:flex-start;padding:18px 0 0}@media(min-width:1000px){${grid?'':`.both{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:0 clamp(48px,8vw,130px)}.both>h2{grid-column:1/-1}.both .how{margin-top:0;align-self:start;background:${soft};padding:clamp(28px,3vw,44px);border-radius:${{Market:'36px',Nocturne:'22px',Fieldbook:'12px'}[l.name]||0}}.both .how ol{grid-template-columns:1fr;gap:18px}`}}
 main>.close{padding-bottom:0!important}.peek{height:clamp(190px,24vw,350px);margin-top:clamp(36px,5vw,72px);${grid?'grid-column:1/-1;':l.name==='Fieldbook'?'margin-bottom:10px;':''}}.peek svg,.peek img{display:block;width:100%;height:100%}.peek img{object-fit:cover;object-position:50% 0;background:none!important;max-width:560px;margin:auto}.peek.pic{height:auto}.peek.pic img{object-position:50% 50%;border-radius:${round};${l.name==='Atelier'?'max-width:620px;aspect-ratio:1':'max-width:'+(grid||loud?'none':'920px')+';aspect-ratio:16/9'}}
-.opts.drawn+.gal{padding-top:clamp(28px,4vw,64px)!important}.gal figure{aspect-ratio:${l.name==='Atelier'?'4/5':1}!important;border-radius:${l.name==='Atelier'?0:round}!important}${l.name==='Atelier'?'@media(min-width:761px){.gal figure:nth-child(even){margin-top:clamp(40px,6vw,96px)}}':''}
+.also .cards svg{display:block;width:100%;aspect-ratio:1;border-radius:${round};margin-bottom:8px}.opts.drawn+.gal{padding-top:clamp(28px,4vw,64px)!important}.gal figure{aspect-ratio:${l.name==='Atelier'?'4/5':1}!important;border-radius:${l.name==='Atelier'?0:round}!important}${l.name==='Atelier'?'@media(min-width:761px){.gal figure:nth-child(even){margin-top:clamp(40px,6vw,96px)}}':''}
 @media(prefers-reduced-motion:no-preference){@supports(animation-timeline:view()){@media screen{.band p{animation:band linear both;animation-timeline:view()}@keyframes band{from{transform:none}to{transform:translateX(-22%)}}}}}
 @media(max-width:760px){.peek.pic img{aspect-ratio:1}.how li{padding-top:18px}.how ol{gap:18px}}`
 }

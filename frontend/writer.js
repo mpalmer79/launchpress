@@ -1,5 +1,5 @@
 // Turns the seller's sentence into fields, and the fields into wording. It rearranges what was typed and never adds facts.
-const units='hour|hr|session|class|lesson|person|week|day|night|dozen|pair|piece|seat|pack|item|project|visit|room|page|mile|bag|bottle|jar|box|set|loaf|slice|cup|bunch|tray|copy|ticket|portion|serving|kilo|kg';
+const units='hour|hr|session|class|lesson|person|week|day|night|dozen|pair|piece|seat|pack|item|project|visit|room|page|mile|bag|bottle|jar|box|set|loaf|slice|cup|bunch|tray|copy|ticket|portion|serving|kilo|kg|walk|wash|haircut|ride|tour|call|photo';
 // Email and links in the sentence say how to order or where else to look. They are not part of the product.
 function contacts(raw){
  const found={email:'',pay:'',social:[]},links=[];

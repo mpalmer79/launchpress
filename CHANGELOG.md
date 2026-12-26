@@ -15,7 +15,9 @@
 - With your own photos, the page ends with one, and each color, scent or flavor can have a photo of its own, under Words.
 - Buyers can tap a picture of a color or scent to add it to their order. The steps stand beside the order form.
 - A new ad and promo scene shows every color, scent or flavor.
-- Five new drawings: bag, boots, shoes, jar and wooden board.
+- Services say how to book instead of how to order. Other products get a drawing each.
+- "$15 a walk" and similar prices are understood.
+- Seven new drawings: guitar, plates and bowls, bag, boots, shoes, jar and wooden board.
 - The first sentence understands scents and flavors: "soy candles in amber, fig and cedar".
 - A paid plan for a site of your own, through Paddle in test mode. Designing and backups are free. Downloads and saving to the cloud need the plan. Off unless you set it up, and OpenAI Sites is unchanged.
 - The first sentence understands sizes, colors and a sale: "T-shirts in small, medium and large for $25, on sale for $20 until January 5".
