@@ -13,7 +13,7 @@ function choicesOf(d){
  }).slice(0,3)
 }
 // A dot of color for the colors everyone agrees on. The last word decides, so "forest green" is green.
-const dyes={black:'#1b1b1b',white:'#ffffff',red:'#c8322b',blue:'#2f62b5',navy:'#1f2c50',green:'#3d7a4c',olive:'#74763a',yellow:'#efc132',orange:'#e2782c',pink:'#e79ab0',purple:'#74509c',brown:'#78502f',tan:'#c9a67a',beige:'#dfd0b3',cream:'#f5ecd6',grey:'#8b8d90',gray:'#8b8d90',gold:'#c79b3b',silver:'#c0c4c8',teal:'#24787a',terracotta:'#c4633f',burgundy:'#6d1f33'};
+const dyes={black:'#1b1b1b',white:'#ffffff',red:'#c8322b',blue:'#2f62b5',navy:'#1f2c50',green:'#3d7a4c',olive:'#74763a',yellow:'#efc132',orange:'#e2782c',pink:'#e79ab0',purple:'#74509c',brown:'#78502f',tan:'#c9a67a',beige:'#dfd0b3',cream:'#f5ecd6',grey:'#8b8d90',gray:'#8b8d90',gold:'#c79b3b',silver:'#c0c4c8',teal:'#24787a',terracotta:'#c4633f',burgundy:'#6d1f33',maroon:'#6b2230',rust:'#a8492a',sepia:'#8a6a4a',mustard:'#cf9b2c',charcoal:'#3c3f43',turquoise:'#3aa6a3',coral:'#ee7b63',sage:'#9caf8b',ivory:'#f6f0df',khaki:'#a89a6a',indigo:'#3b3a7c',violet:'#7a55b0',lilac:'#bfa3d1',copper:'#b06a3c'};
 const dyeOf=(name,label)=>/colou?r|glaze|finish/i.test(name)?dyes[label.replace(/ \+.*$/,'').toLowerCase().split(/\s+/).at(-1)]:'';
 const choicesHtml=(d,mark)=>{const list=choicesOf(d);return list.length?'<section class=opts id=choices><h2>'+tell(d,'Choose yours')+'</h2><div'+mark('choices')+'>'+list.map(c=>'<div><h3>'+esc(c.name)+'</h3><ul>'+c.values.map(v=>{const dye=dyeOf(c.name,v.label);return '<li>'+(dye?'<i style="background:'+dye+'"></i>':'')+esc(v.label)+'</li>'}).join('')+'</ul></div>').join('')+'</div></section>':''};
 function paintChoices(d){
