@@ -6,6 +6,8 @@
 <symbol id=i-play viewBox="0 0 24 24"><path d="M4 5h16v14H4zM10 9l5 3-5 3z"/></symbol>
 <symbol id=i-plan viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6.5h8M12 12.5h8M12 18.5h8"/></symbol>
 <symbol id=i-orders viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+<symbol id=i-board viewBox="0 0 24 24"><path d="M4 4h9v9H4zM17 4h3v9h-3zM4 17h5v3H4zM13 17h7v3h-7z"/></symbol>
+<symbol id=i-spark viewBox="0 0 24 24"><path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM19 16v5M16.5 18.5h5"/></symbol>
 <symbol id=i-undo viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></symbol>
 <symbol id=i-redo viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H9a5 5 0 0 0 0 10h3"/></symbol>
 <symbol id=i-edit viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
@@ -36,14 +38,14 @@
 <button type=button id=backup>Back up everything</button><label class=btn for=restore>Import a backup</label><input class=hide type=file id=restore accept=".json"><hr>
 <button type=button id=removeProject>Delete this page</button></div></details>
 <button type=button class=primary id=download aria-label=Download><svg class=ic aria-hidden=true><use href="#i-down"/></svg><span>Download</span></button></header>
-<nav id=tabs aria-label=Workspace><button type=button id=web><svg class=ic aria-hidden=true><use href="#i-page"/></svg>Page</button><button type=button id=ads><svg class=ic aria-hidden=true><use href="#i-ads"/></svg>Ads</button><button type=button id=motion><svg class=ic aria-hidden=true><use href="#i-play"/></svg>Promo</button><button type=button id=plan><svg class=ic aria-hidden=true><use href="#i-plan"/></svg>Launch <span id=score></span></button><button type=button id=manage><svg class=ic aria-hidden=true><use href="#i-orders"/></svg>Orders</button></nav>
+<nav id=tabs aria-label=Workspace><button type=button id=board><svg class=ic aria-hidden=true><use href="#i-board"/></svg>Board</button><button type=button id=web><svg class=ic aria-hidden=true><use href="#i-page"/></svg>Page</button><button type=button id=ads><svg class=ic aria-hidden=true><use href="#i-ads"/></svg>Ads</button><button type=button id=motion><svg class=ic aria-hidden=true><use href="#i-play"/></svg>Promo</button><button type=button id=plan><svg class=ic aria-hidden=true><use href="#i-plan"/></svg>Launch <span id=score></span></button><button type=button id=manage><svg class=ic aria-hidden=true><use href="#i-orders"/></svg>Orders</button></nav>
 <div id=legacy role=status hidden><p id=legacyInfo></p><button type=button id=adoptLegacy>Add to this account</button> <button type=button id=skipLegacy>Not now</button></div>
 <main id=work>
 <aside id=editor aria-label=Editor>
 <div class=ptabs role=group aria-label="Editor sections"><button type=button data-panel=design>Design</button><button type=button data-panel=words>Words</button><button type=button data-panel=pictures>Photos</button><button type=button data-panel=selling>Selling</button><button type=button id=closeSheet aria-label="Close editor"><svg class=ic aria-hidden=true><use href="#i-close"/></svg></button></div>
-<div class=panel data-panel=design><h2>Look</h2><div id=looks class=looks></div><input type=hidden id=template value=Classic><input type=hidden id=scheme>
-<div id=studioControls><h2>Colors</h2><div id=schemes class=schemes></div>
-<label>Drawing<select id=artKind></select></label><small id=artNote>Shown when you have no photos. Picked from your product name.</small></div>
+<div class=panel data-panel=design><button type=button id=surprise class=spark><svg class=ic aria-hidden=true><use href="#i-spark"/></svg>Surprise me</button><h2>Look</h2><div id=looks class=looks></div><input type=hidden id=template value=Classic><input type=hidden id=scheme>
+<div id=studioControls><h2>Colors</h2><div id=schemes class=schemes></div><button type=button id=photoColors class=spark><svg class=ic aria-hidden=true><use href="#i-ads"/></svg>Use my photo’s colors</button>
+<label>Drawing<select id=artKind></select></label><small id=artNote>Shown when you have no photos. Picked from your product name.</small><label>Logo mark<select id=logo><option value=Show>Show on the page</option><option value=None>Hide</option></select></label></div>
 <div id=classicControls><h2>Classic options</h2><div id=swatch></div>
 <label>Color palette<select id=palette><option>Theme</option><option>Midnight</option><option>Ocean</option><option>Cherry</option><option>Custom</option></select></label>
 <div class=grid><label>Layout<select id=placement><option>Photo right</option><option>Photo left</option><option>Framed</option></select></label><label>Type<select id=lettering><option>Editorial</option><option>Modern</option></select></label></div>
@@ -114,4 +116,4 @@
 </dialog>
 <dialog id=orderBox><form id=orderForm><div class=row><h2 id=modalTitle>Record order</h2><button type=button aria-label=Close id=closeBox><svg class=ic aria-hidden=true><use href="#i-close"/></svg></button></div>
 <div id=formBody></div><div id=formError role=alert></div><button class=primary id=commitOrder>Save order</button></form></dialog>
-<script src="app.js"></script><script src="writer.js"></script><script src="fonts.js"></script><script src="design.js"></script><script src="templates.js"></script><script src="media.js"></script><script src="ads.js"></script><script src="sales.js"></script><script src="motion.js"></script><script src="store.js"></script><script src="shell.js"></script><script src="studio.js"></script><script src="cloud.js"></script><script src="files.js"></script></body></html>
+<script src="app.js"></script><script src="writer.js"></script><script src="fonts.js"></script><script src="design.js"></script><script src="templates.js"></script><script src="media.js"></script><script src="ads.js"></script><script src="sales.js"></script><script src="motion.js"></script><script src="store.js"></script><script src="shell.js"></script><script src="board.js"></script><script src="studio.js"></script><script src="cloud.js"></script><script src="files.js"></script></body></html>

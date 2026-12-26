@@ -1,5 +1,5 @@
 // Fields added with the designs. Projects saved before them have no template and stay on the 1.7 page, called Classic.
-const pageDefaults={template:'Classic',scheme:'',accent:'#6042ef',artKind:'auto',unit:'',subhead:'',benefits:'',about:'',aboutName:'',questionB:'',answerB:'',questionC:'',answerC:'',closing:'',opening:'Photo'};
+const pageDefaults={template:'Classic',scheme:'',accent:'#6042ef',artKind:'auto',unit:'',subhead:'',benefits:'',about:'',aboutName:'',questionB:'',answerB:'',questionC:'',answerC:'',closing:'',opening:'Photo',logo:'Show'};
 const defaults={...styleDefaults,...pageDefaults,media:'auto',picture:'',pictureB:'',pictureC:'',cover:'0',layout:'gallery',delivery:'',policy:'',goal:'5000',fee:'0',fixed:'0',variable:'0',overhead:'0',orders:'50',review:'',tested:''};
 ids.push(...Object.keys(defaults));
 let originalIdea="",projects=[],active=0,revision='',conflict=false,photosLost=false;
@@ -144,7 +144,7 @@ function parseProjects(data,reset=true){return data.projects.map(p=>({sales:vali
  }
  if(Object.hasOwn(pageDefaults,k)){
  const v=p[k]??pageDefaults[k];
- if(typeof v!=='string'||v.length>2000||k==='accent'&&!isHex(v)||k==='template'&&v!=='Classic'&&!Object.hasOwn(designs,v)||k==='artKind'&&!['auto','shape',...kinds.map(x=>x[0])].includes(v)||k==='opening'&&!['Photo','Split','Headline'].includes(v)||k==='scheme'&&!/^[A-Za-z]{0,20}$/.test(v))throw Error('Invalid design setting.');
+ if(typeof v!=='string'||v.length>2000||k==='accent'&&!isHex(v)||k==='template'&&v!=='Classic'&&!Object.hasOwn(designs,v)||k==='artKind'&&!['auto','shape',...kinds.map(x=>x[0])].includes(v)||k==='opening'&&!['Photo','Split','Headline'].includes(v)||k==='logo'&&!['Show','None'].includes(v)||k==='scheme'&&!/^[A-Za-z]{0,20}$/.test(v))throw Error('Invalid design setting.');
  return [k,v]
  }
  if(k==='layout'||k==='cover'){

@@ -8,13 +8,17 @@
 - Six storefront designs with four color sets each, plus custom colors: Atelier, Poster, Grid, Nocturne, Market and Fieldbook. Pages can have sections for contents, benefits, the maker, questions and a closing call.
 - Drawings for 21 kinds of product, used until you add photos.
 - Four ad layouts in four sizes, and a promo with real movement, all in the chosen design.
-- One ZIP with the page, every ad, the promo and the wording.
+- One ZIP with the page, every ad, the promo, the logo, the board and the wording.
+- The launch board: page, phone, ads, playing promo, logo, colors and type side by side. It opens after you pick a look, and can be saved as one picture.
+- Living pages: flames flicker, steam rises, records turn, and sections glide in. Visitors who ask for less motion see still pages.
+- Colors from your own photo, a logo mark for every shop, and "Surprise me" for a new combination in one undo step.
 - Undo and redo, and click any text on the page to edit it.
 - Edit an order, and see the last six months.
-- Browser tests on the production build (`npm run e2e`), also run by GitHub Actions.
+- Browser tests on the production build (`npm run e2e`), also run by GitHub Actions, in Chromium, Firefox and WebKit.
 
 ### Changed
 
+- Promos save as MP4 where the browser can record it, and WebM elsewhere.
 - New workspace. The preview is always visible, and phones get bottom tabs and an editing sheet.
 - Ordinary sentences are understood far better, with units such as "per hour" and "and up".
 - Photos are kept in IndexedDB, so they no longer fill the 5 MB browser storage. If that is not available they are stored as before.

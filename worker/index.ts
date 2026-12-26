@@ -18,6 +18,7 @@ import templates from '../frontend/templates.js?raw';
 import ads from '../frontend/ads.js?raw';
 import store from '../frontend/store.js?raw';
 import shell from '../frontend/shell.js?raw';
+import board from '../frontend/board.js?raw';
 import {workspace} from './storage.mjs';
 const assets = new Map([
  ['/app.js',[app,'text/javascript']],['/motion.js',[motion,'text/javascript']],
@@ -25,7 +26,7 @@ const assets = new Map([
  ['/',[html,'text/html']],['/index.html',[html,'text/html']],['/sales.css',[css,'text/css']],
  ['/sales.js',[sales,'text/javascript']],['/studio.js',[studio,'text/javascript']],['/cloud.js',[sync,'text/javascript']],
  ['/writer.js',[writer,'text/javascript']],['/fonts.js',[fonts,'text/javascript']],['/design.js',[design,'text/javascript']],
- ['/templates.js',[templates,'text/javascript']],['/ads.js',[ads,'text/javascript']],['/store.js',[store,'text/javascript']],['/shell.js',[shell,'text/javascript']]
+ ['/templates.js',[templates,'text/javascript']],['/ads.js',[ads,'text/javascript']],['/store.js',[store,'text/javascript']],['/shell.js',[shell,'text/javascript']],['/board.js',[board,'text/javascript']]
 ]);
 const etags=new Map<string,string>();
 // FNV-1a over the file text. Used only to detect changed assets, never for security.

@@ -7,7 +7,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - `npm ci`: install
 - `npm test`: fast tests, no build needed
 - `npm run check`: tests, types, lint, build. Must pass before every commit.
-- `npm run e2e`: Chromium tests against the last build. Run after `npm run build`. Must pass before every push. `npm run e2e data` runs one file.
+- `npm run e2e`: Chromium tests against the last build. Run after `npm run build`. Must pass before every push. `npm run e2e data` runs one file. `E2E_BROWSER=firefox` or `webkit` picks another engine, as GitHub Actions does.
 - `npm run dev`: local app. Mock sign-in at `/signin-with-chatgpt?return_to=/`.
 
 ## Layout
@@ -20,6 +20,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `frontend/ads.js` | One canvas painter for ads and promos, and the ZIP |
 | `frontend/store.js` | Photos in IndexedDB |
 | `frontend/shell.js` | Preview, undo, panels, downloads, first run |
+| `frontend/board.js` | Launch board, Surprise me, photo colors, logo and board files |
 | `frontend/fonts.js` | Embedded fonts, generated. Notices in `docs/FONTS.md` |
 | `worker/index.ts` | Serves `frontend/` and routes the three API endpoints |
 | `worker/storage.mjs` | `/api/workspace`: one JSON workspace per user, in D1 |
@@ -33,12 +34,13 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Things that will bite you
 
-- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `templates`, `media` (with `photos` prepended by the worker), `ads`, `sales`, `motion`, `store`, `shell`, `studio`, `cloud`, `files`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
+- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `templates`, `media` (with `photos` prepended by the worker), `ads`, `sales`, `motion`, `store`, `shell`, `board`, `studio`, `cloud`, `files`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
 - `ids` in `app.js` is extended in `studio.js`. Every id is a saved project field and needs a matching element. New fields need a default so older backups still import, plus an input listener.
 - A project without a `template` is "Classic" and must keep its exact 1.7 output. `tests/fixtures/workspace-1.7.json` proves it. Never edit that file.
 - `drawPromo`, `drawStudio`, `drawMovie`, `loadFonts` and `loadFrames` are copied into exported HTML with `toString()`. They must not use outside variables.
 - The page has a Content Security Policy. Inline scripts and outside hosts are blocked.
 - In saved browser text a photo is a `local:<id>` reference to IndexedDB. Write that text with `snapshot()` only, after `keepPhotos()`. References must never reach `projects` in use, backups or exports.
+- Moving parts of drawings have `lp` classes, animated in `pageCss`. The preview allows no scripts, so browser tests cannot retry clicks inside it: wait for animations first.
 - `data-edit` attributes are for the preview only and must not reach exports.
 - Custom photos are data URLs in memory and in backups, but `cloud:<sha-256>` references in the cloud JSON. `cloud.js` swaps them on save and load. References must never reach `projects`, backups or exports.
 - Each cloud save clears unused photos older than a day. A client must send again any photo the current cloud copy does not use, or cleanup could remove it.
@@ -64,6 +66,6 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 2. Prices are in US dollars, and the parser reads English only.
 3. The embedded fonts cover Latin letters. Other scripts fall back to system fonts.
 4. No total storage cap per user for private files (8 MB per file) or custom photos (500 KB per photo).
-5. Browser tests cover Chromium only.
-6. Promo video saves as WebM, which some apps do not accept.
+5. Sellers cannot upload their own logo, only show or hide the drawn mark.
+6. Browsers without H.264 recording save promos as WebM, which some apps do not accept.
 7. Refunds are full amounts only.

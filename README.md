@@ -8,7 +8,8 @@ Type one sentence about what you sell. Get a designed sales page, matching ads a
 
 - **Storefront:** six designs with four color sets each. Click any text to edit it. Exports as a single HTML file that works offline.
 - **Ads:** four layouts in four sizes (PNG), in the same design, plus social, ad and email wording.
-- **Promo:** a short silent video, saved as WebM or animated HTML.
+- **Promo:** a short silent video, saved as MP4 or WebM, or animated HTML.
+- **Board:** everything side by side, with a logo mark and colors that can come from your own photo.
 - **Launch kit:** one ZIP with all of the above.
 - **Launch plan:** checklist and monthly profit planner.
 - **Sales:** manual order records you can edit, a monthly overview, delivery queue, customer history and CSV export.

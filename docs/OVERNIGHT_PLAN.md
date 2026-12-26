@@ -61,4 +61,6 @@ After items 3, 6 and 9: a fresh walkthrough and a re-rank, logged below.
 - Walkthrough after items 3, 6 and 9, with awkward sentences, long text, tablets, odd photos and only a keyboard. Fixed: greetings and introductions read as products, dashes, "prices start at", goods listed before a price, books about bread shown as bread, save errors covering the tabs, one huge ad column on tablets, promos that stood still, lost keyboard focus after picking a look.
 - Strict review of the whole change found three problems, all fixed: photos could be cleared while another tab could still undo to them, backups over 10 MB could not be imported, and "and more" could follow a complete list.
 - One browser test failed only in Actions. The likely cause is Chrome's own scroll adjustment, so the test now switches that off and still demands an exact match.
-- Left for later, in order: page hosting, currencies, Safari and Firefox checks, MP4.
+- Second round, after the owner asked for more wow: launch board, living drawings, photo colors, logo marks, Surprise me, MP4 promos, and tests in Firefox and WebKit.
+- The board opens after a look is picked because it is the moment that sells the product: one sentence, then a whole launch.
+- Left for later, in order: page hosting, currencies, uploading a logo.

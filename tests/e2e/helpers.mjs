@@ -5,6 +5,8 @@ import {createRequire} from 'node:module';
 import * as playwright from 'playwright';
 // E2E_BROWSER picks the engine: chromium, firefox or webkit (the engine in Safari).
 export const engine=process.env.E2E_BROWSER||'chromium';
+// WebKit has no graphics card on test machines and draws in software.
+const slow=engine==='webkit';
 export const old=JSON.parse(readFileSync('tests/fixtures/workspace-1.7.json','utf8'));
 export const idea='Sell handmade soy candles for apartment renters at $24 called Ember & Oak. Include three scents, a 40 hour burn time and gift wrapping.';
 let browser;
@@ -14,7 +16,7 @@ after(()=>browser.close());
 export async function visit(t,{width=1360,height=850,user='',seed={},allow}={}){
  const context=await browser.newContext({viewport:{width,height},baseURL:process.env.E2E_URL,hasTouch:width<600,...(user?{extraHTTPHeaders:{'oai-authenticated-user-id':user}}:{})});
  const page=await context.newPage(),errors=[];
- page.setDefaultTimeout(8000);
+ page.setDefaultTimeout(slow?30000:8000);
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error'&&!allow?.test(m.text()))errors.push(m.text())});
  if(Object.keys(seed).length)await page.addInitScript(seed=>{if(!localStorage.seeded){for(const k in seed)localStorage.setItem(k,seed[k]);localStorage.seeded='1'}},seed);
@@ -22,9 +24,10 @@ export async function visit(t,{width=1360,height=850,user='',seed={},allow}={}){
  t.after(async()=>{await context.close();assert.deepEqual(errors,[])});
  return page
 }
-export async function make(page,text=idea,look=0){
+export async function make(page,text=idea,look=0,open=true){
  await page.fill('#wIdea',text);await page.click('#wGo');await page.locator('#wLooks button').nth(look).click();
  await page.locator('#welcome').waitFor({state:'hidden'});
+ if(open)await page.click('#web');
  return page.frameLocator('#device iframe')
 }
 export const fits=async page=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nothing scrolls sideways');

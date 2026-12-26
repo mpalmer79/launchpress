@@ -38,7 +38,7 @@ function putFrame(frame,html,wire){
 function wirePage(doc){
  const style=doc.createElement('style');style.dataset.tool='1';
  style.textContent='[data-edit]{cursor:pointer}@media(hover:hover){[data-edit]:hover{outline:2px dashed currentColor;outline-offset:5px}}';
- doc.head.append(style);setTimeout(()=>{style.textContent+='*{animation:none!important}'},1500);
+ doc.head.append(style);setTimeout(()=>{style.textContent+='.hero .title,.hero .sub,.hero .act,.hero .shot,.hero .shot img,.lpObj,.lpBar{animation:none!important}'},1500);
  doc.addEventListener('click',e=>{
  const a=e.target.closest('a'),spot=e.target.closest('[data-edit]');
  if(a)e.preventDefault();
@@ -129,7 +129,7 @@ function openPanel(name,sheet=true){
  later(fitPage)
 }
 function editField(k){
- if(!['web','ads','motion'].includes(tab)){tab='web';render()}
+ if(!['web','ads','motion','board'].includes(tab)){tab='web';render()}
  const el=k==='photos'?null:$(k),home=k==='photos'?'pictures':el.closest('.panel')?.dataset.panel||'words';
  openPanel(home);
  if(el){const box=el.closest('details');if(box)box.open=true;el.focus({preventScroll:true});el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}
@@ -160,8 +160,9 @@ function nextStep(d){
 function paintShell(d){
  const wide=studio(d);
  document.body.dataset.tab=tab;document.body.classList.remove('loading');
- for(const [id,name] of [['web','web'],['ads','ads'],['motion','motion'],['plan','plan'],['manage','sales']])$(id).setAttribute('aria-current',tab===name?'page':'false');
+ for(const [id,name] of [['board','board'],['web','web'],['ads','ads'],['motion','motion'],['plan','plan'],['manage','sales']])$(id).setAttribute('aria-current',tab===name?'page':'false');
  $('wide').setAttribute('aria-pressed',!mobile);$('phone').setAttribute('aria-pressed',mobile);
+ $('board').hidden=$('surprise').hidden=!wide;$('photoColors').hidden=!photoSource(d);
  $('studioControls').hidden=!wide;$('classicControls').hidden=wide;$('unitLabel').hidden=d.term!=='One time';
  for(const el of document.querySelectorAll('.studioOnly'))el.hidden=!wide;
  $('customColors').hidden=wide?d.scheme!=='Custom':d.palette!=='Custom';$('accentLabel').hidden=!wide;
@@ -203,7 +204,8 @@ $('kitAll').onclick=async()=>{
  const m=adModel(d,i),images=await readyModel(m);canvas.width=m.w;canvas.height=m.h;
  for(const [id] of list){$('kitStatus').textContent='Drawing ad '+(++n)+' of '+list.length*formats.length+'…';drawStudio(canvas,m,images,id);files.push(['ads/'+m.format.toLowerCase()+'-'+id+'.png',new Uint8Array(await (await png(canvas)).arrayBuffer())])}
  }
- files.push(['promo.html',studioMovie(adModel(d),d)])
+ files.push(['promo.html',studioMovie(adModel(d),d)]);
+ $('kitStatus').textContent='Drawing the logo and board…';files.push(...await brandFiles(d))
  }else{
  for(const [i,[name]] of formats.entries())files.push(['ads/'+name.toLowerCase()+'.png',new Uint8Array(await (await classicPng(d,i)).arrayBuffer())]);
  files.push(['promo.html',animatedPage(campaign(d))])
@@ -213,7 +215,7 @@ $('kitAll').onclick=async()=>{
 };
 
 // First run, and every new page after it.
-let looksFor=null,newPhotos=[],typing;
+let looksFor=null,newPhotos=[],newColors=null,typing;
 const frameHtml='<iframe tabindex=-1 title="" sandbox="allow-same-origin"></iframe>';
 const demo=()=>'I make soy candles in small batches and sell them for $24 each, called Ember & Oak. They come with three scents, a 40 hour burn time and gift wrapping.';
 const draft=text=>({...defaults,...starter(text),...(newPhotos.length?{media:'custom',...Object.fromEntries(photoKeys.map((k,i)=>[k,newPhotos[i]||'']))}:{})});
@@ -222,7 +224,7 @@ function liveLooks(){
  [...$('wShow').querySelectorAll('iframe')].forEach((f,i)=>{const name=['Atelier','Poster','Market'][i];putFrame(f,page({...d,template:name,scheme:''},true))})
 }
 function openWelcome(){
- newPhotos=[];$('wIdea').value='';$('wPhotoText').textContent='Add photos';$('wError').textContent='';
+ newPhotos=[];newColors=null;$('wIdea').value='';$('wPhotoText').textContent='Add photos';$('wError').textContent='';
  $('stepOne').hidden=false;$('stepTwo').hidden=true;$('welcome').hidden=false;$('shell').inert=true;$('skipWelcome').textContent=firstRun()?'See an example':'Back to the editor';
  document.body.classList.add('welcoming');document.body.classList.remove('loading','sheet');
  $('wShow').innerHTML=[0,1,2].map(()=>'<div>'+frameHtml+'</div>').join('');liveLooks();$('wIdea').focus?.({preventScroll:true})
@@ -232,7 +234,7 @@ const untouched=p=>isSample(p)||!p.sales?.length&&!p.brand&&!p.item;
 const firstRun=()=>projects.length===1&&untouched(projects[0]);
 function finishWelcome(d){
  if(untouched(projects[active])){projects[active]={...defaults,...d};openProject(active)}else addProject(d);
- tab='web';mobile=false;openPanel('design',false);closeWelcome();render();$('web').focus()
+ tab='board';mobile=false;openPanel('design',false);closeWelcome();render();$('board').focus()
 }
 $('wIdea').oninput=()=>{$('wError').textContent='';clearTimeout(typing);typing=setTimeout(liveLooks,220)};
 $('wIdea').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('wGo').click()}};
@@ -240,7 +242,7 @@ $('stepOne').addEventListener('click',e=>{const b=e.target.closest('[data-idea]'
 $('wPhotos').onchange=async e=>{
  const list=[...e.target.files];e.target.value='';if(!list.length)return;
  $('wPhotoText').textContent='Preparing…';$('wGo').disabled=true;
- try{if(list.length>3)throw Error();const out=[];for(const f of list)out.push(await compressPhoto(f));newPhotos=out;$('wError').textContent='';liveLooks()}
+ try{if(list.length>3)throw Error();const out=[];for(const f of list)out.push(await compressPhoto(f));newPhotos=out;newColors=await Promise.all([false,true].map(dark=>photoPalette(out[0],dark))).catch(()=>null);$('wError').textContent='';liveLooks()}
  catch{$('wError').textContent='Choose one to three JPG, PNG or WebP photos, up to 12 MB each.'}
  $('wPhotoText').textContent=newPhotos.length?newPhotos.length+(newPhotos.length>1?' photos added':' photo added'):'Add photos';$('wGo').disabled=false
 };
@@ -248,9 +250,10 @@ $('wGo').onclick=()=>{
  const text=$('wIdea').value.trim(),d=draft(text);
  if(!d.item||text.length<4){$('wError').textContent='Tell us what you sell, for example “I make soy candles and sell them for $24”.';$('wIdea').focus();return}
  if(/[£€¥]\s*\d/.test(text))$('status').textContent='Prices are in US dollars for now. Add yours in the editor.';
+ const set=newColors?.[+isDark(d.template)];if(set)Object.assign(d,set,{scheme:'Custom'});
  looksFor=d;const order=[d.template,...Object.keys(designs).filter(n=>n!==d.template)];
  $('stepOne').hidden=true;$('stepTwo').hidden=false;$('looksTitle').textContent=d.brand&&d.brand.length<26?'Pick a look for '+d.brand:'Pick a look';
- $('wLooks').innerHTML=order.map((n,i)=>'<button type=button data-look="'+n+'" style="--i:'+i+'"><span class=shotBox>'+frameHtml+'</span><b>'+n+(i?'':' <em>Suggested</em>')+'</b><small>'+designs[n].note+'</small></button>').join('');
+ $('wLooks').innerHTML=order.map((n,i)=>'<button type=button data-look="'+n+'" style="--i:'+i+'"><span class=shotBox>'+frameHtml+'</span><b>'+n+(i?'':' <em>'+(set?'In your photo’s colors':'Suggested')+'</em>')+'</b><small>'+designs[n].note+'</small></button>').join('');
  [...$('wLooks').querySelectorAll('iframe')].forEach((f,i)=>putFrame(f,page({...d,template:order[i],scheme:i?'':d.scheme},true)));
  $('welcome').scrollTop=0;$('looksTitle').focus({preventScroll:true})
 };
@@ -258,6 +261,6 @@ $('wBack').onclick=()=>{$('stepOne').hidden=false;$('stepTwo').hidden=true;$('wL
 $('wLooks').onclick=async e=>{
  const b=e.target.closest('button');if(!b||!looksFor)return;
  const name=b.dataset.look,d={...looksFor,template:name,scheme:name===looksFor.template?looksFor.scheme:Object.keys(designs[name].sets)[0]};looksFor=null;
- await keepPhotos([d]);finishWelcome(d);$('status').textContent='Tap or click any text to change it.'
+ await keepPhotos([d]);welcomed=true;finishWelcome(d)
 };
 $('skipWelcome').onclick=()=>{if(firstRun())finishWelcome(starter($('wIdea').value.trim()||samples[0]));else closeWelcome()};

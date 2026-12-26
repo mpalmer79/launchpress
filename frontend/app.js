@@ -22,11 +22,13 @@ let url=link(d),[bg,ink]=brandColors(d);
 return '<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>'+esc(d.brand)+'</title><style>*{box-sizing:border-box}body{margin:auto;max-width:1280px;background:'+bg+';color:'+ink+';font:17px Arial;overflow-wrap:anywhere}header,footer{display:flex;justify-content:space-between;padding:24px 6%;align-items:center;gap:16px}header{border-bottom:1px solid #0002;font:bold 22px Georgia}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;min-height:490px}main>div{padding:12% 10%;align-self:center}main img{width:100%;height:100%;min-height:0;object-fit:cover;position:absolute;inset:0}.reel{position:absolute;inset:0;display:flex;align-items:end;justify-content:center;gap:9px;padding:18px 0;background:#1e2036}.reel .shot{visibility:hidden}.reel input{position:absolute;opacity:0;width:1px;height:1px}.reel input:checked+.shot{visibility:visible}.reel label{position:relative;z-index:1;display:block;cursor:pointer;width:min(19%,64px);aspect-ratio:1;border-radius:10px;border:2px solid #ffffff99;background-size:cover;background-position:center;box-shadow:0 2px 8px #0005}.reel input:checked+img+label{border:3px solid white;transform:translateY(-5px)}.reel input:focus-visible+img+label{outline:4px solid #a99aff}main figure{margin:0;position:relative;overflow:hidden}main figure svg{position:absolute;inset:0;height:100%;border-radius:0;aspect-ratio:auto}svg{width:100%;border-radius:48% 48% 8px 8px;aspect-ratio:4/5}h1{font:normal clamp(38px,6vw,84px)/1 Georgia;letter-spacing:-.045em;margin:16px 0}p{line-height:1.55;white-space:pre-line}small{font:bold 11px Arial;letter-spacing:1.6px;text-transform:uppercase}a{color:inherit;font:15px Arial}b{display:block;margin:24px 0 15px;font-size:22px}.buy{display:inline-block;border-radius:32px;padding:16px 24px;background:'+ink+';color:'+bg+';text-decoration:none;font-weight:bold}footer{border-top:1px solid #0002;font-size:14px;flex-wrap:wrap}@media(max-width:560px){main{display:flex;flex-direction:column-reverse;align-items:stretch}main figure{width:100%;aspect-ratio:1/1;min-height:280px}main>div{align-self:stretch;padding:8%}svg{aspect-ratio:640/500;border-radius:14px;margin-bottom:24px}}'+layoutCss(d)+'</style><header>✳ '+esc(d.brand)+'</header><main><div>'+(d.who?'<small>For '+esc(d.who)+'</small>':'')+'<h1>'+esc(d.headline||d.item)+'</h1>'+(d.headline&&d.headline!==d.item?'<strong>'+esc(d.item)+'</strong>':'')+'<p>'+esc(d.features)+'</p><b>'+esc(cost(d))+'</b>'+(url?'<a class="buy" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(d.callout||(d.pay?'Go to checkout':'Request by email'))+'</a>':'<span>Orders opening soon</span>')+'</div><figure>'+visual(d)+'</figure></main>'+faq(d)+[['Delivery',d.delivery],['Refunds',d.policy]].filter(x=>x[1]).map(([k,v])=>'<section style="padding:0 6% 24px"><small>'+k+'</small><p>'+esc(v)+'</p></section>').join('')+'<footer>© '+esc(d.brand)+(d.email&&$('email').validity.valid?'<a href="mailto:'+esc(d.email)+'">'+esc(d.email)+'</a>':'')+'</footer></html>'}
 function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 function render(){
-const d=fields(),web=tab==='web',stage=$('stage');
+const d=fields(),stage=$('stage');
 disposeMotion();disposeMotion=()=>{};stylePanel(d);showMedia(d);persist(d);remember(d);paintShell(d);
+if(tab==='board'&&!studio(d))tab='web';
 if(panels(d))return;
+if(tab==='board')return showBoard(d);
 if(tab==='motion')return motionPanel(d);
-if(web)return showPage(d);
+if(tab==='web')return showPage(d);
 showAds(d)
 }
 // Several fields can change in one step, so the page is redrawn once per frame.
@@ -42,5 +44,5 @@ $('status').textContent='New page ready. Your other pages are in the menu at the
 };
 $('examples').onclick=()=>{$('idea').value=samples[++example%3]};
 ids.forEach(k=>$(k).oninput=()=>{$('status').textContent='';refresh()});
-for(const [id,name] of [['web','web'],['ads','ads'],['motion','motion']])$(id).onclick=()=>{tab=name;$('status').textContent='';render()};
+for(const [id,name] of [['board','board'],['web','web'],['ads','ads'],['motion','motion']])$(id).onclick=()=>{tab=name;$('status').textContent='';render()};
 $('phone').onclick=()=>{mobile=true;render()};$('wide').onclick=()=>{mobile=false;render()};

@@ -72,7 +72,7 @@ test('every design escapes text, leaves private data out and loads nothing from 
   for(const text of [html,model,promo])assert.doesNotMatch(text,/secret@example|Private Person|98765|43210/);
   assert.doesNotMatch(model,/example\.org/);assert.doesNotMatch(promo,/example\.org\/pay/);
   assert.equal(promo.match(/<\/script>/g).length,1);new vm.Script(promo.split('<script>')[1].split('</script>')[0]);
-  for(const url of html.match(/(?:src|href)="[^"]*"|url\([^)]{0,40}/g))assert.match(url,/^(src="data:image|href="#|href="https:\/\/example\.org\/pay|url\(data:|url\(#lp)/,url)
+  for(const url of html.match(/(?:src|href)="[^"]*"|url\([^)]{0,40}/g))assert.match(url,/^(src="data:image|href="data:image\/svg|href="#|href="https:\/\/example\.org\/pay|url\(data:|url\(#lp)/,url)
  }
 });
 test('every color set is readable',()=>{
@@ -132,4 +132,22 @@ test('promos record as H.264 MP4 when the browser can, and never as an odd MP4 w
  assert.equal(pick('false'),undefined);
  // A type that failed its playback check is not tried again.
  assert.match(pick('true',"videoTypes=videoTypes.filter(t=>!t.includes('avc1'));"),/webm/)
+});
+test('colors taken from a photo are readable and follow the photo',()=>{
+ const b=browser(),run=(rgb,dark)=>get(b,'colorsFrom(Uint8ClampedArray.from('+JSON.stringify([...Array(60).fill([...rgb,255]),...Array(200).fill([236,234,230,255])].flat())+'),'+dark+')');
+ for(const [rgb,strong] of [[[190,60,40],0],[[40,120,200],2],[[90,160,60],1],[[230,200,40],0]])for(const dark of [false,true]){
+  const c=run(rgb,dark),v=[1,3,5].map(i=>parseInt(c.accent.slice(i,i+2),16));
+  assert.equal(v.indexOf(Math.max(...v)),strong,rgb+' '+c.accent);
+  b.run('var c='+JSON.stringify(c));assert.ok(b.run('contrast(c.paper,c.accent)')>=4.5);assert.ok(b.run('contrast(c.paper,c.typeInk)')>=7)
+ }
+ assert.equal(run([120,120,120],false),null,'a gray photo has no color to take')
+});
+test('every product has a logo mark that is valid, self-contained and safe',()=>{
+ const b=browser();
+ for(const kind of get(b,'[...Object.keys(kindArt)]'))for(const template of get(b,'Object.keys(designs)')){
+  const svg=b.run('markOf({...'+sample+',artKind:'+JSON.stringify(kind)+',template:'+JSON.stringify(template)+",brand:'<script>',item:'x'})");
+  assert.doesNotMatch(svg,/undefined|NaN|<script|<text|(?:href|src)=/);assert.equal((svg.match(/<g/g)||[]).length,(svg.match(/<\/g>/g)||[]).length,kind)
+ }
+ assert.doesNotMatch(b.run('page({...'+sample+",logo:'None'})"),/rel=icon|class=brand><img/);
+ assert.throws(()=>b.run("parseProjects({projects:[{...blank(),logo:'<x>'}]})"),/Invalid design/)
 });

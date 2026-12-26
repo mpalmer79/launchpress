@@ -1,0 +1,85 @@
+// The launch board: everything a shop gets, side by side and alive, and the files made from it.
+let welcomed=false;
+const easy=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tile=(name,label,open,inner)=>'<div class="tile t-'+name+'">'+inner+'<button type=button class=over data-open='+open+' aria-label="'+label+'"></button></div>';
+const boardHtml=()=>'<div class=boardHead><div><h1 id=boardTitle></h1><p id=boardNote></p></div><div class=boardTools><button type=button id=boardShuffle><svg class=ic aria-hidden=true><use href="#i-spark"/></svg>Surprise me</button><button type=button id=boardSave>Save board</button></div></div><div class=board>'
+ +tile('page','Open the page','web','<iframe tabindex=-1 title="Page on a computer" sandbox="allow-same-origin"></iframe>')
+ +tile('phone','Open the phone view','phone','<div class=handset><iframe tabindex=-1 title="Page on a phone" sandbox="allow-same-origin"></iframe></div>')
+ +tile('promo','Open the promo','motion','<canvas id=boardPromo width=1080 height=1080></canvas>')
+ +tile('ad1','Open the ads','ads','<canvas data-ad=headline width=1080 height=1080></canvas>')
+ +tile('ad2','Open the ads','ads','<canvas data-ad=split width=1080 height=1080></canvas>')
+ +'<div class="tile t-logo" id=boardLogo></div><div class="tile t-colors" id=boardColors></div><div class="tile t-type" id=boardType></div></div>';
+function showBoard(d){
+ const stage=$('stage'),l=look(d),m=adModel(d,0),run=++adRun,fresh=stage.className!=='boardView';
+ stage.className='boardView';if(fresh)stage.painted='';
+ paint(stage,boardHtml());if(!stage.querySelector('iframe'))return;
+ stage.querySelector('.board').className='board'+(welcomed?' deal':'');
+ for(const [k,v] of Object.entries({bg:l.bg,ink:l.ink,accent:l.accent,soft:l.soft,on:l.onAccent}))stage.style.setProperty('--b-'+k,v);
+ $('boardTitle').textContent=(d.brand||'Your shop')+(welcomed?' is ready':'');$('boardNote').textContent='Change a look, a color or a word and all of it follows. Open the page to edit it directly.';
+ const html=page(d,true);for(const f of stage.querySelectorAll('iframe'))putFrame(f,html,stillPage);
+ paint($('boardLogo'),'<img alt="Logo mark" src="'+svgUrl(markOf(d))+'"><b style="font-family:'+esc('"'+l.design.head+'"')+';font-weight:'+l.design.weight+(l.design.caps?';text-transform:uppercase':'')+'">'+esc(d.brand||'Your shop')+'</b><button type=button data-key=logo id=logoSave>Save logo</button>');
+ paint($('boardColors'),[l.bg,l.ink,l.accent,l.soft,l.pop].map((c,i)=>'<button type=button data-key=h'+i+' data-hex="'+esc(c)+'" style="background:'+esc(c)+';color:'+readable(c,'#ffffff','#111111')+'" aria-label="Copy color '+esc(c)+'">'+esc(c)+'</button>').join(''));
+ paint($('boardType'),'<span style="font-family:'+esc('"'+l.design.head+'"')+';font-weight:'+l.design.weight+'">'+(l.design.caps?'AA':'Aa')+'</span><small>'+esc(l.design.head)+(l.design.body!==l.design.head?' with '+esc(l.design.body):'')+'</small>');
+ let raf=0,stopped=false;disposeMotion=()=>{stopped=true;cancelAnimationFrame(raf)};
+ readyModel(m).then(images=>{
+ if(stopped||run!==adRun)return;
+ for(const c of stage.querySelectorAll('canvas[data-ad]'))drawStudio(c,m,images,c.dataset.ad);
+ const screen=$('boardPromo');if(easy())return drawMovie(screen,m,images,1.6);
+ // Half speed frames are plenty for a small tile and keep phones cool. The clock carries on through edits.
+ let last=0;(function loop(now){if(stopped)return;if(now-last>32){last=now;drawMovie(screen,m,images,(performance.now()/1000)%m.duration)}raf=requestAnimationFrame(loop)})(performance.now())
+ }).catch(()=>{$('status').textContent='A photo could not be drawn. Choose another main photo.'})
+}
+function stillPage(doc){const s=doc.createElement('style');s.dataset.tool='1';s.textContent='html{overflow:hidden}main>section:not(.hero)>*{animation:none!important}';doc.head.append(s);setTimeout(()=>{s.textContent+='.hero .title,.hero .sub,.hero .act,.hero .shot,.hero .shot img,.lpObj,.lpBar{animation:none!important}'},1500)}
+$('board').onclick=()=>{tab='board';welcomed=false;$('status').textContent='';render()};
+
+// A new design, color set and headline in one go, as one undo step. Words the seller wrote stay.
+function surprise(){
+ const d=fields(),pick=list=>list[Math.floor(Math.random()*list.length)],name=pick(Object.keys(designs).filter(n=>n!==d.template)),lines=headlines(d);
+ const change=()=>{$('template').value=name;$('scheme').value=pick(Object.keys(designs[name].sets));if(lines.includes(d.headline))$('headline').value=pick(lines);welcomed=false;render()};
+ if(document.startViewTransition&&!easy())document.startViewTransition(change);else change()
+}
+$('surprise').onclick=surprise;
+
+async function photoPalette(src,dark){
+ const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=src});
+ const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');x.drawImage(img,0,0,72,72);
+ return colorsFrom(x.getImageData(0,0,72,72).data,dark)
+}
+const isDark=name=>name==='Nocturne';
+$('photoColors').onclick=async()=>{
+ const d=fields(),at=active,src=photoSource(d);let set=null;
+ try{set=await photoPalette(src,isDark(d.template))}catch{}
+ if(active!==at||photoSource(fields())!==src)return;
+ if(!set){$('status').textContent='This photo has no strong color to use. Try another photo.';return}
+ for(const k in set)$(k).value=set[k];setField('scheme','Custom');$('status').textContent='Colors taken from your photo.'
+};
+
+const loadPicture=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src});
+// The mark with the name beside it, on a clear background.
+async function logoCanvas(d){
+ const l=look(d),name=d.brand||'Your shop',m=adModel(d,0),[img]=await Promise.all([loadPicture(svgUrl(markOf(d,600))),loadFonts(m)]);
+ const c=document.createElement('canvas'),x=c.getContext('2d'),font=l.design.weight+' 300px "'+l.design.head+'", sans-serif',text=l.design.caps?name.toUpperCase():name;
+ x.font=font;c.width=Math.ceil(700+x.measureText(text).width);c.height=600;x.font=font;x.fillStyle=l.ink;x.textBaseline='middle';x.drawImage(img,0,0,600,600);x.fillText(text,660,312);return c
+}
+async function boardCanvas(d){
+ const l=look(d),m=adModel(d,0),images=await readyModel(m),logo=await logoCanvas(d),c=document.createElement('canvas'),x=c.getContext('2d'),part=document.createElement('canvas'),g=40,s=760;
+ c.width=g*4+s*3;c.height=g*3+s+420;part.width=part.height=1080;x.fillStyle=l.soft;x.fillRect(0,0,c.width,c.height);
+ ['photo','headline','split'].forEach((scene,i)=>{drawStudio(part,m,images,scene);x.drawImage(part,g+i*(s+g),g,s,s)});
+ const y=g*2+s,w=s*2+g;x.fillStyle=l.bg;x.fillRect(g,y,w,420);const r=Math.min((w-160)/logo.width,240/logo.height);x.drawImage(logo,g+(w-logo.width*r)/2,y+(420-logo.height*r)/2,logo.width*r,logo.height*r);
+ [l.bg,l.ink,l.accent,l.soft,l.pop].forEach((color,i)=>{x.fillStyle=color;x.fillRect(g*3+s*2+i*s/5,y,s/5+1,420)});return c
+}
+async function brandFiles(d){
+ const bytes=async c=>new Uint8Array(await (await png(c)).arrayBuffer());
+ return [['logo/logo.png',await bytes(await logoCanvas(d))],['logo/mark.svg',markOf(d,1024)],['board.png',await bytes(await boardCanvas(d))]]
+}
+$('stage').addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b||tab!=='board')return;
+ if(b.dataset.open){tab=b.dataset.open==='phone'?'web':b.dataset.open;mobile=b.dataset.open==='phone';render();return $(tab).focus()}
+ if(b.dataset.hex){try{await navigator.clipboard.writeText(b.dataset.hex);$('status').textContent=b.dataset.hex+' copied.'}catch{$('status').textContent=b.dataset.hex}return}
+ if(b.id==='boardShuffle')return surprise();
+ const d=fields(),name=slug(d.brand);
+ try{
+ if(b.id==='logoSave')download(name+'-logo.png',await png(await logoCanvas(d)),'image/png');
+ if(b.id==='boardSave')download(name+'-board.png',await png(await boardCanvas(d)),'image/png')
+ }catch{$('status').textContent='That picture could not be made. Try again, or choose another photo.'}
+});
