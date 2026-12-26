@@ -41,7 +41,18 @@ test('ordinary sentences are understood',()=>{
  ['Notion template for students, $9: class tracker, reading list',{who:'students',features:'class tracker, reading list'}],
  ['I tutor math for middle schoolers at $35/hr',{item:'Math tutoring',who:'middle schoolers',unit:'per hour'}],
  ['I clean houses in Dover for $120 per visit, supplies included',{item:'Cleaning houses in Dover',brand:'Cleaning Houses',features:'supplies included'}],
- ['Mugs for £24',{item:'Mugs',price:''}]
+ ['Mugs for £24',{item:'Mugs',price:'24',currency:'GBP'}],
+ ['I sell 5 pounds of coffee for $20',{price:'20',currency:'USD',item:'5 pounds of coffee'}],
+ ['Handmade soap, 12 euros each',{price:'12',currency:'EUR',unit:'each',item:'Handmade soap'}],
+ ['Olive oil for 24,50 € a bottle called Casa Verde',{price:'24.50',currency:'EUR',unit:'per bottle',brand:'Casa Verde'}],
+ ['Dog walking at CA$25 per visit',{price:'25',currency:'CAD',unit:'per visit',item:'Dog walking'}],
+ ['Dog walking at $25 AUD per visit',{price:'25',currency:'AUD',unit:'per visit',item:'Dog walking'}],
+ ['Saree blouse stitching from ₹1,500',{price:'1500',currency:'INR',unit:'and up'}],
+ ['Guitar lessons from £20 to £35 per hour',{price:'20',currency:'GBP',unit:'per hour and up'}],
+ ['Custom rug 1.200 € called Lana',{price:'1200',currency:'EUR',brand:'Lana'}],
+ ['Scones for 3 pounds each',{price:'3',currency:'GBP',unit:'each',item:'Scones'}],
+ ['Stickers 40 kr',{price:'',currency:'USD'}],
+ ['Mugs for $24',{price:'24',currency:'USD'}]
  ]){const got=parse(text);for(const k in want)assert.equal(got[k],want[k],text+' -> '+k)}
 });
 test('lists split where a person would split them',()=>{
@@ -195,4 +206,19 @@ test('an own logo replaces the drawn mark, gets a plate where it would vanish, a
  assert.match(out({logoImage:logo,logoTone:'#ffffff',logo:'Show'}),/class=own style="background:#17131f/);
  assert.match(out({logoImage:logo,logoTone:'#111111',logo:'Only'}),/<img class=own alt="A &quot;B&quot;" src="[^"]+"><\/span>/);
  for(const bad of [{logoImage:'https://example.org/x.png'},{logoImage:'data:image/svg+xml;base64,AAAA'},{logoImage:'local:1'},{logoTone:'red;x'},{logo:'Big'}])assert.throws(()=>b.run('parseProjects({projects:[{...projects[0],...'+JSON.stringify(bad)+'}]})'),JSON.stringify(bad))
+});
+test('prices show in their own currency everywhere, and older pages stay in dollars',()=>{
+ const b=browser(),price=(currency,p='24',more={})=>b.run('cost('+JSON.stringify({price:p,term:'One time',currency,...more})+')');
+ assert.equal(price('USD'),'$24');assert.equal(price(undefined),'$24');assert.equal(price('GBP','24.5'),'£24.50');assert.equal(price('EUR','1200',{unit:'each'}),'€1,200 each');
+ assert.equal(price('CAD'),'CA$24');assert.equal(price('JPY','3000'),'¥3,000');assert.equal(price('SEK'),'SEK 24');assert.equal(price('GBP',''),'Price on request');
+ for(const template of ['Classic','Atelier'])assert.ok(b.run("page({...fields(),template:'"+template+"',scheme:'',price:'24',currency:'GBP'})").includes('£24'));
+ assert.throws(()=>b.run("parseProjects({projects:[{...projects[0],currency:'XYZ'}]})"),/Invalid design setting/);
+ assert.equal(b.run("parseProjects({projects:[{...projects[0],currency:undefined}]})[0].currency"),'USD')
+});
+test('orders keep the currency they were recorded in, and totals never mix two',()=>{
+ const b=browser(),order=(ref,cents,currency)=>({ref,name:'A',email:'a@example.org',item:'x',brand:'b',date:'1/1/2026',url:'',state:'Paid',changed:'',cents,...(currency?{currency}:{})});
+ const rows=JSON.stringify([order('1',1000),order('2',2500,'GBP'),order('3',500,'GBP')]);
+ assert.deepEqual(get(b,'validateSales('+rows+').map(orderCurrency)'),['USD','GBP','GBP']);
+ b.el.currency.value='GBP';assert.equal(b.run('totals('+rows+')'),3000);b.el.currency.value='USD';assert.equal(b.run('totals('+rows+')'),1000);
+ assert.equal(get(b,"validateSales(["+JSON.stringify(order('9',1,'<b>'))+"])[0]").currency,undefined)
 });

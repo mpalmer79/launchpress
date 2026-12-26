@@ -1,7 +1,7 @@
 // Turns the seller's sentence into fields, and the fields into wording. It rearranges what was typed and never adds facts.
 const units='hour|hr|session|class|lesson|person|week|day|night|dozen|pair|piece|seat|pack|item|project|visit|room|page|mile|bag|bottle|jar|box|set';
 function parse(raw){
-raw=raw.replace(/\b(\d[\d,]*(?:\.\d{1,2})?)\s*(?:dollars|usd|bucks)\b/gi,'$$$1');
+const money=readMoney(raw);raw=money.text;
 // Greetings, introductions and dashes used as commas.
 raw=raw.replace(/^(?:hi|hello|hey)\b(?:\s+there)?[\s!,.]*/i,'').replace(/^(?:my name is|i['’]m|i am|we['’]re|we are)\b[^.!]*?(?:,|\band\b)\s+(?=(?:i|we)\s+[a-z]+\s)/i,'').replace(/^((?:my name is|i['’]m|i am)\b[^.!]*[.!]\s*)(?=\S)/i,'').replace(/\s+[-–]\s+(?=\$)/g,' ').replace(/\s+[-–]\s+/g,', ');
 let named;
@@ -55,7 +55,7 @@ if(/^\d+\s*(?:minutes?|mins?|hours?|days?|weeks?)\b/i.test(who)){details=details
 if(teaching&&item&&!/lessons?|class|course|workshop|coaching|tutoring/i.test(item))item+=' lessons';
 const plain=item.replace(/,/g,'').split(' ').slice(0,3);while(plain.length>1&&/^(?:and|or|in|of|for|with|about|the|a|an|to|by|on)$/i.test(plain.at(-1)))plain.pop();
 const brand=(name?.[1]||name?.[2]||named)?.trim();
-return {brand:brand||plain.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '),item:item.charAt(0).toUpperCase()+item.slice(1),who,price:price?.[1].replaceAll(',','')||'',term,unit,features:tidy(details).replace(/^[\s,;:]+/,''),theme:$('theme').options[/hike|hiking|travel|outdoor|trail/i.test(raw)?0:/food|meal|art |cook|recipe/i.test(raw)?2:1].value,pay:'',email:''}}
+return {brand:brand||plain.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '),item:item.charAt(0).toUpperCase()+item.slice(1),who,price:price?.[1].replaceAll(',','')||'',term,unit,currency:money.currency,features:tidy(details).replace(/^[\s,;:]+/,''),theme:$('theme').options[/hike|hiking|travel|outdoor|trail/i.test(raw)?0:/food|meal|art |cook|recipe/i.test(raw)?2:1].value,pay:'',email:''}}
 // Headline choices. The first is a short mood line for the kind of product, with no claim in it.
 function headlines(d){
  const items=listOf(d.features),kind=kindOf(d),item=d.item||'',brand=(d.brand||'').trim(),own=brand&&!item.toLowerCase().startsWith(brand.toLowerCase());
