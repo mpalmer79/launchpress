@@ -232,7 +232,7 @@ $('kitAll').onclick=async()=>{
 };
 
 // First run, and every new page after it.
-let looksFor=null,newPhotos=[],newColors=null,typing;
+let looksFor=null,newPhotos=[],newColors=null,newCut='',typing;
 const frameHtml='<iframe tabindex=-1 title="" sandbox="allow-same-origin"></iframe>';
 const demo=()=>'I make soy candles in small batches and sell them for $24 each, called Ember & Oak. They come with three scents, a 40 hour burn time and gift wrapping.';
 const draft=text=>({...defaults,...starter(text),...(newPhotos.length?{media:'custom',...Object.fromEntries(photoKeys.map((k,i)=>[k,newPhotos[i]||'']))}:{})});
@@ -241,7 +241,7 @@ function liveLooks(){
  [...$('wShow').querySelectorAll('iframe')].forEach((f,i)=>{const name=['Atelier','Poster','Market'][i];putFrame(f,page({...d,template:name,scheme:''},true))})
 }
 function openWelcome(){
- newPhotos=[];newColors=null;$('wIdea').value='';$('wPhotoText').textContent='Add photos';$('wError').textContent='';
+ newPhotos=[];newColors=null;newCut='';$('wLift').checked=false;$('wIdea').value='';$('wPhotoText').textContent='Add photos';$('wError').textContent='';
  $('stepOne').hidden=false;$('stepTwo').hidden=true;$('welcome').hidden=false;$('shell').inert=true;$('skipWelcome').textContent=firstRun()?'See an example':'Back to the editor';
  document.body.classList.add('welcoming');document.body.classList.remove('loading','sheet');
  $('wShow').innerHTML=[0,1,2].map(()=>'<div>'+frameHtml+'</div>').join('');liveLooks();$('wIdea').focus?.({preventScroll:true})
@@ -259,10 +259,16 @@ $('stepOne').addEventListener('click',e=>{const b=e.target.closest('[data-idea]'
 $('wPhotos').onchange=async e=>{
  const list=[...e.target.files];e.target.value='';if(!list.length)return;
  $('wPhotoText').textContent='Preparing…';$('wGo').disabled=true;
- try{if(list.length>3)throw Error();const out=[];for(const f of list)out.push(await compressPhoto(f));newPhotos=out;newColors=await Promise.all([false,true].map(dark=>photoPalette(out[0],dark))).catch(()=>null);$('wError').textContent='';liveLooks()}
+ try{if(list.length>3)throw Error();const out=[];for(const f of list)out.push(await compressPhoto(f));newPhotos=out;newColors=await Promise.all([false,true].map(dark=>photoPalette(out[0],dark))).catch(()=>null);newCut=await liftOff(out[0]).catch(()=>'');$('wLift').checked=false;$('wError').textContent='';liveLooks()}
  catch{$('wError').textContent='Choose one to three JPG, PNG or WebP photos, up to 12 MB each.'}
  $('wPhotoText').textContent=newPhotos.length?newPhotos.length+(newPhotos.length>1?' photos added':' photo added'):'Add photos';$('wGo').disabled=false
 };
+// Shows the chosen photo, as it is or lifted off its background, in every look.
+function paintLooks(){
+ const on=Boolean(newCut)&&$('wLift').checked;if(newCut)Object.assign(looksFor,{picture:on?newCut:newPhotos[0],cutouts:on?'picture':''});
+ for(const b of $('wLooks').querySelectorAll('button')){const n=b.dataset.look;putFrame(b.querySelector('iframe'),page({...looksFor,template:n,scheme:n===looksFor.template?looksFor.scheme:''},true))}
+}
+$('wLift').onchange=()=>{if(looksFor)paintLooks()};
 $('wGo').onclick=()=>{
  const text=$('wIdea').value.trim(),d=draft(text);
  if(!d.item||text.length<4){$('wError').textContent='Tell us what you sell, for example “I make soy candles and sell them for $24”.';$('wIdea').focus();return}
@@ -270,7 +276,7 @@ $('wGo').onclick=()=>{
  looksFor=d;const order=[d.template,...Object.keys(designs).filter(n=>n!==d.template)];
  $('stepOne').hidden=true;$('stepTwo').hidden=false;$('looksTitle').textContent=d.brand&&d.brand.length<26?'Pick a look for '+d.brand:'Pick a look';
  $('wLooks').innerHTML=order.map((n,i)=>'<button type=button data-look="'+n+'" style="--i:'+i+'"><span class=shotBox>'+frameHtml+'</span><b>'+n+(i?'':' <em>'+(set?'In your photo’s colors':'Suggested')+'</em>')+'</b><small>'+designs[n].note+'</small></button>').join('');
- [...$('wLooks').querySelectorAll('iframe')].forEach((f,i)=>putFrame(f,page({...d,template:order[i],scheme:i?'':d.scheme},true)));
+ $('wLiftBox').hidden=!newCut;paintLooks();
  $('welcome').scrollTop=0;$('looksTitle').focus({preventScroll:true})
 };
 $('wBack').onclick=()=>{$('stepOne').hidden=false;$('stepTwo').hidden=true;$('wLooks').innerHTML='';$('wIdea').focus()};
