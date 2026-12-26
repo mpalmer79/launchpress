@@ -104,7 +104,7 @@ async function boardCanvas(d){
 async function brandFiles(d){
  const bytes=async c=>new Uint8Array(await (await png(c)).arrayBuffer());
  const draw=await sceneTools(d),world=[];for(const [id] of scenes){const c=document.createElement('canvas');draw(c,id);world.push(['scenes/'+id+'.png',await bytes(c)])}
- return [...world,['logo/logo.png',await bytes(await logoCanvas(d))],...(ownLogo(d)?[]:[['logo/mark.svg',markOf(d,1024)]]),['board.png',await bytes(await boardCanvas(d))],['print.pdf',await printPdf(d,prints.map(p=>p[0]))],['print-shop.pdf',await printPdf(d,prints.map(p=>p[0]),true)]]
+ return [...world,['logo/logo.png',await bytes(await logoCanvas(d))],...(ownLogo(d)?[]:[['logo/mark.svg',markOf(d,1024)]]),['board.png',await bytes(await boardCanvas(d))],['print.pdf',await printPdf(d,printsFor(d).map(p=>p[0]))],['print-shop.pdf',await printPdf(d,printsFor(d).map(p=>p[0]),true)]]
 }
 $('stage').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||tab!=='board')return;

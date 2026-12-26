@@ -80,6 +80,14 @@ test('more products show with their own price and link, and nothing unsafe gets 
  assert.deepEqual(ad.items,['Mugs, $24','Bowls, $30']);assert.ok(!JSON.stringify(ad).includes('secret'));
  assert.equal(b.run('parseProjects({projects:[{...projects[0],others:undefined}]})[0].others'),'')
 });
+test('a price list shows every product and price, and its code names what it sells',()=>{
+ const b=browser(),words=more=>{
+ const said=[],noop=()=>{},ctx=new Proxy({},{get:(o,k)=>k==='measureText'?t=>({width:t.length*9}):k==='fillText'?t=>said.push(t):o[k]??noop,set:(o,k,v)=>(o[k]=v,true)}),c={getContext:()=>ctx};
+ b.run("paper=>{const d={...fields(),template:'Grid',scheme:'',brand:'Slow Kiln',item:'Mugs',price:'24',others:'Bowls: 30\\nPlates: 18 each',"+more+"};drawPrint(paper,'menu',d,adModel(d,1),[],{width:10,height:10})}")(c);return said.join(' | ')};
+ const plain=words("pay:'',email:''");for(const s of ['Slow Kiln','Price list','Mugs','$24','Bowls','$30','Plates','$18 each'])assert.ok(plain.includes(s),s);assert.ok(!plain.includes('Scan'));
+ assert.ok(words("pay:'https://example.org/p'").includes('Scan to order mugs'));
+ assert.equal(b.run("printsFor({...fields(),others:''}).length"),6);assert.equal(b.run("printsFor({...fields(),others:'Bowls: 30'}).length"),7)
+});
 test('lists split where a person would split them',()=>{
  const b=browser(),list=s=>get(b,'listOf('+JSON.stringify(s)+')');
  assert.deepEqual(list('12 short hikes, parking tips and printable packing lists.'),['12 short hikes','Parking tips','Printable packing lists']);
