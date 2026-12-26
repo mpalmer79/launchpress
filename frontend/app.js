@@ -3,30 +3,6 @@ const $=id=>document.getElementById(id),ids='idea brand item price term who feat
 const account=document.querySelector('meta[name=account]')?.content||'',store=key=>account?key+':'+account:key;
 let tab='web',mobile=false,example=0;
 const samples=[$('idea').value,'Offer monthly bookkeeping for freelance designers at $89 per month called Balance Club. Include expense sorting, monthly reports and a review call.','Sell a meal prep workshop for busy parents at $45 called Good Table. Include a live class, five recipes and a grocery list.'];
-function parse(raw){
-const cut=raw.match(/\s*\b(?:includes?|including|with:)\s+/i);
-let head=cut?raw.slice(0,cut.index):raw,details=cut?raw.slice(cut.index+cut[0].length):'';
-const nameRule=/\b(?:called|named|brand:)\s+(?:["“]([^"”]+)["”]|([^.,$"“”]+?)(?=\s+(?:for|at|priced)\b|[.,$]|\s*$))/i;
-const amount='\\$\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s*(?:(?:per |\\/|a )?(?:month|year|mo|yr)(?:ly)?\\b|annually\\b)?',lead='(?:for|at|priced at|costs?)\\s*';
-const billing=head;
-let name=head.match(nameRule);if(name)head=head.replace(name[0],' ');
-let price=head.match(RegExp('(?:'+lead+')?'+amount,'i'));
-if(price)head=head.replace(price[0],' ');
-else{
-// The price may follow the contents, as in "a guide including maps for $20 called Foo".
-price=details.match(RegExp('\\b'+lead+amount,'i'));
-if(price){
-const late=name?null:details.match(nameRule);
-if(late){name=late;details=details.replace(late[0],' ')}
-details=details.replace(price[0],' ')
-}
-}
-const tidy=s=>s.replace(/\s+/g,' ').replace(/\s+([.,])/g,'$1').trim();
-const period=billing+' '+(price?.[0]||'');
-const term=/monthly|per month|a month|\/mo/i.test(period)?'Monthly':/yearly|annually|per year|a year|\/yr|\/year/i.test(period)?'Yearly':'One time';
-head=tidy(head).replace(/^(?:(?:i want to |i |please )?(?:sell|offer|launch|build|create)\s+)?(?:a |an |the )?/i,'').replace(/[.\s,"“”]+$/,'');
-const at=head.search(/\s+for\s+/i),item=at<0?head:head.slice(0,at),who=at<0?'':head.slice(at).replace(/^\s+for\s+/i,'');
-return {brand:(name?.[1]||name?.[2])?.trim()||item.split(' ').slice(0,3).map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '),item:item.charAt(0).toUpperCase()+item.slice(1),who,price:price?.[1].replaceAll(',','')||'',term,features:tidy(details),theme:$('theme').options[/hike|hiking|travel|outdoor|trail/i.test(raw)?0:/food|meal|art |cook|recipe/i.test(raw)?2:1].value,pay:'',email:''}}
 function art(){
 let n=$('theme').selectedIndex;
 let hills=Array.from({length:52},(_,i)=>{let x=i*13,y=412+56*Math.sin(i/140*10),h=28+Math.cos(i*33)*16;return '<path fill="#102f30" d="M'+x+' '+y+'l-16 0 16 -'+h+' 16 '+h+'v150h-32V'+y+'"/>'}).join('');
@@ -38,13 +14,11 @@ function link(d){
 if(d.pay){try{let u=new URL(d.pay);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch{}return ''}
 return d.email&&$('email').validity.valid?'mailto:'+d.email+'?subject='+encodeURIComponent('Order inquiry: '+d.item):''}
 const amountText=v=>Number.isFinite(+v)?(+v).toLocaleString('en-US',{style:'currency',currency:'USD'}).replace(/\.00$/,''):'$'+v;
-const cost=d=>d.price===''?'Price on request':amountText(d.price)+({'Monthly':' / month','Yearly':' / year'}[d.term]||'');
-function page(d){
+const cost=d=>d.price===''?'Price on request':amountText(d.price)+({'Monthly':' / month','Yearly':' / year'}[d.term]||(d.unit?' '+d.unit:''));
+function page(d,preview){
+if(designs[d.template])return studioPage(d,preview);
 let url=link(d),[bg,ink]=brandColors(d);
 return '<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>'+esc(d.brand)+'</title><style>*{box-sizing:border-box}body{margin:auto;max-width:1280px;background:'+bg+';color:'+ink+';font:17px Arial;overflow-wrap:anywhere}header,footer{display:flex;justify-content:space-between;padding:24px 6%;align-items:center;gap:16px}header{border-bottom:1px solid #0002;font:bold 22px Georgia}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;min-height:490px}main>div{padding:12% 10%;align-self:center}main img{width:100%;height:100%;min-height:0;object-fit:cover;position:absolute;inset:0}.reel{position:absolute;inset:0;display:flex;align-items:end;justify-content:center;gap:9px;padding:18px 0;background:#1e2036}.reel .shot{visibility:hidden}.reel input{position:absolute;opacity:0;width:1px;height:1px}.reel input:checked+.shot{visibility:visible}.reel label{position:relative;z-index:1;display:block;cursor:pointer;width:min(19%,64px);aspect-ratio:1;border-radius:10px;border:2px solid #ffffff99;background-size:cover;background-position:center;box-shadow:0 2px 8px #0005}.reel input:checked+img+label{border:3px solid white;transform:translateY(-5px)}.reel input:focus-visible+img+label{outline:4px solid #a99aff}main figure{margin:0;position:relative;overflow:hidden}main figure svg{position:absolute;inset:0;height:100%;border-radius:0;aspect-ratio:auto}svg{width:100%;border-radius:48% 48% 8px 8px;aspect-ratio:4/5}h1{font:normal clamp(38px,6vw,84px)/1 Georgia;letter-spacing:-.045em;margin:16px 0}p{line-height:1.55;white-space:pre-line}small{font:bold 11px Arial;letter-spacing:1.6px;text-transform:uppercase}a{color:inherit;font:15px Arial}b{display:block;margin:24px 0 15px;font-size:22px}.buy{display:inline-block;border-radius:32px;padding:16px 24px;background:'+ink+';color:'+bg+';text-decoration:none;font-weight:bold}footer{border-top:1px solid #0002;font-size:14px;flex-wrap:wrap}@media(max-width:560px){main{display:flex;flex-direction:column-reverse;align-items:stretch}main figure{width:100%;aspect-ratio:1/1;min-height:280px}main>div{align-self:stretch;padding:8%}svg{aspect-ratio:640/500;border-radius:14px;margin-bottom:24px}}'+layoutCss(d)+'</style><header>✳ '+esc(d.brand)+'</header><main><div>'+(d.who?'<small>For '+esc(d.who)+'</small>':'')+'<h1>'+esc(d.headline||d.item)+'</h1>'+(d.headline&&d.headline!==d.item?'<strong>'+esc(d.item)+'</strong>':'')+'<p>'+esc(d.features)+'</p><b>'+esc(cost(d))+'</b>'+(url?'<a class="buy" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(d.callout||(d.pay?'Go to checkout':'Request by email'))+'</a>':'<span>Orders opening soon</span>')+'</div><figure>'+visual(d)+'</figure></main>'+faq(d)+[['Delivery',d.delivery],['Refunds',d.policy]].filter(x=>x[1]).map(([k,v])=>'<section style="padding:0 6% 24px"><small>'+k+'</small><p>'+esc(v)+'</p></section>').join('')+'<footer>© '+esc(d.brand)+(d.email&&$('email').validity.valid?'<a href="mailto:'+esc(d.email)+'">'+esc(d.email)+'</a>':'')+'</footer></html>'}
-function copy(d){
-let action=d.pay&&link(d)?'Order here: '+link(d):link(d)?'Email '+d.email+' to order.':'Coming soon.';
-return [['Social post',[d.who?'For '+d.who+' ✦':'',d.item+' by '+d.brand,d.features,cost(d),action].filter(Boolean).join('\n')],['Short ad',d.brand+' | '+d.item+' · '+cost(d)+'\n'+action],['Launch email','Subject: Introducing '+d.item+'\n\nHi,\n\n'+(d.who?'We made this for '+d.who+'. ':'')+'Here’s what you’ll find in our new offer, '+d.item+'.\n\n'+d.features+'\n\n'+cost(d)+'\n'+action+'\n\n'+d.brand]]}
 function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 function render(){
 let d=fields(),web=tab==='web',stage=$('stage');
