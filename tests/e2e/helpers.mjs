@@ -5,8 +5,8 @@ import {createRequire} from 'node:module';
 import * as playwright from 'playwright';
 // E2E_BROWSER picks the engine: chromium, firefox or webkit (the engine in Safari).
 export const engine=process.env.E2E_BROWSER||'chromium';
-// WebKit has no graphics card on test machines and draws in software.
-const slow=engine==='webkit';
+// Firefox and WebKit draw in software on test machines, which is slow. The limit is higher; the checks are the same.
+const slow=engine!=='chromium';
 export const old=JSON.parse(readFileSync('tests/fixtures/workspace-1.7.json','utf8'));
 export const idea='Sell handmade soy candles for apartment renters at $24 called Ember & Oak. Include three scents, a 40 hour burn time and gift wrapping.';
 let browser;
