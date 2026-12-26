@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {accessible,fits,idea,make,visit} from './helpers.mjs';
 for(const [name,width,height] of [['desktop',1360,850],['phone',390,844]])test('one sentence becomes a page, '+name,async t=>{
  const page=await visit(t,{width,height});
@@ -76,5 +77,9 @@ test('one sentence with three products lists them all, and each can have its own
  await rows.nth(1).waitFor();assert.deepEqual(await rows.allTextContents(),['Bowls£30','Plates£18']);
  await page.click('.ptabs [data-panel=words]');await page.fill('#others','Bowls: 30 https://example.org/bowls\nPlates: 18');
  const order=frame.getByRole('link',{name:'Order Bowls'});await order.waitFor();assert.equal(await order.getAttribute('href'),'https://example.org/bowls');
- await accessible(page,'more for sale');await page.reload();await order.waitFor()
+ await accessible(page,'more for sale');await page.reload();await order.waitFor();
+ // More than one product also brings a price list to print. Without them it is gone again.
+ await page.click('#ads');const paper=page.locator('canvas[data-paper=menu]');await paper.waitFor();await page.waitForFunction(()=>document.querySelector('canvas[data-paper=menu]').width===1748);
+ const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-print=all]')]);assert.ok((await readFile(await file.path())).toString('latin1').includes('/Count 7/'));
+ await page.click('.ptabs [data-panel=words]');await page.fill('#others','');await paper.waitFor({state:'detached'})
 });
