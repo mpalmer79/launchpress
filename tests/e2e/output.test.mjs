@@ -23,7 +23,7 @@ test('downloads: the page works offline alone, and the kit holds everything',asy
  const [kit,zip]=await save('#kitAll');assert.equal(kit,'ember-oak-launch-kit.zip');
  const names=[];let at=zip.readUInt32LE(zip.length-6);
  for(let i=0;i<zip.readUInt16LE(zip.length-12);i++){const n=zip.readUInt16LE(at+28);names.push(zip.subarray(at+46,at+46+n).toString());at+=46+n}
- assert.equal(names.filter(n=>/^ads\/.*\.png$/.test(n)).length,16);for(const n of ['index.html','words.txt','promo.html','board.png','print.pdf','logo/logo.png','logo/mark.svg'])assert.ok(names.includes(n),n)
+ assert.equal(names.filter(n=>/^ads\/.*\.png$/.test(n)).length,16);for(const n of ['index.html','words.txt','promo.html','board.png','print.pdf','scenes/street.png','scenes/stall.png','scenes/parcel.png','logo/logo.png','logo/mark.svg'])assert.ok(names.includes(n),n)
 });
 test('ads and promo draw, and the promo records',async t=>{
  const page=await visit(t);await make(page);await page.click('#ads');
@@ -52,4 +52,15 @@ test('the board leads to things to print, and they save as PDF with a code only 
   const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-print='+id+']')]);assert.equal(file.suggestedFilename(),name);
   const text=(await readFile(await file.path())).toString('latin1');assert.ok(text.startsWith('%PDF'));assert.ok(text.includes('/Count '+pages+'/'))
  }
+});
+test('scenes show on the board, follow the design and save as pictures',async t=>{
+ const page=await visit(t);await make(page,undefined,undefined,false);
+ // The cloth on the stall has the shop's color.
+ const read=()=>page.evaluate(()=>{const c=document.querySelector('canvas[data-world=stall]');return c?.width===1600?[...c.getContext('2d').getImageData(200,1100,1,1).data].join():''});
+ await page.waitForFunction(()=>document.querySelector('canvas[data-world=stall]')?.width===1600&&document.querySelector('canvas[data-world=stall]').getContext('2d').getImageData(200,1100,1,1).data[3]===255);
+ const before=await read();await page.locator('.looks button',{hasText:'Nocturne'}).click();
+ await page.waitForFunction(old=>{const c=document.querySelector('canvas[data-world=stall]');return c?.width===1600&&[...c.getContext('2d').getImageData(200,1100,1,1).data].join()!==old},before);
+ await page.locator('.t-world .over').first().click();await page.waitForFunction(()=>document.querySelectorAll('canvas[data-world]').length===3);await accessible(page,'scenes');
+ const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-saveworld=parcel]')]);assert.equal(file.suggestedFilename(),'ember-oak-parcel.png');
+ const png=await readFile(await file.path());assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1600,1200])
 });
