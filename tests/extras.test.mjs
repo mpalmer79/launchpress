@@ -55,3 +55,10 @@ test('other products get a drawing each, or none of them does',()=>{
  assert.deepEqual(get('["Ceramic plates","Acai bowls"].map(item=>kindOf({item,extras:"On"})?.[0]??"")'),['dish','']);
  for(const more of [{extras:'None'},{others:'Bowls: 30\nZorblats: 9'},{media:'custom',picture:'data:image/webp;base64,UklGRg=='}])assert.ok(!cards(page(shop,more)).includes('<svg'),JSON.stringify(more))
 });
+test('what is included gets drawings from the seller’s own words, or keeps its numbers',()=>{
+ const names={0:'route',1:'video',2:'camera',3:'gift',4:'van',5:'flame',8:'drop',9:'cup',12:'paper',15:'shield',16:'pencil',20:'calendar',21:'clock'};
+ for(const [text,name] of [['A 30 minute walk','route'],['Weekly video call','video'],['A photo update','camera'],['Gift wrapping','gift'],['Free delivery','van'],['A 40 hour burn time','flame'],['Fresh water','drop'],['A practice plan','paper'],['Free returns','shield'],['Name engraved by hand','pencil'],['Agua fresca','drop'],['Livraison offerte','van'],['Geschenkverpackung','gift'],['Una foto al giorno','camera'],['Uma hora de aula','clock'],['Twee uur les','clock'],['A return visit',undefined],['Personal training',undefined],['Two mugs',undefined]])assert.equal(names[get('glyphs.findIndex(g=>g[0].test('+JSON.stringify(text)+'))')],name,text);
+ const list=(features,more={})=>{const html=page(candles,{template:'Grid',features,...more});return html.slice(html.indexOf('<section class=inc'),html.indexOf('</ul>',html.indexOf('<section class=inc')))},marks=(...a)=>(list(...a).match(/class=glyph/g)||[]).length;
+ assert.equal(marks('Fresh water\nA photo update\nTwo mugs'),3);assert.equal(marks('Two mugs\nOne spoon\nFresh water'),0);assert.match(list('Two mugs\nOne spoon'),/>01<.*>02</);
+ assert.equal(marks('Fresh water',{extras:'None'}),0);assert.match(list('<b>water</b>'),/&lt;b&gt;water/);
+});
