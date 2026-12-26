@@ -20,10 +20,19 @@ test('new pages get the extras from the seller’s own words, and older pages do
 });
 test('the extras say only what is true for this shop',()=>{
  assert.ok(!page(candles,{pay:'https://pay.example/x'}).includes('class=how'),'steps by email are not for a checkout link');assert.ok(!page(candles,{email:''}).includes('class=how'));
- const photo='data:image/webp;base64,'+Buffer.from('RIFF0000WEBP').toString('base64'),shot=page(candles,{media:'custom',picture:photo});assert.ok(shot.includes('<section class=opts id=choices>')&&!shot.includes('class=peek'),'photos and drawings do not mix');
+ const photo='data:image/webp;base64,'+Buffer.from('RIFF0000WEBP').toString('base64'),shot=page(candles,{media:'custom',picture:photo});assert.ok(shot.includes('<section class=opts id=choices>')&&shot.includes('<div class="peek pic" aria-hidden="true"><img')&&!shot.includes('viewBox="180'),'photos and drawings do not mix');
  assert.ok(page(candles,{brand:'<b>x',choices:'Scent: Fig, <i>Rose'}).includes('&lt;b&gt;x'));assert.ok(!page(candles,{choices:'Scent: Fig, <i>Rose'}).includes('<i>Rose'));
  assert.ok(page(candles,{language:'es'}).includes('Cómo pedir'))
 });
 test('every drawn choice can be told from what is behind it, in every color set',()=>{
  const weak=get('Object.entries(designs).flatMap(([template,x])=>Object.keys(x.sets).flatMap(scheme=>[["Color",Object.keys(dyes)],["Scent",Object.keys(tones)]].flatMap(([name,all])=>all.filter(label=>{const svg=choiceArt({template,scheme,item:"Mug",artKind:"shirt"},name,label),[stage]=svg.match(/fill="(#\\w+)"/).slice(1),body=svg.split("<g transform")[1].match(/fill="(#\\w+)"/)[1];return contrast(stage,body)<1.4}).map(label=>[template,scheme,name,label].join(" ")))))');assert.deepEqual(weak,[])
+});
+test('a choice shows its own photo once every one has it, and the photo follows its name',()=>{
+ const pic=n=>'data:image/webp;base64,'+Buffer.from('RIFF000'+n+'WEBP').toString('base64'),own={media:'custom',picture:pic(9),shotNames:'Amber\nFig\nCedar',shotA:pic(1),shotB:pic(2),shotC:pic(3)};
+ const all=page(candles,own),tiles=all.match(/<ul class=tiles.*?<\/ul>/s)[0];assert.deepEqual([...tiles.matchAll(/src="([^"]+)">(\w+)/g)].map(m=>[m[2],m[1]]),[['Amber',pic(1)],['Fig',pic(2)],['Cedar',pic(3)]]);
+ assert.ok(!page(candles,{...own,shotC:''}).includes('class=tiles'),'one missing: plain buttons');assert.ok(!page(candles,{...own,extras:'None'}).includes(pic(1)));
+ assert.deepEqual(get('photoNames({...fields(),...'+start(candles)+',choices:"Size: S, L\\nColor: Navy, Cream +5",others:"Bowls: 30"})'),['Bowls','Navy','Cream']);
+});
+test('the last section always ends with space or a picture, so its button never sits on the edge',()=>{
+ for(const media of [{},{media:'custom',picture:'data:image/webp;base64,UklGRg=='},{media:'custom',picture:'data:image/webp;base64,UklGRg==',cutouts:'picture'}])assert.match(page(candles,media),/<section class="?[^>]*close[^>]*>.*class="?peek.*<\/section>/s)
 });

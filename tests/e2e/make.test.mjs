@@ -158,3 +158,14 @@ test('the page below the first screen is drawn, fits a phone, and can be turned 
  for(const look of ['Atelier','Poster','Grid','Nocturne','Market','Fieldbook']){await shop.setContent(await page.evaluate(look=>globalThis.page({...fields(),template:look,scheme:''}),look));await shop.locator('.peek svg').waitFor();await fits(shop);await accessible(shop,look+' with extras')}
  await buyer.close()
 });
+test('a shop with photos can give each scent its own, which follows a new name',async t=>{
+ const page=await visit(t),frame=await make(page,'I make soy candles in amber and fig for $24 called Ember & Oak. Email hi@ember.example');
+ const files=(await page.evaluate(()=>['#7a4a2a','#4a2b3c'].map(color=>{const c=document.createElement('canvas');c.width=300;c.height=400;const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,300,400);return c.toDataURL('image/png').split(',')[1]}))).map((b,i)=>({name:i+'.png',mimeType:'image/png',buffer:Buffer.from(b,'base64')}));
+ await page.click('.ptabs [data-panel=design]');await page.setInputFiles('#uploadPhoto',files[0]);await frame.locator('.peek.pic img').waitFor();assert.equal(await frame.locator('.tiles').count(),0);
+ await page.click('.ptabs [data-panel=words]');await page.getByText('Add a photo for every scent').waitFor();
+ for(const [i,name] of ['Amber','Fig'].entries()){const [pick]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'Add a photo of '+name}).click()]);await pick.setFiles(files[i]);await page.getByRole('button',{name:'Remove photo of '+name}).waitFor()}
+ await frame.locator('.tiles img').nth(1).waitFor();const fig=await frame.locator('.tiles li',{hasText:'Fig'}).locator('img').getAttribute('src');
+ await page.fill('#choices','Scent: Amber, Wild fig');await frame.locator('.tiles li',{hasText:'Wild fig'}).waitFor();assert.equal(await frame.locator('.tiles li',{hasText:'Wild fig'}).locator('img').getAttribute('src'),fig);
+ // No button may touch the edge of the last section.
+ assert.ok(await frame.locator('.close').evaluate(s=>s.getBoundingClientRect().bottom-s.querySelector('.buy').getBoundingClientRect().bottom)>40)
+});

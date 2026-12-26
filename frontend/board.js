@@ -86,19 +86,19 @@ $('uploadLogo').onchange=async e=>{
 };
 $('clearLogo').onclick=()=>{$('logoTone').value='';if($('logo').value==='Only')$('logo').value='Show';setField('logoImage','')};
 
-// Photos of the other products. Each belongs to a product name, so it stays with it when lines move. '-' marks a free place.
+// Photos of the other products and of colors, scents and the like. Each belongs to a name, so it stays with it when lines move. '-' marks a free place.
 const sameName=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
 const shotSlots=d=>{const names=String(d.shotNames||'').split('\n');return shotKeys.map((k,i)=>({key:k,name:validPhoto(d[k])&&names[i]&&names[i]!=='-'?names[i]:''}))};
 const shotOf=(d,name)=>{const s=shotSlots(d).find(x=>x.name&&sameName(x.name,name));return s?d[s.key]:''};
 const keepNames=slots=>{$('shotNames').value=slots.some(s=>s.name)?slots.map(s=>s.name||'-').join('\n'):''};
 let shotFor='',listed=[];
 function paintShots(d){
- listed=offers(d).map(o=>o.name);
- paint($('shots'),listed.map(n=>{const src=shotOf(d,n),key=src&&shotKeys.find(k=>d[k]===src);return '<div>'+(src?'<img alt=""'+(isCut(d,src)?' class=cut':'')+' src="'+src+'">':'')+'<b>'+esc(n)+'</b>'+(src&&!isCut(d,src)?'<button type=button class=link data-lift='+key+' aria-label="Lift '+esc(n)+' off the background">Lift off</button>':'')+'<button type=button class=link data-shot="'+esc(n)+'" aria-label="'+(src?'Remove photo of ':'Add a photo of ')+esc(n)+'">'+(src?'Remove':'Add photo')+'</button></div>'}).join(''))
+ listed=photoNames(d);const missing=frames(d).length?picksOf(d).filter(c=>!photoChoice(d,c)):[];
+ paint($('shots'),listed.map(n=>{const src=shotOf(d,n),key=src&&shotKeys.find(k=>d[k]===src);return '<div>'+(src?'<img alt=""'+(isCut(d,src)?' class=cut':'')+' src="'+src+'">':'')+'<b>'+esc(n)+'</b>'+(src&&!isCut(d,src)?'<button type=button class=link data-lift='+key+' aria-label="Lift '+esc(n)+' off the background">Lift off</button>':'')+'<button type=button class=link data-shot="'+esc(n)+'" aria-label="'+(src?'Remove photo of ':'Add a photo of ')+esc(n)+'">'+(src?'Remove':'Add photo')+'</button></div>'}).join('')+missing.map(c=>'<small>Add a photo for every '+esc(c.name.toLowerCase())+' and your page shows them as pictures.</small>').join(''))
 }
 // A line edited in place keeps its photo under the new name.
-$('others').addEventListener('input',()=>{
- const d=fields(),now=offers(d).map(o=>o.name);if(now.length!==listed.length)return;
+for(const id of ['others','choices'])$(id).addEventListener('input',()=>{
+ const d=fields(),now=photoNames(d);if(now.length!==listed.length)return;
  const slots=shotSlots(d);listed.forEach((was,i)=>{if(!now.some(n=>sameName(n,was)))for(const s of slots)if(s.name&&sameName(s.name,was))s.name=now[i]});
  keepNames(slots);listed=now
 });
@@ -114,9 +114,9 @@ $('uploadShot').onchange=async e=>{
  try{
  const url=await compressPhoto(file,[[720,.82],[600,.72],[480,.62],[360,.55]],130000);await keepPhotos([{shotA:url}]);if(active!==at)return;
  // A place whose product is gone can be used again.
- const d=fields(),slots=shotSlots(d),now=offers(d).map(o=>o.name),free=slots.find(s=>s.name&&sameName(s.name,name))||slots.find(s=>!s.name)||slots.find(s=>!now.some(n=>sameName(n,s.name)));
+ const d=fields(),slots=shotSlots(d),now=photoNames(d),free=slots.find(s=>s.name&&sameName(s.name,name))||slots.find(s=>!s.name)||slots.find(s=>!now.some(n=>sameName(n,s.name)));
  if(!now.some(n=>sameName(n,name)))return;
- if(!free){$('status').textContent='Up to six products can have a photo. Remove one first.';return}
+ if(!free){$('status').textContent='There is room for six photos here. Remove one first.';return}
  $(free.key).value=url;free.name=name;keepNames(slots);markCut([free.key],false);setField(free.key,url)
  }catch{$('status').textContent='Choose a JPG, PNG or WebP photo up to 12 MB.'}finally{e.target.value=''}
 };
