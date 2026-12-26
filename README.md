@@ -9,7 +9,7 @@ Type one sentence about what you sell. Get a designed sales page, matching ads a
 - **Storefront:** six designs with four color sets each. Click any text to edit it. Exports as a single HTML file that works offline.
 - **Ads:** four layouts in four sizes (PNG), in the same design, plus social, ad and email wording.
 - **Promo:** a short video with original music, or silent, saved as MP4 or WebM, or animated HTML.
-- **Board:** everything side by side, with a logo mark and colors that can come from your own photo.
+- **Board:** everything side by side, with a logo mark or your own logo, and colors that can come from your own photo.
 - **Things to print:** flyer, price sign, business card, thank you card and sticker as PDF at true size, with a QR code that opens your checkout link or email.
 - **Scenes:** a street poster, a market stall and a packed parcel, drawn with your real designs in them (PNG).
 - **Launch kit:** one ZIP with all of the above.
