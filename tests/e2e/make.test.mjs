@@ -115,3 +115,15 @@ test('a Spanish sentence makes a Spanish shop, and switching the language moves 
  assert.equal(await page.inputValue('#language'),'es');await page.evaluate(()=>openPanel('words'));await page.selectOption('#language','fr');assert.equal(await page.inputValue('#headline'),'Allumez-en une et restez chez vous.');
  await page.fill('#headline','Mis velas');await page.selectOption('#language','de');assert.equal(await page.inputValue('#headline'),'Mis velas')
 });
+test('a sale shows everywhere, and a page that is already online ends it by itself',async t=>{
+ const page=await visit(t);await make(page,'I make mugs and sell them for £24 each called Kiln, bowls for £30. Email hello@kiln.example');await page.evaluate(()=>openPanel('words'));
+ await page.fill('#sale','30');await page.locator('#saleNote',{hasText:'lower than £24'}).waitFor();await page.fill('#sale','20');await page.fill('#saleEnds','2099-01-05');await page.locator('#saleNote',{hasText:'After 5 January the page goes back to £24 each'}).waitFor();
+ await page.click('#web');await page.frameLocator('#device iframe').locator('.hero .was').first().waitFor();await accessible(page,'sale');
+ const looks=await page.evaluate(()=>Object.keys(designs).map(template=>globalThis.page({...fields(),template,scheme:Object.keys(designs[template].sets)[0]})));
+ for(const [when,price,total,left] of [['2099-01-05T23:59:00','£20 each','£20',true],['2099-01-06T00:00:30','£24 each','£24',false]]){
+ const buyer=await page.context().browser().newContext(),shop=await buyer.newPage(),wrong=[];shop.on('pageerror',e=>wrong.push(e.message));await shop.clock.setFixedTime(new Date(when));
+ for(const [i,html] of looks.entries()){await shop.goto('about:blank');await shop.setContent(html);assert.deepEqual([...new Set(await shop.locator('[data-full]').allTextContents())],[price]);assert.equal(await shop.locator('.saleBar').count()>0,left);if(!i){await shop.locator('.order li button').nth(1).click();assert.equal(await shop.textContent('[data-part=sum]'),'Total before delivery: '+total);await accessible(shop,when)}}
+ assert.deepEqual(wrong,[]);await buyer.close()
+ }
+ await page.click('#saleOff');assert.equal(await page.inputValue('#sale'),'');await page.frameLocator('#device iframe').locator('.was').first().waitFor({state:'detached'})
+});

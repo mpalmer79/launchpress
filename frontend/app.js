@@ -38,7 +38,7 @@ function readMoney(raw){
  return {text:raw.replace(RegExp(best.rule,'giu'),(_,a,b)=>'$'+plain(a||b)),currency:best.code}
 }
 const amountText=(v,code)=>Number.isFinite(+v)?moneyText(v,code).replace(/\.00$/,''):'$'+v;
-const cost=d=>{if(d.price==='')return tell(d,'Price on request');const price=priceText(d,d.price),per={'Monthly':'{} / month','Yearly':'{} / year'}[d.term];return per?tell(d,per,price):perUnit(d,price,d.unit)};
+const cost=d=>{if(d.price==='')return tell(d,'Price on request');const price=priceText(d,onSale(d)?d.sale:d.price),per={'Monthly':'{} / month','Yearly':'{} / year'}[d.term];return per?tell(d,per,price):perUnit(d,price,d.unit)};
 function page(d,preview){
 if(designs[d.template])return studioPage(d,preview);
 let url=link(d),[bg,ink]=brandColors(d);

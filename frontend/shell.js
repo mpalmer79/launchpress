@@ -173,7 +173,7 @@ function nextStep(d){
  return d.pay?['Checkout linked. Check that its price matches.','pay']:['Buyers can ask by email. You arrange payment yourself.','email']
 }
 function paintShell(d){
- const wide=studio(d);
+ const wide=studio(d);paintSale(d);
  document.body.dataset.tab=tab;document.body.classList.remove('loading');
  for(const [id,name] of [['board','board'],['web','web'],['ads','ads'],['motion','motion'],['plan','plan'],['manage','sales']])$(id).setAttribute('aria-current',tab===name?'page':'false');
  $('wide').setAttribute('aria-pressed',!mobile);$('phone').setAttribute('aria-pressed',mobile);

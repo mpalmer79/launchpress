@@ -85,11 +85,22 @@ function drawStudio(canvas,m,images,scene,s=99){
  bar=stack?1:0
  });
  const stacked=m.cta&&measure(m.price,46*u,{})+measure(m.cta,32*u,{})+102*u>bw,footer=(stacked?215:m.cta?122:96)*u;
- if(!o.quiet)enter(0,()=>brand(x,y,bw,color,o.on,o.center));
- const head=o.quiet?0:head0,room=bh-head-footer-34*u,eye=o.eyebrow&&room>200*u?84*u:0;
+ if(!o.quiet)enter(0,()=>brand(x,y,bw-(o.beside||0),color,o.on,o.center));
+ const head=o.quiet?0:head0,room=bh-head-footer-34*u-(o.clear||0),eye=o.eyebrow&&room>200*u?84*u:0;
  const f=fit(o.title,bw,room-eye,{size:o.size*u,head:true,lh:m.lh});
  write(o.title,x,foot-footer-34*u,bw,room-eye,{rise:true,size:o.size*u,head:true,color:o.titleColor||color,lh:m.lh,up:true,center:o.center});
  if(eye)enter(2,()=>write(o.eyebrow,x,foot-footer-34*u-f.total-34*u,bw,eye-24*u,{size:33*u,color:o.soft||color,up:true,lh:1.25,max:2,center:o.center}))
+ }
+ // The sale sticker: the old price crossed out, the new one and the last day. In motion it pops on after the words.
+ const saleR=(tall?180:148)*u,hang=m.season?48*u:0;
+ function sticker(x,y,on){
+ if(!m.sale)return;const t=s>=9?1:Math.min(1,(s-.6)/.5);if(t<=0)return;
+ const r=saleR,[fill,ink]=m.sale.paint[on]||m.sale.paint.photo,down=m.sale.until?0:r*.12,z=1+2.7*Math.pow(t-1,3)+1.7*Math.pow(t-1,2);
+ c.save();c.translate(x,y);c.rotate(.14+(s>=9?0:Math.sin(s*2.2)*.035));c.scale(z,z);c.beginPath();for(let i=0;i<36;i++){const a=i*Math.PI/18,q=i%2?r*.91:r;c.lineTo(Math.cos(a)*q,Math.sin(a)*q)}c.closePath();c.fillStyle=fill;c.fill();
+ const o={color:ink,center:true,mid:true,max:1};write(m.sale.was,-r*.6,down-r*.68,r*1.2,r*.32,{...o,size:r*.27});
+ const f=fit(m.sale.was,r*1.2,r*.32,{lh:1.3,size:r*.27,max:1}),half=measure(m.sale.was,f.size,{})/2+r*.05;c.fillStyle=ink;c.fillRect(-half,down-r*.535,half*2,r*.035);
+ write(m.sale.now,-r*.76,down-r*.36,r*1.52,r*.66,{...o,head:true,size:r*.66});if(m.sale.until)write(m.sale.until,-r*.62,r*.34,r*1.24,r*.38,{...o,max:2,size:r*.18,lh:1.15});
+ c.restore()
  }
  // The season's garland hangs in the free edge above everything. On pictures it gets a soft shadow.
  let under='';
@@ -111,15 +122,16 @@ function drawStudio(canvas,m,images,scene,s=99){
  if(wide){
  const inset=['Atelier','Nocturne','Market'].includes(name)?pad:0;
  words(pad,top,w*.5-pad*1.8,h-top-low,ink,opts);
- shaped(0,w*.5+inset*.3,inset,w*.5-inset*1.3,h-inset*(name==='Atelier'?1:2))
+ shaped(0,w*.5+inset*.3,inset,w*.5-inset*1.3,h-inset*(name==='Atelier'?1:2));
+ sticker(w-pad*.8-saleR,pad*.8+hang+saleR,'photo')
  }else{
  const ih=(h-top-low)*(tall?.5:.46),first=['Atelier','Poster','Market'].includes(name);
  if(first){
  under=opts.on;words(pad,top,w-2*pad,h-top-ih-(name==='Atelier'?0:pad)-54*u,ink,{...opts,size:tall?170:128});
- const y=h-ih-(name==='Atelier'?0:pad),iw=name==='Atelier'?Math.min(w-2*pad,ih*1.45):w-2*pad;shaped(0,(w-iw)/2,y,iw,ih)
+ const y=h-ih-(name==='Atelier'?0:pad),iw=name==='Atelier'?Math.min(w-2*pad,ih*1.45):w-2*pad;shaped(0,(w-iw)/2,y,iw,ih);sticker(w-pad*.7-saleR,y+saleR+(name==='Atelier'?0:20*u),'photo')
  }else{
  const inset=name==='Nocturne'?pad:0;shaped(0,inset,inset?top*.6:0,w-2*inset,ih+(inset?0:top*.6));
- const y=top*.6+ih+58*u;words(pad,y,w-2*pad,h-y-low,ink,{...opts,size:tall?160:124})
+ const y=top*.6+ih+58*u;words(pad,y,w-2*pad,h-y-low,ink,{...opts,size:tall?160:124});sticker(w-pad*(inset?1.4:.8)-saleR,Math.max(top*.75,pad*.8)+(inset?30*u:0)+hang+saleR,'photo')
  }
  }
  if(name==='Fieldbook')frame(24*u,24*u,w-48*u,h-48*u,k.bg)
@@ -143,6 +155,7 @@ function drawStudio(canvas,m,images,scene,s=99){
  enter(0,()=>{box(x,y,cw,ch,name==='Market'?64*u:name==='Atelier'?6*u:name==='Fieldbook'?16*u:0,k.bg);if(name==='Fieldbook')frame(x+14*u,y+14*u,cw-28*u,ch-28*u,k.ink)});
  const p=54*u;words(x+p,y+p,cw-2*p,ch-2*p,k.ink,{size:116,titleColor:name==='Atelier'||name==='Market'?k.link:k.ink})
  }
+ sticker(w-pad*.7-saleR,(tall?top*.75:pad*.7)+hang+saleR,'photo')
  }
  if(scene==='headline'||scene==='offer'){
  const move=s>=9?0:1-ease(s/1.6),drift=s>=9?0:s*.02,dark=name==='Nocturne',light=name==='Atelier',back=dark||light?k.bg:k.accent,ink=dark||light?k.ink:k.onAccent;
@@ -153,7 +166,8 @@ function drawStudio(canvas,m,images,scene,s=99){
  if(name==='Grid'){c.strokeStyle=k.onAccent;c.globalAlpha=.3;c.lineWidth=2*u;for(let i=1;i<4;i++){c.beginPath();c.moveTo(w*i/4,0);c.lineTo(w*i/4,h*(1-move));c.stroke()}c.globalAlpha=1}
  if(name==='Fieldbook')frame(30*u,30*u,w-60*u,h-60*u,k.onAccent);
  const offer=scene==='offer';
- words(pad*1.15,top*1.1,w-2.3*pad,h-(top+low)*1.1,ink,{on:back,size:(light||dark?200:250)*(wide?1.3:1),title:offer?m.item:m.title,eyebrow:offer?m.who:m.eyebrow,titleColor:light?k.link:ink,button:dark||light?k.accent:k.onAccent,buttonInk:dark||light?k.onAccent:k.accent})
+ words(pad*1.15,top*1.1,w-2.3*pad,h-(top+low)*1.1,ink,{on:back,size:(light||dark?200:250)*(wide?1.3:1),title:offer?m.item:m.title,eyebrow:offer?m.who:m.eyebrow,titleColor:light?k.link:ink,button:dark||light?k.accent:k.onAccent,buttonInk:dark||light?k.onAccent:k.accent,...(m.sale?{beside:saleR*2,clear:Math.max(0,saleR*1.85-head0)}:{})});
+ sticker(w-pad*1.15-saleR,top*1.1+saleR*.8,back)
  }
  if(scene==='list'){
  const deep=name==='Fieldbook',back=deep?k.accent:name==='Atelier'||name==='Market'?k.soft:k.bg,ink=deep?k.onAccent:k.ink;
@@ -242,7 +256,7 @@ const layoutsFor=d=>adLayouts.filter(([id])=>id==='range'?offers(d).length:id===
 let adOffer='';
 function aboutOffer(d,o){
  const shot=shotOf(d,o.name),https=o.url.startsWith('https');
- return {...d,item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',quotes:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||tell(d,'Ask for a price'),price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,cutouts:isCut(d,shot)?'picture':'',pictureB:'',pictureC:'',cover:'0'}
+ return {...d,sale:'',item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',quotes:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||tell(d,'Ask for a price'),price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,cutouts:isCut(d,shot)?'picture':'',pictureB:'',pictureC:'',cover:'0'}
 }
 const adAbout=d=>{const o=offers(d).find(x=>x.name===adOffer);return o?aboutOffer(d,o):d};
 const adPicker=d=>{const list=offers(d);return list.length?'<label class=adPick>Make it about<select id=adPick data-key=pick><option value="">'+esc(d.item||'Main product')+'</option>'+list.map(o=>'<option value="'+esc(o.name)+'"'+(o.name===adOffer?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>':''};
@@ -259,7 +273,7 @@ function adModel(d,index=formatIndex){
  // Product photos follow the main ones, and the logo stays last.
  const shots=extra.map(o=>shotOf(d,o.name)),kept=shots.filter(Boolean),tiles=extra.length?[{name:d.item||title,price:d.price===''?'':cost(d),at:0},...extra.map((o,i)=>({name:o.name,price:o.price,at:shots[i]?shown.length+kept.indexOf(shots[i]):-1}))]:null;
  const pics=[...shown,...kept],cuts=pics.flatMap((src,i)=>isCut(d,src)?[i]:[]);
- return {name:l.name,drawn:!list.length,...(cuts.length?{cuts}:{}),...(quote?{quote}:{}),...seasonModel(d,l),...(tiles?{tiles,rangeTitle:tell(d,'All for sale'),more:tell(d,'And more')}:{}),...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
+ return {name:l.name,drawn:!list.length,...(cuts.length?{cuts}:{}),...(quote?{quote}:{}),...seasonModel(d,l),...saleModel(d,l),...(tiles?{tiles,rangeTitle:tell(d,'All for sale'),more:tell(d,'And more')}:{}),...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
  brand:d.brand||tell(d,'Your brand'),item:d.item||title,who:d.who?tell(d,'For {}',d.who):'',title,eyebrow:title===d.item?(d.who?tell(d,'For {}',d.who):''):d.item,price:d.priceText??cost(d),cta:url?d.callout||tell(d,d.pay?'Order now':'Request yours'):'',items,included:tell(d,priced?'For sale':(sectionWords[l.name]||sectionWords.Atelier)[0]),...(priced?{priced}:{}),
  duration:Number(d.seconds)||9,transition:d.transition,music:d.music==='On',scenes,
  images:[...shown,...kept,...(own?[own]:[])]}

@@ -15,9 +15,10 @@ Type one sentence about what you sell. Get a designed sales page, matching ads a
 - **Scenes:** a street poster, a market stall and a packed parcel, drawn with your real designs in them (PNG).
 - **Launch kit:** one ZIP with all of the above.
 - **Launch plan:** checklist, monthly profit planner, and a launch week: seven posts with pictures, words and calendar reminders.
+- **Sales:** a lower price with a last day, shown everywhere with the normal price crossed out. The page goes back by itself.
 - **Seasons:** a garland and greeting for holidays, on the page, ads and promo, in your own colors.
 - **Order form:** buyers pick several products and send one email order, with no server behind it.
-- **Sales:** manual order records you can edit, printed receipts and packing slips, a monthly overview, delivery queue, customer history and CSV export.
+- **Orders:** manual order records you can edit, printed receipts and packing slips, a monthly overview, delivery queue, customer history and CSV export.
 - **Private cloud and files:** signed-in users can save their workspace and product files.
 
 It uses only what the seller typed: no made-up reviews, numbers or guarantees. It never takes payments and never sends email. Orders are recorded by hand, and exported pages link to the seller's own checkout.

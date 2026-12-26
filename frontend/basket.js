@@ -3,11 +3,14 @@
 function basketItems(d){
  if(d.basket!=='On'||d.pay||!link(d))return [];
  const rest=offers(d).filter(o=>!o.url.startsWith('https'));if(!rest.length)return [];
- return [{name:d.item||tell(d,'Your offer'),price:d.price===''?'':cost(d),amount:d.price!==''&&d.term==='One time'&&countable(d.unit)?+d.price:null},...rest].map(({name,price,amount})=>({name,price,amount:Number.isFinite(amount)?amount:null}))
+ const main=d=>({name:d.item||tell(d,'Your offer'),price:d.price===''?'':cost(d),amount:d.price!==''&&d.term==='One time'&&countable(d.unit)?+(onSale(d)?d.sale:d.price):null}),plain=({name,price,amount})=>({name,price,amount:Number.isFinite(amount)?amount:null});
+ // After the last day of a sale the form goes back to the full price.
+ return [{...plain(main(d)),...(onSale(d)&&d.saleEnds?{ends:d.saleEnds,full:plain(main(noSale(d)))}:{})},...rest.map(plain)]
 }
 // Copied into exported pages with toString(). It must not use outside variables.
 function basketOrder(o){
  const form=document.getElementById('order'),t=o.words,rows=[...form.querySelectorAll('li')],find=k=>form.querySelector('[data-part='+k+']'),counts=rows.map(()=>0);
+ const first=o.items[0],[y,m,day]=(first.ends||'').split('-');if(first.ends&&new Date()>=new Date(y,m-1,+day+1))o.items[0]=first.full;
  const money=v=>o.locale==='en-US'?v.toLocaleString('en-US',{style:'currency',currency:o.currency}).replace(/\u00a0/g,' ').replace(/\.00$/,''):v.toLocaleString(o.locale,{style:'currency',currency:o.currency,...(Number.isInteger(v)?{minimumFractionDigits:0}:{})}).replace(/\u202f/g,'\u00a0');
  const text=()=>{
  const picked=o.items.map((x,i)=>[x,counts[i]]).filter(x=>x[1]),known=picked.every(([x])=>x.amount!==null),total=picked.reduce((n,[x,q])=>n+Math.round(x.amount*100)*q,0)/100;
@@ -35,7 +38,7 @@ function basketOrder(o){
 }
 function basketHtml(d,preview,mark){
  const items=basketItems(d);if(!items.length)return {section:'',script:''};
- const t=(...x)=>tell(d,...x),section='<section class=order id=order'+(preview?'':' hidden')+'><h2>'+t('Your order')+'</h2><div class=form><ul'+mark('basket')+'>'+items.map(x=>'<li><div><b>'+esc(x.name)+'</b>'+(x.price?'<span>'+esc(x.price)+'</span>':'')+'</div><div class=step><button type=button aria-label="'+esc(t('One less: {}',x.name))+'">−</button><output aria-label="'+esc(t('How many: {}',x.name))+'">0</output><button type=button aria-label="'+esc(t('One more: {}',x.name))+'">+</button></div></li>').join('')+'</ul><p class=sum data-part=sum role=status>'+t('Choose what you would like.')+'</p><div data-part=after'+(preview?'':' hidden')+'><label>'+t('Your name')+'<input data-part=name maxlength=80 autocomplete=name></label><label>'+t('Anything we should know?')+'<textarea data-part=note rows=2 maxlength=300></textarea></label><div class=act><a class=buy data-part=send href="'+esc(link(d))+'">'+t('Email this order')+'</a><button type=button class=copyOrder data-part=copy>'+t('Copy the order')+'</button></div><p class=hint>'+esc(t('This opens an email to {}. You pay nothing yet.',d.email))+'</p></div></div></section>';
+ const t=(...x)=>tell(d,...x),section='<section class=order id=order'+(preview?'':' hidden')+'><h2>'+t('Your order')+'</h2><div class=form><ul'+mark('basket')+'>'+items.map(x=>'<li><div><b>'+esc(x.name)+'</b>'+(x.price?'<span'+(x.full?' data-full="'+esc(x.full.price)+'"':'')+'>'+esc(x.price)+'</span>':'')+'</div><div class=step><button type=button aria-label="'+esc(t('One less: {}',x.name))+'">−</button><output aria-label="'+esc(t('How many: {}',x.name))+'">0</output><button type=button aria-label="'+esc(t('One more: {}',x.name))+'">+</button></div></li>').join('')+'</ul><p class=sum data-part=sum role=status>'+t('Choose what you would like.')+'</p><div data-part=after'+(preview?'':' hidden')+'><label>'+t('Your name')+'<input data-part=name maxlength=80 autocomplete=name></label><label>'+t('Anything we should know?')+'<textarea data-part=note rows=2 maxlength=300></textarea></label><div class=act><a class=buy data-part=send href="'+esc(link(d))+'">'+t('Email this order')+'</a><button type=button class=copyOrder data-part=copy>'+t('Copy the order')+'</button></div><p class=hint>'+esc(t('This opens an email to {}. You pay nothing yet.',d.email))+'</p></div></div></section>';
  const words=Object.fromEntries(Object.entries({choose:'Choose what you would like.',total:'Total before delivery:',confirm:'We will confirm the total by email.',hello:'Hello,',want:'I would like to order:',name:'Name:',note:'Note:',copied:'Copied',failed:'Could not copy',copy:'Copy the order',add:'Add'}).map(([k,v])=>[k,t(v)]));
  const data={email:d.email,subject:t('Order for {}',d.brand||t('your shop')),currency:isCurrency(d.currency)?d.currency:'USD',locale:localeOf(d),words:{...words,addItem:t('Add {} to your order','{}')},items};
  return {section,script:preview?'':'<script>('+basketOrder+')('+JSON.stringify(data).replaceAll('<','\\u003c')+')</script>'}
