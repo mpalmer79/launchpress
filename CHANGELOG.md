@@ -11,6 +11,7 @@
 - Seasons: a garland and a greeting for eight holidays and seasons, on the page, ads and promo, in your own colors. One click takes it off.
 - Ads and promos about any of your products, and a new ad that shows everything for sale. The launch kit has a post and a story for each product.
 - An order form for shops that take orders by email: buyers pick amounts of each product, see the total and send one email. New shops have it on. Existing pages change only if you turn it on.
+- Customer words become an ad, a promo scene and a launch week post. Only words you type in are used.
 - Photo studio: improve the light in a photo, or lift a product off a plain background so it stands on your shop's color on the page, ads and promo. It all happens on your device.
 - Put your email, a payment link or your Instagram in the first sentence and it lands in the right place. Prices such as "£6 a loaf" are understood.
 - Kind words from your customers and links to your other pages.

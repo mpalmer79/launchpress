@@ -145,7 +145,12 @@ test('customer words and links come out as typed, and only safe links are shown'
  assert.deepEqual(words('“Best mug I own.” - Ana\nA well-made thing\n\nLovely - truly - Tom R.\n"Quick" \u2014 Jo'),[['Best mug I own.','Ana'],['A well-made thing',''],['Lovely - truly','Tom R.'],['Quick','Jo']]);
  assert.deepEqual(get(b,"socialLinks({social:'https://www.instagram.com/kiln\\nkiln.etsy.com javascript:alert(1) http://x.com/a https://u:p@x.com https://notinstagram.com/a @kiln'})"),[['Instagram','https://www.instagram.com/kiln'],['Etsy','https://kiln.etsy.com/'],['notinstagram.com','https://notinstagram.com/a']]);
  const html=b.run('page({...'+made+",quotes:'<b>Nice</b> - <i>A</i>',social:'instagram.com/<x>'})");assert.ok(html.includes('&lt;b&gt;Nice')&&!html.includes('<b>Nice')&&!html.includes('<x>'));assert.ok(!b.run('page('+made+')').includes('Kind words'));
- assert.equal(get(b,'weekPlan({...'+made+",quotes:'Best mug. - Ana'})")[3].over.title,'“Best mug.”')
+ const day=get(b,'weekPlan({...'+made+",quotes:'Best mug. - Ana'})")[3];assert.equal(day.scene,'quote');assert.ok(day.text.startsWith('“Best mug.”\nAna'));
+ const ad=(q,more='')=>get(b,'(d=>[adModel(d).quote||null,adModel(d).scenes,layoutsFor(d).map(x=>x[0])])({...'+made+",others:'Bowls: 30',quotes:'"+q+"'"+more+'})');
+ assert.deepEqual(ad('Best mug. - Ana\\nNice'),[{says:'Best mug.',who:'Ana'},['photo','range','quote','offer'],['photo','split','headline','list','range','quote']]);assert.ok(!JSON.stringify(ad('')).includes('quote'),'no words, no ad');
+ assert.deepEqual(ad('Nice',",features:'Gift box',seconds:'15'")[1],['photo','list','range','quote','offer']);assert.deepEqual(ad('Nice',",features:'Gift box',seconds:'9'")[1],['photo','range','quote','offer']);
+ // Words about the shop are not put on another product.
+ assert.equal(b.run('(d=>layoutsFor(aboutOffer(d,offers(d)[0])).some(x=>x[0]==="quote"))({...'+made+",others:'Bowls: 30',quotes:'Nice'})"),false)
 });
 test('order papers show the right customer and amount, and the packing slip has no price',()=>{
  const b=browser(),order={ref:'INV-7',name:'Ana Ferreira',email:'ana@example.org',item:'Two bowls',cents:8400,currency:'GBP',date:'',at:'2027-01-04T12:00:00Z'};
