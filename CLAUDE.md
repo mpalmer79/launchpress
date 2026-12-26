@@ -31,7 +31,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `frontend/tongues.js` | Reads a first sentence typed in Spanish, French, German, Italian, Portuguese or Dutch |
 | `frontend/sale.js` | Sale price and last day, on the page, ads, posts and price sign |
 | `frontend/basket.js` | Email order form on the page, customer quotes, social links |
-| `frontend/extras.js` | Strip of words, drawn colors and scents, how to order, and the product in the last section |
+| `frontend/extras.js` | Strip of words, drawn colors and scents, small drawings for what is included, how to order, and the product in the last section |
 | `frontend/retouch.js` | Better light and background removal for photos, on the device |
 | `frontend/week.js` | Seven days of posts, calendar file and week ZIP |
 | `frontend/fonts.js` | Embedded fonts, generated. Notices in `docs/FONTS.md` |

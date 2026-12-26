@@ -199,3 +199,7 @@ test('on a phone the promo comes before its settings, plays when tapped, and Edi
  await page.click('.movie');assert.equal(await page.textContent('#playMovie'),'Pause');await page.click('.movie');assert.equal(await page.textContent('#playMovie'),'Play');
  await page.click('#web');const edit=await page.locator('#openSheet').boundingBox(),order=await page.frameLocator('#device iframe').locator('.bar .buy').boundingBox();assert.ok(edit.y+edit.height<=order.y);
 });
+test('the last section of a Grid page reaches the same right edge as the rest',async t=>{
+ const page=await visit(t),html=await page.evaluate(()=>page({...defaults,...starter('Dog walking at $18 per visit called Second Lap. Includes fresh water and a photo update. Email hi@lap.example'),template:'Grid',scheme:''}));
+ const shop=await page.context().newPage();await shop.setContent(html);const [button,list]=await shop.evaluate(()=>['.close .buy','.inc ul'].map(s=>document.querySelector(s).getBoundingClientRect().right));assert.ok(Math.abs(button-list)<2,button+' and '+list);
+});
