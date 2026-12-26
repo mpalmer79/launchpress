@@ -99,7 +99,7 @@ const videoType=sound=>typeof MediaRecorder==='function'?(sound?soundTypes:video
 let disposeMotion=()=>{};
 function motionPanel(d){
  const modern=studio(d),model=modern?adModel(adAbout(d)):campaign(d),draw=modern?drawMovie:drawPromo,stage=$('stage'),still=modern?1.6:model.duration/9;
- const names=modern?model.scenes.map((s,i)=>s==='list'?'Details':s==='range'?'Products':i?'Offer':'Intro'):['Intro','Details','Offer'];
+ const names=modern?model.scenes.map((s,i)=>s==='list'?'Details':s==='range'?'Products':s==='quote'?'Words':i?'Offer':'Intro'):['Intro','Details','Offer'];
  const size=formats[formatIndex][0].toLowerCase();stage.painted='';
  stage.className='motionView';
  stage.innerHTML='<div class="movie"><canvas id=screen width="'+model.w+'" height="'+model.h+'" role=img aria-label="Promo preview"></canvas></div><div class="movieTools">'+(modern?adPicker(d):'')+'<label>Size<select id=movieSize>'+formats.map(([name,w,h],i)=>'<option value="'+i+'" '+(i===formatIndex?'selected':'')+'>'+name+' · '+w+' × '+h+'</option>').join('')+'</select></label><div class=row><button id=playMovie>Play</button><span id=elapsed></span></div><input aria-label="Preview position" type=range min=0 step=.01 max="'+model.duration+'" id=scrub><div class=sceneButtons>'+names.map(n=>'<button type=button>'+n+'</button>').join('')+'</div><button class=primary id=recordMovie>Save video</button><button id=htmlMovie>Save animated HTML</button><small id=movieStatus role=status>Loading preview…</small></div>';

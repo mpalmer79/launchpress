@@ -145,7 +145,12 @@ test('customer words and links come out as typed, and only safe links are shown'
  assert.deepEqual(words('“Best mug I own.” - Ana\nA well-made thing\n\nLovely - truly - Tom R.\n"Quick" \u2014 Jo'),[['Best mug I own.','Ana'],['A well-made thing',''],['Lovely - truly','Tom R.'],['Quick','Jo']]);
  assert.deepEqual(get(b,"socialLinks({social:'https://www.instagram.com/kiln\\nkiln.etsy.com javascript:alert(1) http://x.com/a https://u:p@x.com https://notinstagram.com/a @kiln'})"),[['Instagram','https://www.instagram.com/kiln'],['Etsy','https://kiln.etsy.com/'],['notinstagram.com','https://notinstagram.com/a']]);
  const html=b.run('page({...'+made+",quotes:'<b>Nice</b> - <i>A</i>',social:'instagram.com/<x>'})");assert.ok(html.includes('&lt;b&gt;Nice')&&!html.includes('<b>Nice')&&!html.includes('<x>'));assert.ok(!b.run('page('+made+')').includes('Kind words'));
- assert.equal(get(b,'weekPlan({...'+made+",quotes:'Best mug. - Ana'})")[3].over.title,'“Best mug.”')
+ const day=get(b,'weekPlan({...'+made+",quotes:'Best mug. - Ana'})")[3];assert.equal(day.scene,'quote');assert.ok(day.text.startsWith('“Best mug.”\nAna'));
+ const ad=(q,more='')=>get(b,'(d=>[adModel(d).quote||null,adModel(d).scenes,layoutsFor(d).map(x=>x[0])])({...'+made+",others:'Bowls: 30',quotes:'"+q+"'"+more+'})');
+ assert.deepEqual(ad('Best mug. - Ana\\nNice'),[{says:'Best mug.',who:'Ana'},['photo','range','quote','offer'],['photo','split','headline','list','range','quote']]);assert.ok(!JSON.stringify(ad('')).includes('quote'),'no words, no ad');
+ assert.deepEqual(ad('Nice',",features:'Gift box',seconds:'15'")[1],['photo','list','range','quote','offer']);assert.deepEqual(ad('Nice',",features:'Gift box',seconds:'9'")[1],['photo','range','quote','offer']);
+ // Words about the shop are not put on another product.
+ assert.equal(b.run('(d=>layoutsFor(aboutOffer(d,offers(d)[0])).some(x=>x[0]==="quote"))({...'+made+",others:'Bowls: 30',quotes:'Nice'})"),false)
 });
 test('order papers show the right customer and amount, and the packing slip has no price',()=>{
  const b=browser(),order={ref:'INV-7',name:'Ana Ferreira',email:'ana@example.org',item:'Two bowls',cents:8400,currency:'GBP',date:'',at:'2027-01-04T12:00:00Z'};
@@ -173,6 +178,20 @@ test('a pasted order email fills the order, and order numbers count on',()=>{
  const next=(...refs)=>get(b,'nextRef('+JSON.stringify(refs.map(ref=>({ref})))+')');assert.deepEqual([next(),next('INV-1009'),next('A-099','a-100'),next('paid by Kim')],['','INV-1010','A-101','']);
  // Every currency the page can write is read back without its price.
  for(const code of get(b,'currencies.map(c=>c[0])')){const price=b.run("amountText(1200,'"+code+"')");assert.deepEqual(read('2 x Bowls, '+price).items,['2 x Bowls'],price);assert.equal(read('1 x A\nTotal before delivery: '+price).total,'1200',price)}
+});
+test('a product is found on a plain background, and doubtful photos are left alone',()=>{
+ const b=browser(),shape=(bg,obj,busy=0)=>get(b,`(()=>{const w=600,h=480,p=new Uint8ClampedArray(w*h*4);for(let Y=0;Y<h;Y++)for(let X=0;X<w;X++){const x=X/3,y=Y/3,i=(Y*w+X)*4,inside=x>=60&&x<130&&y>=40&&y<110,shadow=Math.max(0,1-Math.hypot((x-105)/60,(y-112)/16))*.4,fade=1-(x+y)/2400,wave=${busy}*((x>>3)+(y>>3)&1),c=inside?${JSON.stringify(obj)}:${JSON.stringify(bg)}.map(v=>(v*fade-wave)*(1-shadow));for(let k=0;k<3;k++)p[i+k]=c[k];p[i+3]=255}const f=findProduct(p,w,h);return f&&{box:f.box,mid:f.alpha[225*w+285],corner:f.alpha[0],shadow:f.alpha[348*w+330]}})()`);
+ const found=shape([235,228,215],[60,120,130]);assert.ok(found,'found');assert.deepEqual([found.mid,found.corner,found.shadow],[255,0,0]);[180,120,210,210].forEach((v,i)=>assert.ok(Math.abs(found.box[i]-v)<=5,found.box.join()));
+ assert.equal(shape([240,239,236],[243,242,239]),null,'white on white');assert.equal(shape([200,190,170],[60,120,130],90),null,'a busy background');
+ const light=(...px)=>get(b,`(()=>{const p=new Uint8ClampedArray(${JSON.stringify(px)}.flatMap(c=>Array(50).fill([...c,255]).flat()));const did=brighten(p);return [did,...[0,1,2].map(i=>[...p.slice(i*200,i*200+3)])]})()`);
+ const dark=light([20,20,20],[70,70,70],[130,130,130]);assert.equal(dark[0],true);assert.ok(dark[2][0]>85&&dark[3][0]>200,JSON.stringify(dark));
+ const sunset=light([20,20,30],[90,60,60],[220,140,60]);assert.ok(sunset[3][0]>sunset[3][1]&&sunset[3][1]>sunset[3][2]*1.5,'a sunset stays orange')
+});
+test('lifted photos sit on the shop color, and only known photos can be marked',()=>{
+ const b=browser(),pic='data:image/webp;base64,UklGRg==',d="{...defaults,...starter('Mugs for £24, bowls for £30'),media:'custom',picture:'"+pic+"',shotNames:'Bowls',shotA:'"+pic+"A'}";
+ const count=c=>b.run("page({..."+d+",cutouts:'"+c+"'})").split('class=cut').length-1;assert.deepEqual([count(''),count('picture'),count('picture,shotA')],[0,1,2]);
+ assert.equal(b.run("adModel("+d+",0).cuts"),undefined);assert.deepEqual(get(b,"adModel({..."+d+",cutouts:'picture'},0).cuts"),[0]);
+ const load=c=>b.run("parseProjects({projects:[{...projects[0],cutouts:'"+c+"'}]})");assert.equal(load('picture,shotA')[0].cutouts,'picture,shotA');assert.throws(()=>load('picture,<b>'))
 });
 test('lists split where a person would split them',()=>{
  const b=browser(),list=s=>get(b,'listOf('+JSON.stringify(s)+')');

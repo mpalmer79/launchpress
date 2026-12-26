@@ -94,7 +94,7 @@ const keepNames=slots=>{$('shotNames').value=slots.some(s=>s.name)?slots.map(s=>
 let shotFor='',listed=[];
 function paintShots(d){
  listed=offers(d).map(o=>o.name);
- paint($('shots'),listed.map(n=>{const src=shotOf(d,n);return '<div>'+(src?'<img alt="" src="'+src+'">':'')+'<b>'+esc(n)+'</b><button type=button class=link data-shot="'+esc(n)+'" aria-label="'+(src?'Remove photo of ':'Add a photo of ')+esc(n)+'">'+(src?'Remove':'Add photo')+'</button></div>'}).join(''))
+ paint($('shots'),listed.map(n=>{const src=shotOf(d,n),key=src&&shotKeys.find(k=>d[k]===src);return '<div>'+(src?'<img alt=""'+(isCut(d,src)?' class=cut':'')+' src="'+src+'">':'')+'<b>'+esc(n)+'</b>'+(src&&!isCut(d,src)?'<button type=button class=link data-lift='+key+' aria-label="Lift '+esc(n)+' off the background">Lift off</button>':'')+'<button type=button class=link data-shot="'+esc(n)+'" aria-label="'+(src?'Remove photo of ':'Add a photo of ')+esc(n)+'">'+(src?'Remove':'Add photo')+'</button></div>'}).join(''))
 }
 // A line edited in place keeps its photo under the new name.
 $('others').addEventListener('input',()=>{
@@ -103,10 +103,11 @@ $('others').addEventListener('input',()=>{
  keepNames(slots);listed=now
 });
 $('shots').addEventListener('click',e=>{
+ const lift=e.target.closest('button')?.dataset.lift;if(lift)return retouch(lift,'lift',e.target.closest('button'));
  const name=e.target.closest('button')?.dataset.shot;if(!name)return;
  const d=fields(),slots=shotSlots(d),mine=slots.find(s=>s.name&&sameName(s.name,name));
  if(!mine){shotFor=name;$('uploadShot').click();return}
- mine.name='';keepNames(slots);setField(mine.key,'')
+ mine.name='';keepNames(slots);markCut([mine.key],false);setField(mine.key,'')
 });
 $('uploadShot').onchange=async e=>{
  const file=e.target.files[0],at=active,name=shotFor;if(!file)return;
@@ -116,7 +117,7 @@ $('uploadShot').onchange=async e=>{
  const d=fields(),slots=shotSlots(d),now=offers(d).map(o=>o.name),free=slots.find(s=>s.name&&sameName(s.name,name))||slots.find(s=>!s.name)||slots.find(s=>!now.some(n=>sameName(n,s.name)));
  if(!now.some(n=>sameName(n,name)))return;
  if(!free){$('status').textContent='Up to six products can have a photo. Remove one first.';return}
- $(free.key).value=url;free.name=name;keepNames(slots);setField(free.key,url)
+ $(free.key).value=url;free.name=name;keepNames(slots);markCut([free.key],false);setField(free.key,url)
  }catch{$('status').textContent='Choose a JPG, PNG or WebP photo up to 12 MB.'}finally{e.target.value=''}
 };
 

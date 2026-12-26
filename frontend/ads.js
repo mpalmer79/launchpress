@@ -46,8 +46,8 @@ function drawStudio(canvas,m,images,scene,s=99){
  return f.total
  }
  function picture(i,x,y,bw,bh,clip){
- const img=images[i%images.length],zoom=s>=9?1:1+.14*(1-ease(s/1.3))+s*.016,r=zoom*Math.max(bw/img.naturalWidth,bh/img.naturalHeight),iw=img.naturalWidth*r,ih=img.naturalHeight*r;
- c.save();clip();c.clip();c.drawImage(img,x+(bw-iw)/2,y+(bh-ih)/2,iw,ih);c.restore()
+ const img=images[i%images.length],zoom=s>=9?1:1+.14*(1-ease(s/1.3))+s*.016,r=zoom*Math.max(bw/img.naturalWidth,bh/img.naturalHeight),cut=m.cuts?.includes(i),fit=cut?zoom*Math.min(bw/img.naturalWidth,bh/img.naturalHeight):r,iw=img.naturalWidth*fit,ih=img.naturalHeight*fit;
+ c.save();clip();c.clip();if(cut){c.fillStyle=k.soft;c.fillRect(x,y,bw,bh)}c.drawImage(img,x+(bw-iw)/2,y+(bh-ih)/2,iw,ih);c.restore()
  }
  function shaped(i,x,y,bw,bh){
  picture(i,x,y,bw,bh,()=>{
@@ -127,10 +127,10 @@ function drawStudio(canvas,m,images,scene,s=99){
  if(scene==='photo'){
  const cw=wide?w*.46:w-2*pad*.7,ch=wide?h-2*pad*.7:Math.min(h*.5,690*u),x=pad*.7,y=wide?pad*.7:h-ch-(tall?low*.75:pad*.7);
  // Drawings are centered in the part the panel leaves free. Photos fill the whole picture.
- if(m.drawn){
- const fx=wide?x+cw:0,fy=0,fw=w-fx,fh=wide?h:y,side=Math.max(fw,fh)*(name==='Poster'?1.3:1.04),px=fx+(fw-side)/2,py=fy+(fh-side)/2;
- c.fillStyle=name==='Poster'?k.pop:k.soft;c.fillRect(0,0,w,h);
- if(name==='Atelier'){c.fillStyle=m.floor;c.fillRect(0,py+side*.76,w,h)}
+ const cut=m.cuts?.includes(0);if(m.drawn||cut){
+ const fx=wide?x+cw:0,fy=0,fw=w-fx,fh=wide?h:y,side=cut?Math.min(fw,fh)*1.06:Math.max(fw,fh)*(name==='Poster'?1.3:1.04),px=fx+(fw-side)/2,py=fy+(fh-side)/2;
+ c.fillStyle=name==='Poster'&&!cut?k.pop:k.soft;c.fillRect(0,0,w,h);
+ if(name==='Atelier'&&!cut){c.fillStyle=m.floor;c.fillRect(0,py+side*.76,w,h)}
  picture(0,px,py,side,side,()=>box(px,py,side,side,0))
  }else picture(0,0,0,w,h,()=>box(0,0,w,h,0));
  if(name==='Nocturne'){
@@ -205,6 +205,22 @@ function drawStudio(canvas,m,images,scene,s=99){
  }
  if(m.cta)enter(2+n,()=>{pill(m.cta,w-pad,h-low,k.accent,k.onAccent,true);if(m.tiles.length>n)write('And more',pad,h-low-58*u,bw*.5,44*u,{size:38*u,max:1})})
  }
+ // Real words from a customer, as large as they fit.
+ if(scene==='quote'){
+ const loud=name==='Poster'||name==='Fieldbook',back=loud?k.accent:name==='Market'||name==='Atelier'?k.soft:k.bg,ink=loud?k.onAccent:k.ink,strong=loud?k.onAccent:k.link,foot=h-low,bw=wide?w*.53-pad:w-2*pad,row=150*u;
+ c.fillStyle=under=back;c.fillRect(0,0,w,h);if(name==='Nocturne')glow(w*.1,h*.2,Math.max(w,h)*.7,'77');
+ if(wide)shaped(0,w*.58,name==='Poster'||name==='Grid'?0:pad,w*.42-(name==='Poster'||name==='Grid'?0:pad),h-(name==='Poster'||name==='Grid'?0:name==='Atelier'?pad:2*pad));
+ enter(0,()=>brand(pad,top,bw,ink,back));
+ const y=top+head0+18*u;enter(1,()=>{measure('',400*u,{head:true});c.fillStyle=strong;c.textAlign='left';c.textBaseline='alphabetic';const mark=c.measureText('\u201c');c.fillText('\u201c',pad+(mark.actualBoundingBoxLeft||0),y+14*u+(mark.actualBoundingBoxAscent||290*u))});
+ const from=y+(tall?215:180)*u,room=foot-row-40*u-from,words={size:(tall?150:128)*u,head:true,color:ink,lh:m.lh+.04};
+ write(m.quote.says,pad,from+Math.max(0,(room-fit(m.quote.says,bw,room,words).total)*(tall?.3:0)),bw,room,{...words,rise:true});
+ enter(3,()=>{
+ let x=pad;const r=wide?0:66*u,cta=m.cta&&measure(m.cta,32*u,{})+68*u;
+ if(r){picture(0,x,foot-2*r,2*r,2*r,()=>{c.beginPath();c.arc(x+r,foot-r,r,0,7);if(m.drawn){c.fillStyle=k.bg;c.fill()}});x+=2*r+26*u}
+ const left=pad+bw-x-(cta?cta+24*u:0);if(m.quote.who)write(m.quote.who,x,foot-(r?2*r:80*u),left,r?2*r:80*u,{size:42*u,color:ink,mid:true,max:2,lh:1.2});
+ if(cta)pill(m.cta,pad+bw,foot-(r?r-40*u:0),loud?k.onAccent:k.accent,loud?k.accent:k.onAccent,true)
+ })
+ }
  if(m.season){c.restore();c.save();garland()}
  c.restore()
 }
@@ -220,27 +236,30 @@ function drawMovie(canvas,m,images,time){
  c.drawImage(off,0,0);c.restore()
 }
 function loadFonts(m){return Promise.all([(m.weight)+' 40px "'+m.head+'"','400 40px "'+m.body+'"','600 40px "'+m.body+'"'].map(f=>document.fonts.load(f,'Aa')))}
-const adLayouts=[['photo','Full picture'],['split','Side by side'],['headline','Headline'],['list','What is included'],['range','Everything for sale']];
-const layoutsFor=d=>adLayouts.filter(([id])=>id==='range'?offers(d).length:id!=='list'||listOf(d.features).length||offers(d).length);
+const adLayouts=[['photo','Full picture'],['split','Side by side'],['headline','Headline'],['list','What is included'],['range','Everything for sale'],['quote','Customer words']];
+const layoutsFor=d=>adLayouts.filter(([id])=>id==='range'?offers(d).length:id==='quote'?kindWords(d).length:id!=='list'||listOf(d.features).length||offers(d).length);
 // Ads can be about any product. The others borrow the shop's look, with their own name, price, photo and link.
 let adOffer='';
 function aboutOffer(d,o){
  const shot=shotOf(d,o.name),https=o.url.startsWith('https');
- return {...d,item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||'Ask for a price',price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,pictureB:'',pictureC:'',cover:'0'}
+ return {...d,item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',quotes:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||'Ask for a price',price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,cutouts:isCut(d,shot)?'picture':'',pictureB:'',pictureC:'',cover:'0'}
 }
 const adAbout=d=>{const o=offers(d).find(x=>x.name===adOffer);return o?aboutOffer(d,o):d};
 const adPicker=d=>{const list=offers(d);return list.length?'<label class=adPick>Make it about<select id=adPick data-key=pick><option value="">'+esc(d.item||'Main product')+'</option>'+list.map(o=>'<option value="'+esc(o.name)+'"'+(o.name===adOffer?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>':''};
 // Everything the painter may see. Only public wording goes in: no checkout link, orders or planner numbers.
 function adModel(d,index=formatIndex){
  const [format,w,h]=formats[index],l=look(d),items=listOf(d.features),title=d.headline||d.item||'Your offer',list=frames(d);
- const {bg,ink,accent,soft,pop,onAccent,link:tint}=l,url=link(d),extra=offers(d),priced=!items.length&&extra.length;
+ const {bg,ink,accent,soft,pop,onAccent,link:tint}=l,url=link(d),extra=offers(d),priced=!items.length&&extra.length,quote=kindWords(d)[0];
  // With nothing listed as included, the list shows what else there is to buy.
  if(priced)items.push(...[{name:d.item||title,price:d.price===''?'':cost(d)},...extra].map(o=>o.name+(o.price&&', '+o.price)));
- const scenes=[{Photo:'photo',Split:'split',Headline:'headline'}[d.opening]||'photo',...(items.length&&!priced?['list']:[]),...(extra.length?['range']:[]),'offer'];
+ const scenes=[{Photo:'photo',Split:'split',Headline:'headline'}[d.opening]||'photo',...(items.length&&!priced?['list']:[]),...(extra.length?['range']:[]),...(quote?['quote']:[]),'offer'];
+ // Five scenes need more than a few seconds. The quote and the products say more than the list.
+ if(scenes.length>4&&!(Number(d.seconds)>9))scenes.splice(1,1);
  const own=d.logo==='None'?'':ownLogo(d),shown=list.length?list:['data:image/svg+xml;charset=utf-8,'+encodeURIComponent(illustration(d,1000,1000))];
  // Product photos follow the main ones, and the logo stays last.
  const shots=extra.map(o=>shotOf(d,o.name)),kept=shots.filter(Boolean),tiles=extra.length?[{name:d.item||title,price:d.price===''?'':cost(d),at:0},...extra.map((o,i)=>({name:o.name,price:o.price,at:shots[i]?shown.length+kept.indexOf(shots[i]):-1}))]:null;
- return {name:l.name,drawn:!list.length,...seasonModel(d,l),...(tiles?{tiles,rangeTitle:'All for sale'}:{}),...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
+ const pics=[...shown,...kept],cuts=pics.flatMap((src,i)=>isCut(d,src)?[i]:[]);
+ return {name:l.name,drawn:!list.length,...(cuts.length?{cuts}:{}),...(quote?{quote}:{}),...seasonModel(d,l),...(tiles?{tiles,rangeTitle:'All for sale'}:{}),...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
  brand:d.brand||'Your brand',item:d.item||title,who:d.who?'For '+d.who:'',title,eyebrow:title===d.item?(d.who?'For '+d.who:''):d.item,price:d.priceText??cost(d),cta:url?d.callout||(d.pay?'Order now':'Request yours'):'',items,included:priced?'For sale':(sectionWords[l.name]||sectionWords.Atelier)[0],...(priced?{priced}:{}),
  duration:Number(d.seconds)||9,transition:d.transition,music:d.music==='On',scenes,
  images:[...shown,...kept,...(own?[own]:[])]}

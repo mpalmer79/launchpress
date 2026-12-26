@@ -69,3 +69,5 @@ After items 3, 6 and 9: a fresh walkthrough and a re-rank, logged below.
 - The launch week writes a plainer post when a fact is missing. It never fills the gap with a claim.
 - Season tips only cover holidays with one date everywhere. Mother's Day and the seasons differ by country, so the seller picks them.
 - Left for later: page hosting, which needs the owner's decision.
+- Fifth round: email orders from the page, order papers, contacts read from the sentence, and the photo studio.
+- The photo studio runs on the device and only cuts out what it can trust: a plain background with a clear edge. A white cup on a white table is refused, because a bad cut looks worse than the photo.
