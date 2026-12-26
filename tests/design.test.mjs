@@ -151,3 +151,18 @@ test('every product has a logo mark that is valid, self-contained and safe',()=>
  assert.doesNotMatch(b.run('page({...'+sample+",logo:'None'})"),/rel=icon|class=brand><img/);
  assert.throws(()=>b.run("parseProjects({projects:[{...blank(),logo:'<x>'}]})"),/Invalid design/)
 });
+test('QR codes match ones checked with a separate decoder, and a link that is too long gives none',()=>{
+ const b=browser();
+ for(const [text,size,want] of [['https://example.org/pay',25,'b9781923c0fcc03e'],['mailto:hello@example.org?subject=Order%20inquiry',33,'ddbb4b23b5c13c1a'],['https://example.org/'+'a1-'.repeat(70),61,'3b19b053ad5bd1d8']]){
+  const grid=get(b,'qrCode('+JSON.stringify(text)+')');assert.equal(grid.length,size);
+  assert.equal(sha(grid.map(r=>r.map(Number).join('')).join('')).slice(0,16),want,text)
+ }
+ assert.equal(b.run("qrCode('x'.repeat(900))"),null)
+});
+test('the PDF has one page per picture at its true size, and its index points at every object',()=>{
+ const b=browser(),out=Buffer.from(get(b,"[...pdf([{jpeg:new Uint8Array([255,216,255,217]),w:1748,h:2480,mmw:148,mmh:210},{jpeg:new Uint8Array([255,216,0,255,217]),w:1050,h:600,mmw:88.9,mmh:50.8}])]")).toString('latin1');
+ assert.ok(out.startsWith('%PDF-1.4'));assert.match(out,/\/Count 2/);assert.match(out,/MediaBox\[0 0 419\.53 595\.28\]/);assert.match(out,/MediaBox\[0 0 252\.00 144\.00\]/);
+ const start=Number(out.match(/startxref\n(\d+)/)[1]);assert.equal(out.slice(start,start+4),'xref');
+ const rows=[...out.slice(start).matchAll(/^(\d{10}) 00000 n $/gm)];assert.equal(rows.length,8);
+ rows.forEach((m,i)=>assert.ok(out.slice(Number(m[1])).startsWith((i+1)+' 0 obj')))
+});

@@ -1,0 +1,132 @@
+// Things to print, in the shop's design: flyer, price sign, business card, thank you card and sticker. Also the QR code and the PDF.
+// A QR code for a link, as rows of true (dark) and false. Byte mode, medium error correction, versions 1 to 20.
+function qrCode(text){
+ const data=[...new TextEncoder().encode(text)],perBlock=[10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26],blockCount=[1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16];
+ const raw=v=>{let n=(16*v+128)*v+64;if(v>1){const a=Math.floor(v/7)+2;n-=(25*a-10)*a-55;if(v>6)n-=36}return Math.floor(n/8)};
+ const room=v=>raw(v)-perBlock[v-1]*blockCount[v-1];
+ let v=1;while(v<=20&&room(v)*8<data.length*8+4+(v<10?8:16))v++;
+ if(v>20)return null;
+ // Data bits, padding, then error correction for each block.
+ const bits=[],put=(x,n)=>{for(let i=n-1;i>=0;i--)bits.push(x>>>i&1)};
+ put(4,4);put(data.length,v<10?8:16);data.forEach(b=>put(b,8));put(0,Math.min(4,room(v)*8-bits.length));while(bits.length%8)bits.push(0);
+ const words=[];for(let i=0;i<bits.length;i+=8)words.push(parseInt(bits.slice(i,i+8).join(''),2));
+ for(let p=236;words.length<room(v);p^=236^17)words.push(p);
+ const times=(a,b)=>{let z=0;for(let i=7;i>=0;i--){z=z<<1^(z>>>7)*285;z^=(b>>>i&1)*a}return z};
+ const ecc=perBlock[v-1],gen=Array(ecc).fill(0);gen[ecc-1]=1;
+ for(let i=0,root=1;i<ecc;i++){for(let j=0;j<ecc;j++){gen[j]=times(gen[j],root);if(j+1<ecc)gen[j]^=gen[j+1]}root=times(root,2)}
+ const blocks=blockCount[v-1],total=raw(v),short=blocks-total%blocks,size=Math.floor(total/blocks)-ecc,parts=[];
+ for(let i=0,at=0;i<blocks;i++){
+ const part=words.slice(at,at+=size+(i<short?0:1)),rest=Array(ecc).fill(0);
+ for(const b of part){const f=b^rest.shift();rest.push(0);gen.forEach((g,j)=>rest[j]^=times(g,f))}
+ parts.push([part,rest])
+ }
+ const stream=[];for(let i=0;i<=size;i++)for(const [part] of parts)if(i<part.length)stream.push(part[i]);
+ for(let i=0;i<ecc;i++)for(const [,rest] of parts)stream.push(rest[i]);
+ // The grid: finders, timing, alignment, version, then the data in a zigzag.
+ const n=v*4+17,grid=Array.from({length:n},()=>Array(n).fill(false)),fixed=Array.from({length:n},()=>Array(n).fill(false));
+ const set=(x,y,on)=>{if(x>=0&&y>=0&&x<n&&y<n){grid[y][x]=Boolean(on);fixed[y][x]=true}};
+ for(let i=0;i<n;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+ for(const [cx,cy] of [[3,3],[n-4,3],[3,n-4]])for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const r=Math.max(Math.abs(x),Math.abs(y));set(cx+x,cy+y,r!==2&&r!==4)}
+ if(v>1){
+ const count=Math.floor(v/7)+2,step=Math.ceil((v*4+4)/(count*2-2))*2,at=[6];for(let p=n-7;at.length<count;p-=step)at.splice(1,0,p);
+ at.forEach((x,i)=>at.forEach((y,j)=>{if(i===0&&j===0||i===0&&j===count-1||i===count-1&&j===0)return;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)set(x+a,y+b,Math.max(Math.abs(a),Math.abs(b))!==1)}))
+ }
+ if(v>6){let r=v;for(let i=0;i<12;i++)r=r<<1^(r>>>11)*0x1f25;const b=v<<12|r;for(let i=0;i<18;i++){const a=n-11+i%3,c=Math.floor(i/3);set(a,c,b>>>i&1);set(c,a,b>>>i&1)}}
+ const format=mask=>{
+ let r=mask;for(let i=0;i<10;i++)r=r<<1^(r>>>9)*0x537;const b=(mask<<10|r)^0x5412,bit=i=>b>>>i&1;
+ for(let i=0;i<6;i++)set(8,i,bit(i));set(8,7,bit(6));set(8,8,bit(7));set(7,8,bit(8));for(let i=9;i<15;i++)set(14-i,8,bit(i));
+ for(let i=0;i<8;i++)set(n-1-i,8,bit(i));for(let i=8;i<15;i++)set(8,n-15+i,bit(i));set(8,n-8,true)
+ };
+ format(0);
+ let k=0;for(let right=n-1;right>0;right-=2){if(right===6)right=5;for(let s=0;s<n;s++)for(let j=0;j<2;j++){const x=right-j,y=(right+1&2)===0?n-1-s:s;if(!fixed[y][x]&&k<stream.length*8){grid[y][x]=Boolean(stream[k>>>3]>>>7-(k&7)&1);k++}}}
+ const masks=[(x,y)=>(x+y)%2,(x,y)=>y%2,x=>x%3,(x,y)=>(x+y)%3,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2,(x,y)=>x*y%2+x*y%3,(x,y)=>(x*y%2+x*y%3)%2,(x,y)=>((x+y)%2+x*y%3)%2];
+ const flip=i=>{for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!fixed[y][x]&&masks[i](x,y)===0)grid[y][x]=!grid[y][x]};
+ // Lower scores scan more easily: few long runs, solid squares, false finders, and an even balance.
+ const score=()=>{
+ let s=0,dark=0;
+ for(const get of [(i,j)=>grid[i][j],(i,j)=>grid[j][i]])for(let i=0;i<n;i++){
+ let run=0,last=null,row='';for(let j=0;j<n;j++){const c=get(i,j);row+=c?1:0;if(c===last)run++;else{run=1;last=c}if(run===5)s+=3;else if(run>5)s++}
+ for(const p of ['10111010000','00001011101'])for(let at=row.indexOf(p);at>=0;at=row.indexOf(p,at+1))s+=40
+ }
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=grid[y][x];if(c)dark++;if(x&&y&&c===grid[y-1][x]&&c===grid[y][x-1]&&c===grid[y-1][x-1])s+=3}
+ return s+Math.floor(Math.abs(dark*20-n*n*10)/(n*n))*10
+ };
+ let best=0,low=Infinity;for(let i=0;i<8;i++){flip(i);format(i);const s=score();if(s<low){low=s;best=i}flip(i)}
+ flip(best);format(best);return grid
+}
+// Name, label, size in pixels at 300 dots per inch, and size in millimetres.
+const prints=[['flyer','Flyer','A5',1748,2480,148,210],['sign','Price sign','A5, sideways',2480,1748,210,148],['card','Business card, front','89 × 51 mm',1050,600,88.9,50.8],['cardback','Business card, back','89 × 51 mm',1050,600,88.9,50.8],['thanks','Thank you card','A6',1240,1748,105,148],['sticker','Sticker','50 mm round',600,600,50,50]];
+function drawPrint(canvas,id,d,m,images,mark){
+ const [,,,w,h]=prints.find(p=>p[0]===id),l=look(d),c=canvas.getContext('2d'),u=Math.min(w,h)/1080,url=link(d),code=url&&qrCode(url),pad=80*u;
+ canvas.width=w;canvas.height=h;
+ const font=(size,head,weight)=>{c.font=(head?l.design.weight:weight||600)+' '+size+'px "'+(head?l.design.head:l.design.body)+'", sans-serif';if('letterSpacing' in c)c.letterSpacing='0px'};
+ const caps=s=>l.design.caps?s.toUpperCase():s,name=d.brand||'Your shop',ask=d.pay?'Scan to order':'Scan to email us';
+ // Shrinks and wraps text to fit its box, then draws it from the top, or centered in the box when mid is set.
+ const text=(s,x,y,bw,bh,o={})=>{
+ if(!s)return 0;s=o.head?caps(s):s;
+ for(let size=o.size;;size*=.95){
+ font(size,o.head,o.weight);const lines=[];let row='',wide=false;
+ for(const word of s.split(/\s+/)){if(c.measureText(word).width>bw)wide=true;if(row&&c.measureText(row+' '+word).width>bw){lines.push(row);row=word}else row=row?row+' '+word:word}
+ lines.push(row);const step=size*(o.head?1.06:1.3),tall=lines.length*step;
+ if((wide||tall>bh||lines.length>(o.max||9))&&size>o.size*.12)continue;
+ c.fillStyle=o.color||l.ink;c.textBaseline='middle';c.textAlign=o.center?'center':'left';
+ const top=o.mid?y+(bh-tall)/2:y;lines.forEach((line,i)=>c.fillText(line,o.center?x+bw/2:x,top+step*(i+.5),bw));return tall
+ }
+ };
+ const box=(x,y,bw,bh,r,fill)=>{c.beginPath();if(c.roundRect)c.roundRect(x,y,bw,bh,r);else c.rect(x,y,bw,bh);c.fillStyle=fill;c.fill()};
+ // Black on white with a clear edge, whatever the design, so every phone can read it.
+ const qr=(x,y,size)=>{if(!code)return;box(x,y,size,size,size*.05,'#ffffff');const n=code.length+8,s=Math.floor(size/n),off=(size-s*code.length)/2;c.fillStyle='#000000';code.forEach((row,j)=>row.forEach((on,i)=>{if(on)c.fillRect(Math.round(x+off)+i*s,Math.round(y+off)+j*s,s,s)}))};
+ const fill=color=>{c.fillStyle=color;c.fillRect(0,0,w,h)};
+ if(id==='flyer'){
+ const strip=430,part=document.createElement('canvas');part.width=w;part.height=h-strip;
+ drawStudio(part,{...m,w,h:h-strip,cta:''},images,'photo');c.drawImage(part,0,0);c.fillStyle=l.ink;c.fillRect(0,h-strip,w,strip);
+ const right=code?strip-60:0;text(code?ask:name,110,h-strip+70,w-260-right,130,{head:true,size:120,color:l.bg,max:1});
+ text(code?(d.email||name):(d.email||''),110,h-strip+225,w-260-right,130,{size:52,weight:400,color:l.bg,max:2});if(code)qr(w-right-60,h-strip+30,right)
+ }
+ if(id==='sign'){
+ fill(l.accent);const q=code?560:0;c.drawImage(mark,pad*1.4,pad*1.3,190,190);text(name,pad*1.4+230,pad*1.3,w-pad*3-230,190,{head:true,size:92,color:l.onAccent,mid:true,max:1});
+ text(d.item||'Your offer',pad*1.4,430,w-pad*2.8,470,{head:true,size:230,color:l.onAccent,mid:true,max:2});text(cost(d),pad*1.4,h-pad*1.4-600,w-pad*2.8-(q?q+60:0),600,{head:true,size:d.price===''?210:430,color:l.onAccent,mid:true,max:2});
+ if(code){qr(w-pad*1.4-q,h-pad*1.4-q-60,q);text(ask,w-pad*1.4-q,h-pad*1.4-50,q,64,{size:46,color:l.onAccent,center:true,max:1})}
+ }
+ if(id==='card'){fill(l.bg);c.drawImage(mark,w/2-110,95,220,220);text(name,90,345,w-180,130,{head:true,size:92,center:true,mid:true,max:2})}
+ if(id==='cardback'){
+ fill(l.accent);const q=code?330:0,bw=w-150-(q?q+50:0);text(d.item||'Your offer',75,80,bw,230,{head:true,size:78,color:l.onAccent,max:3});
+ text([d.aboutName,d.email].filter(Boolean).join(' • ')||name,75,h-200,bw,120,{size:34,color:l.onAccent,max:2,mid:true});if(code){qr(w-75-q,85,q);text(ask,w-75-q,430,q,50,{size:32,color:l.onAccent,center:true,max:1})}
+ }
+ if(id==='thanks'){
+ fill(l.soft);c.drawImage(mark,w/2-230,190,460,460);text('Thank you',100,740,w-200,330,{head:true,size:250,center:true,mid:true,max:2});
+ text('for choosing '+name+'.',150,1100,w-300,180,{size:58,weight:400,center:true,max:2});if(d.aboutName)text(d.aboutName,150,1330,w-300,100,{head:true,size:80,center:true,max:1});
+ if(d.email)text(d.email,150,h-210,w-300,70,{size:40,center:true,max:1})
+ }
+ if(id==='sticker'){
+ c.clearRect(0,0,w,h);c.fillStyle='#ffffff';c.fillRect(0,0,w,h);c.beginPath();c.arc(300,300,300,0,7);c.fillStyle=l.accent;c.fill();c.beginPath();c.arc(300,300,278,0,7);c.lineWidth=5;c.strokeStyle=l.onAccent;c.stroke();
+ c.drawImage(mark,192,85,216,216);text(name,105,325,390,130,{head:true,size:80,color:l.onAccent,center:true,mid:true,max:2});if(d.price!=='')text(cost(d),170,462,260,50,{size:32,color:l.onAccent,center:true,max:1})
+ }
+}
+// A small PDF writer: one full-page picture per page, at its true size on paper.
+function pdf(pages){
+ const encode=s=>Uint8Array.from(s,ch=>ch.charCodeAt(0)),parts=[],at=[];let size=0;const add=x=>{const b=typeof x==='string'?encode(x):x;parts.push(b);size+=b.length},object=(n,...body)=>{at[n]=size;add(n+' 0 obj\n');body.forEach(add);add('\nendobj\n')};
+ add('%PDF-1.4\n');object(1,'<</Type/Catalog/Pages 2 0 R>>');object(2,'<</Type/Pages/Count '+pages.length+'/Kids['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']>>');
+ pages.forEach(({jpeg,w,h,mmw,mmh},i)=>{
+ const n=3+i*3,pw=(mmw/25.4*72).toFixed(2),ph=(mmh/25.4*72).toFixed(2),draw='q '+pw+' 0 0 '+ph+' 0 0 cm /P Do Q';
+ object(n,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+pw+' '+ph+']/Resources<</XObject<</P '+(n+1)+' 0 R>>>>/Contents '+(n+2)+' 0 R>>');
+ object(n+1,'<</Type/XObject/Subtype/Image/Width '+w+'/Height '+h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jpeg.length+'>>\nstream\n',jpeg,'\nendstream');
+ object(n+2,'<</Length '+draw.length+'>>\nstream\n'+draw+'\nendstream')
+ });
+ const start=size,count=3+pages.length*3;add('xref\n0 '+count+'\n0000000000 65535 f \n');for(let i=1;i<count;i++)add(String(at[i]).padStart(10,'0')+' 00000 n \n');
+ add('trailer\n<</Size '+count+'/Root 1 0 R>>\nstartxref\n'+start+'\n%%EOF');
+ const out=new Uint8Array(size);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out
+}
+async function printTools(d){const m=adModel(d,1),[images,mark]=await Promise.all([readyModel(m),loadPicture(svgUrl(markOf(d,600)))]);return (canvas,id)=>drawPrint(canvas,id,d,m,images,mark)}
+async function printPdf(d,ids){
+ const draw=await printTools(d),pages=[];
+ for(const id of ids){const c=document.createElement('canvas'),[,,,w,h,mmw,mmh]=prints.find(p=>p[0]===id);draw(c,id);pages.push({jpeg:new Uint8Array(await (await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('No image')),'image/jpeg',.94))).arrayBuffer()),w,h,mmw,mmh})}
+ return pdf(pages)
+}
+const printHtml=d=>'<div class=printHead><div><h2>To print</h2><p>'+(link(d)?'The code opens your '+(d.pay?'checkout page':'email address')+'. Scan it with your phone before you print a stack.':'Add a checkout link or email and a scannable code appears on these.')+'</p></div><button type=button data-print=all>Save all as PDF</button></div><div class=printGrid>'+prints.map(([id,label,size])=>'<figure class=p-'+id+'><div><canvas data-paper='+id+' role=img aria-label="'+label+'"></canvas></div><figcaption><b>'+label+'<small>'+size+'</small></b><button type=button data-print='+id+' aria-label="Save '+label+' as PDF">Save PDF</button></figcaption></figure>').join('')+'</div>';
+$('stage').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-print]');if(!b)return;
+ const d=fields(),id=b.dataset.print;b.disabled=true;
+ try{download(slug(d.brand)+'-'+(id==='all'?'print':id)+'.pdf',await printPdf(d,id==='all'?prints.map(p=>p[0]):[id]),'application/pdf')}
+ catch{$('status').textContent='That could not be made. Try again, or choose another photo.'}finally{b.disabled=false}
+});

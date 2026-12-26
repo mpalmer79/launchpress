@@ -23,7 +23,7 @@ test('downloads: the page works offline alone, and the kit holds everything',asy
  const [kit,zip]=await save('#kitAll');assert.equal(kit,'ember-oak-launch-kit.zip');
  const names=[];let at=zip.readUInt32LE(zip.length-6);
  for(let i=0;i<zip.readUInt16LE(zip.length-12);i++){const n=zip.readUInt16LE(at+28);names.push(zip.subarray(at+46,at+46+n).toString());at+=46+n}
- assert.equal(names.filter(n=>/^ads\/.*\.png$/.test(n)).length,16);for(const n of ['index.html','words.txt','promo.html','board.png','logo/logo.png','logo/mark.svg'])assert.ok(names.includes(n),n)
+ assert.equal(names.filter(n=>/^ads\/.*\.png$/.test(n)).length,16);for(const n of ['index.html','words.txt','promo.html','board.png','print.pdf','logo/logo.png','logo/mark.svg'])assert.ok(names.includes(n),n)
 });
 test('ads and promo draw, and the promo records',async t=>{
  const page=await visit(t);await make(page);await page.click('#ads');
@@ -37,4 +37,19 @@ test('ads and promo draw, and the promo records',async t=>{
  }
  const [video]=await Promise.all([page.waitForEvent('download',{timeout:25000}).catch(async e=>{throw Error(e.message+' Status: '+await page.textContent('#movieStatus'))}),page.click('#recordMovie')]);
  assert.match(video.suggestedFilename(),/^promo-story\.(webm|mp4)$/)
+});
+test('the board leads to things to print, and they save as PDF with a code only when there is a link',async t=>{
+ const page=await visit(t);await make(page,undefined,undefined,false);
+ await page.click('.t-card .over');await page.waitForFunction(()=>document.querySelectorAll('canvas[data-paper]').length===6&&document.querySelector('canvas[data-paper=sticker]').width===600);
+ // A code is the only pure black and white part of the price sign.
+ const code=()=>page.evaluate(()=>{const c=document.querySelector('canvas[data-paper=sign]'),d=c.getContext('2d').getImageData(1700,900,600,700).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]===0)n++;return n});
+ assert.equal(await code(),0);assert.match(await page.textContent('#printBox'),/Add a checkout link or email/);
+ await page.click('.ptabs [data-panel=selling]');await page.fill('#pay','https://example.org/pay');
+ await page.waitForFunction(()=>/opens your checkout page/.test(document.querySelector('#printBox').textContent));
+ await page.waitForFunction(()=>{const d=document.querySelector('canvas[data-paper=sign]').getContext('2d').getImageData(1700,900,600,700).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]===0)n++;return n>10000});
+ await accessible(page,'print');
+ for(const [id,name,pages] of [['card','ember-oak-card.pdf',1],['all','ember-oak-print.pdf',6]]){
+  const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-print='+id+']')]);assert.equal(file.suggestedFilename(),name);
+  const text=(await readFile(await file.path())).toString('latin1');assert.ok(text.startsWith('%PDF'));assert.ok(text.includes('/Count '+pages+'/'))
+ }
 });

@@ -10,6 +10,7 @@ Type one sentence about what you sell. Get a designed sales page, matching ads a
 - **Ads:** four layouts in four sizes (PNG), in the same design, plus social, ad and email wording.
 - **Promo:** a short silent video, saved as MP4 or WebM, or animated HTML.
 - **Board:** everything side by side, with a logo mark and colors that can come from your own photo.
+- **Things to print:** flyer, price sign, business card, thank you card and sticker as PDF at true size, with a QR code that opens your checkout link or email.
 - **Launch kit:** one ZIP with all of the above.
 - **Launch plan:** checklist and monthly profit planner.
 - **Sales:** manual order records you can edit, a monthly overview, delivery queue, customer history and CSV export.

@@ -10,6 +10,7 @@
 - Four ad layouts in four sizes, and a promo with real movement, all in the chosen design.
 - One ZIP with the page, every ad, the promo, the logo, the board and the wording.
 - The launch board: page, phone, ads, playing promo, logo, colors and type side by side. It opens after you pick a look, and can be saved as one picture.
+- Things to print, as PDF at true size: flyer, price sign, business card, thank you card and sticker. They carry a QR code that opens your checkout link or email.
 - Living pages: flames flicker, steam rises, records turn, and sections glide in. Visitors who ask for less motion see still pages.
 - Colors from your own photo, a logo mark for every shop, and "Surprise me" for a new combination in one undo step.
 - Undo and redo, and click any text on the page to edit it.
