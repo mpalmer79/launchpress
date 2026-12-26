@@ -31,6 +31,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `frontend/tongues.js` | Reads a first sentence typed in Spanish, French, German, Italian, Portuguese or Dutch |
 | `frontend/sale.js` | Sale price and last day, on the page, ads, posts and price sign |
 | `frontend/basket.js` | Email order form on the page, customer quotes, social links |
+| `frontend/extras.js` | Strip of words, drawn colors and scents, how to order, and the product in the last section |
 | `frontend/retouch.js` | Better light and background removal for photos, on the device |
 | `frontend/week.js` | Seven days of posts, calendar file and week ZIP |
 | `frontend/fonts.js` | Embedded fonts, generated. Notices in `docs/FONTS.md` |
@@ -49,7 +50,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Things that will bite you
 
-- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `tongues`, `templates`, `sale`, `basket`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `week`, `studio`, `cloud`, `files`, `passkey`, `billing`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
+- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `tongues`, `templates`, `sale`, `basket`, `extras`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `week`, `studio`, `cloud`, `files`, `passkey`, `billing`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
 - `ids` in `app.js` is extended in `studio.js`. Every id is a saved project field and needs a matching element. New fields need a default so older backups still import, plus an input listener.
 - A project without a `template` is "Classic" and must keep its exact 1.7 output. `tests/fixtures/workspace-1.7.json` proves it. Never edit that file.
 - `drawPromo`, `drawStudio`, `drawMovie`, `loadFonts`, `loadFrames`, `composeSound`, `soundPlayer`, `basketOrder` and `endSale` are copied into exported HTML with `toString()`. They must not use outside variables.

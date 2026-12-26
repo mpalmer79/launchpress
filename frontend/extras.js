@@ -1,0 +1,43 @@
+// Pictures and rhythm below the first screen: a strip of the shop's own words, a drawing for each color or scent, how to
+// order, and the product in the last section. Only what the seller said is used. Pages from before have it off.
+const tones={amber:'#c98a3c',fig:'#6b4560',cedar:'#8a5a3c',lavender:'#a895cf',vanilla:'#f0dfb4',rose:'#dd93a0',jasmine:'#efe6c4',citrus:'#eeb33b',lemon:'#f2d24c',lime:'#a8c256',orange:'#e58a35',grapefruit:'#ec8f7c',bergamot:'#cdbb4f',mint:'#9fd0b4',peppermint:'#a9d8c4',eucalyptus:'#8fb3a1',sage:'#9caf8b',rosemary:'#6f8a68',thyme:'#87976a',basil:'#5f8f4e',pine:'#3f6b52',fir:'#48705a',sandalwood:'#bb8a62',oud:'#5b3f33',patchouli:'#6e5a3c',musk:'#cbb9a6',vetiver:'#8b8f5c',tobacco:'#7a4f2e',leather:'#7c5236',smoke:'#7d7f86',ocean:'#6fa3bd',salt:'#b9d3db',linen:'#e9e4d8',cotton:'#dfe7ee',coconut:'#eee2cf',honey:'#dfa02f',cinnamon:'#a5592c',clove:'#6d4632',ginger:'#d0a04f',cardamom:'#9aa76f',coffee:'#5a3b2a',espresso:'#46291c',mocha:'#74503b',chocolate:'#56331f',caramel:'#b9712f',peach:'#f3aa80',pear:'#c7cf74',apple:'#b8433a',cherry:'#a92438',berry:'#8d3356',raspberry:'#c53a5e',strawberry:'#de4a56',blueberry:'#4c5f9c',blackberry:'#46304f',pumpkin:'#d9772b',maple:'#b06a2e',pistachio:'#a9bd7c',almond:'#dcbf95',hazelnut:'#a77a50',matcha:'#93ab5b',chai:'#b98455',banana:'#f0d568',mango:'#f0a431',pineapple:'#edc93f',garlic:'#e6dabb',chili:'#b92f22',unscented:'#e6e2da',plain:'#e8dcc4'};
+const hasExtras=d=>d.extras==='On'&&Boolean(designs[d.template]);
+const lastWord=s=>s.replace(/ \+.*$/,'').toLowerCase().split(/\s+/).at(-1);
+// Which color stands for a choice. Sizes and lengths have none and stay plain buttons.
+const toneOf=(name,label)=>dyeOf(name,label)||(/scent|flavou?r|fragrance/i.test(name)?tones[lastWord(label)]:'')||'';
+// The product alone, without the scene behind it. The colors decide what it sits on.
+const objectArt=(d,colors)=>'<g transform="translate(500 510) scale(1.06)">'+kindArt[kindOf(d)?.[0]||'shape'](colors)+'</g>';
+// The seller's own photos and drawings do not mix, so a shop with photos keeps the plain buttons.
+const drawnChoice=(d,c)=>hasExtras(d)&&!frames(d).length&&c.values.length<=8&&c.values.every(v=>toneOf(c.name,v.label));
+function choiceArt(d,name,label){
+ const c=look(d),dark=contrast(c.bg,'#000000')<4,tone=toneOf(name,label),real=Boolean(dyeOf(name,label)),o=dark?{...c,ink:mix(c.accent,c.bg,.5),bg:c.ink}:c;
+ // A real color is drawn as it is. A scent colors the whole scene.
+ const stands=(x,least)=>contrast(x,tone)>=least,stage=real?[0,.26,.45,.62,.8].map(t=>mix(c.soft,c.ink,t)).find(x=>stands(x,1.45)):mix(c.bg,tone,stands(mix(c.bg,tone,.45),1.45)?.45:.2);
+ const body=real||stands(stage,1.7)?tone:mix(tone,dark?'#ffffff':'#1c1512',.32),pop=[o.pop,'#f0b429',o.bg,o.ink].find(x=>contrast(body,x)>=1.5)||o.pop;
+ return '<svg viewBox="100 100 800 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="'+stage+'" d="M0 0h1000v1000H0z"/><ellipse cx="500" cy="766" rx="250" ry="20" fill="#000" opacity=".13"/>'+objectArt(d,{...o,accent:body,pop})+'</svg>'
+}
+// Slides with the scroll and never by itself. It repeats words that are on the page already, so screen readers skip it.
+function bandHtml(d,c,price){
+ if(!hasExtras(d))return '';
+ const words=[...new Set([c.item,...(choicesOf(d).find(x=>x.values.every(v=>toneOf(x.name,v.label)))?.values.map(v=>v.label.replace(/ \+.*$/,''))||c.items.filter(x=>x.length<34)).slice(0,4),price,c.brand])].filter(Boolean),row=words.map(x=>'<span>'+esc(x)+'</span>').join('');
+ return '<div class=band aria-hidden="true"><p>'+row.repeat(Math.ceil(16/words.length))+'</p></div>'
+}
+// Only for orders by email, where this is exactly what happens.
+const steps=[['Choose what you like','M5 6h14M5 12h14M5 18h8M16 18l2 2 4-4'],['Send one email','M3 6h18v12H3zM3 7l9 6 9-6'],['Agree payment and delivery','M4 12l5 5L20 6']];
+const howHtml=(d,c)=>hasExtras(d)&&c.url.startsWith('mailto:')?'<section class=how id=how><h2>'+tell(d,'How to order')+'</h2><ol>'+steps.map(([x,path])=>'<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>'+tell(d,x)+'</h3></li>').join('')+'</ol></section>':'';
+// The product looks over the edge of the last section, in colors that show on it.
+function peekHtml(d){
+ if(!hasExtras(d))return '';
+ const photo=frames(d)[0];if(photo)return isCut(d,photo)?'<div class=peek aria-hidden="true"><img alt="" loading=lazy src="'+photo+'"></div>':'';
+ const c=look(d),dark=contrast(c.bg,'#000000')<4,on={Grid:'accent',Market:'accent',Poster:'pop'}[c.name],o=dark?{...c,ink:mix(c.accent,c.bg,.5),bg:c.ink}:on==='accent'?{...c,accent:c.soft,bg:c.accent,ink:mix(c.accent,c.onAccent==='#ffffff'||contrast(c.accent,'#ffffff')>4?'#000000':'#ffffff',.45)}:on==='pop'?{...c,pop:c.bg,bg:c.pop}:c;
+ return '<div class=peek aria-hidden="true"><svg viewBox="180 '+(kindOf(d)?.[0]==='shoe'?400:215)+' 640 440" preserveAspectRatio="xMidYMin meet">'+objectArt(d,o)+'</svg></div>'
+}
+function extrasCss(l){
+ const {bg,ink,accent,soft,onAccent}=l,line=mix(bg,ink,.18),loud=l.name==='Poster',round={Atelier:'999px 999px 0 0',Market:'36px',Nocturne:'22px',Fieldbook:'12px'}[l.name]||'0',grid=l.name==='Grid';
+ return `.band{overflow:hidden;background:${loud?ink:soft};color:${loud?bg:ink};padding:clamp(16px,1.9vw,28px) 0}.band p{display:flex;width:max-content;font:${l.design.weight} clamp(24px,3vw,46px)/1.2 "${l.design.head}",serif;white-space:nowrap${l.design.caps?';text-transform:uppercase':''}}.band span:after{content:"";display:inline-block;width:.34em;height:.34em;margin:0 .7em .12em;border-radius:${grid||loud?0:'50%'};background:${loud?l.pop:accent}}
+.opts.drawn{${grid?'':'display:block!important'}}.opts .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(42%,210px),1fr));gap:clamp(18px,2vw,30px) clamp(14px,1.6vw,24px)}.opts .tiles li{display:block;border:0;padding:0;border-radius:0;font-size:19px}.opts .tiles svg{display:block;width:100%;aspect-ratio:${l.name==='Atelier'?'4/5':1};border-radius:${round};margin-bottom:14px;transition:transform .45s cubic-bezier(.2,.7,.2,1)}.opts .tiles li:hover svg{transform:translateY(-6px)}
+.how h2{margin-bottom:clamp(20px,2.6vw,40px)}.how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:24px clamp(16px,2.4vw,40px)}.how li{border-top:${loud?4:1}px solid ${loud?ink:line};padding-top:22px;display:flex;align-items:center;gap:16px}.how svg{width:52px;height:52px;flex:none;padding:13px;border-radius:${grid||loud?0:'50%'};background:${accent};color:${onAccent}}.how h3{margin:0;font-size:20px;line-height:1.3}
+main>.close{padding-bottom:0!important}.peek{height:clamp(190px,24vw,350px);margin-top:clamp(36px,5vw,72px);${grid?'grid-column:1/-1;':l.name==='Fieldbook'?'margin-bottom:10px;':''}}.peek svg,.peek img{display:block;width:100%;height:100%}.peek img{object-fit:cover;object-position:50% 0;background:none!important;max-width:560px;margin:auto}
+@media(prefers-reduced-motion:no-preference){@supports(animation-timeline:view()){@media screen{.band p{animation:band linear both;animation-timeline:view()}@keyframes band{from{transform:none}to{transform:translateX(-22%)}}}}}
+@media(max-width:760px){.how li{padding-top:18px}.how ol{gap:18px}}`
+}

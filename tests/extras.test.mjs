@@ -1,0 +1,29 @@
+// The pictures below the first screen, and the scents and flavors that feed them.
+import {browser} from './browser.mjs';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+const b=browser(),get=code=>JSON.parse(b.run('JSON.stringify('+code+')')),start=t=>'starter('+JSON.stringify(t)+')',page=(t,more={})=>get('page({...fields(),...'+start(t)+',...'+JSON.stringify(more)+'})');
+const candles='I make soy candles in amber, fig and cedar for $24 called Ember & Oak. Email hi@ember.example';
+test('the first sentence understands scents and flavors, and leaves other lists alone',()=>{
+ for(const [t,item,choices,features=''] of [
+ [candles,'Soy candles','Scent: Amber, Fig, Cedar'],['Soaps in sea salt or wild mint for $9','Soaps','Scent: Sea salt, Wild mint'],['Jars of honey in ginger and cinnamon for £9','Jars of honey','Flavour: Ginger, Cinnamon'],['Cookies in three flavors: chocolate, maple and lemon, $3 each','Cookies','Flavor: Chocolate, Maple, Lemon'],['Candles in white and cream for $20','Candles','Color: White, Cream'],
+ ['Soap in bars and bottles for $9','Soap in bars and bottles',''],['Cakes in London and Kent for £40','Cakes in London and Kent',''],['Chairs in cedar and pine for $90','Chairs in cedar and pine',''],['T-shirts in small, medium and large for $25','T-shirts','Size: Small, Medium, Large']
+ ])assert.deepEqual(get('(({item,choices,features})=>[item,choices||"",features])('+start(t)+')'),[item,choices,features],t)
+});
+test('new pages get the extras from the seller’s own words, and older pages do not change',()=>{
+ const full=page(candles);for(const part of ['class=band','class="opts drawn"','class=how','class=peek'])assert.ok(full.includes(part),part);assert.equal(full.match(/<li><svg viewBox="100 100/g).length,3);
+ assert.ok(!full.includes('data-edit')&&!/undefined|NaN/.test(full));
+ const old=page(candles,{extras:'None'});for(const part of ['class=band','class="opts drawn"','class=how','class=peek','.band{'])assert.ok(!old.includes(part),part);assert.ok(old.includes('<section class=opts id=choices>'));
+ // A project saved before has no such field, and its drawing stays the one it had.
+ assert.equal(get('pageDefaults.extras'),'None');assert.equal(get('kindOf({item:"Leather bags"})??null'),null);assert.equal(get('kindOf({item:"Honey"})[0]'),'bottle');assert.deepEqual(get('["Leather bags","Honey","Winter boots","Running shoes","Cutting boards","Tea bags","Sourdough bread"].map(item=>kindOf({item,extras:"On"})?.[0])'),['bag','jar','boot','shoe','board','cup','bread']);
+ for(const kind of get('kinds.map(k=>k[0])'))assert.ok(get('typeof kindArt['+JSON.stringify(kind)+']')==='function',kind)
+});
+test('the extras say only what is true for this shop',()=>{
+ assert.ok(!page(candles,{pay:'https://pay.example/x'}).includes('class=how'),'steps by email are not for a checkout link');assert.ok(!page(candles,{email:''}).includes('class=how'));
+ const photo='data:image/webp;base64,'+Buffer.from('RIFF0000WEBP').toString('base64'),shot=page(candles,{media:'custom',picture:photo});assert.ok(shot.includes('<section class=opts id=choices>')&&!shot.includes('class=peek'),'photos and drawings do not mix');
+ assert.ok(page(candles,{brand:'<b>x',choices:'Scent: Fig, <i>Rose'}).includes('&lt;b&gt;x'));assert.ok(!page(candles,{choices:'Scent: Fig, <i>Rose'}).includes('<i>Rose'));
+ assert.ok(page(candles,{language:'es'}).includes('Cómo pedir'))
+});
+test('every drawn choice can be told from what is behind it, in every color set',()=>{
+ const weak=get('Object.entries(designs).flatMap(([template,x])=>Object.keys(x.sets).flatMap(scheme=>[["Color",Object.keys(dyes)],["Scent",Object.keys(tones)]].flatMap(([name,all])=>all.filter(label=>{const svg=choiceArt({template,scheme,item:"Mug",artKind:"shirt"},name,label),[stage]=svg.match(/fill="(#\\w+)"/).slice(1),body=svg.split("<g transform")[1].match(/fill="(#\\w+)"/)[1];return contrast(stage,body)<1.4}).map(label=>[template,scheme,name,label].join(" ")))))');assert.deepEqual(weak,[])
+});

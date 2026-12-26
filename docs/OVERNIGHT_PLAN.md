@@ -78,3 +78,4 @@ After items 3, 6 and 9: a fresh walkthrough and a re-rank, logged below.
 - Choices such as size and color belong to the main product. The order form asks for each piece, because two of a kind can differ, and it will not send with one missing.
 - The first sentence reads sizes, colors and a sale in English only. It takes them out only when every word fits, and never when they could belong to a second product.
 - The owner chose Paddle, with free design and paid downloads and cloud saving, in test mode only. The server asks Paddle instead of being called by it, so no route is open to outsiders and no message can be lost. Live keys are refused in code. Going live needs the owner.
+- Extra pictures use only what the seller said, move only with the scroll, and are off for every page made before. New drawings are never picked by themselves on older pages either. A shop with photos keeps plain buttons for its choices, because photos and drawings do not mix.
