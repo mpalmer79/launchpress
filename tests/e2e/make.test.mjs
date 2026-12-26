@@ -182,3 +182,9 @@ test('a buyer taps the scents they want and they land in the order',async t=>{
  for(const look of ['Atelier','Poster','Grid','Nocturne','Market','Fieldbook'])for(const width of [390,1100]){await shop.setViewportSize({width,height:800});await plain(await page.evaluate(look=>globalThis.page({...fields(),template:look,scheme:''}),look));await shop.locator('.tiles button').first().click();await shop.locator('.both .how').waitFor();await fits(shop);await accessible(shop,look+' order at '+width)}
  await buyer.close()
 });
+test('the sample phones on the first screen fit and stay clear of the button above them',async t=>{
+ const page=await visit(t);for(const width of [900,1100,1360,1700]){
+ await page.setViewportSize({width,height:850});await page.locator('#wShow iframe').nth(2).waitFor();const [button,sentence,...cards]=await page.evaluate(()=>[$('skipWelcome'),document.querySelector('.askBox'),...document.querySelectorAll('#wShow div')].map(x=>{const {left,right,top,bottom}=x.getBoundingClientRect();return {left,right,top,bottom}}));
+ for(const card of cards){assert.ok(card.right<=width,'cut off at '+width);for(const other of [button,sentence])assert.ok(card.left>=other.right||card.right<=other.left||card.top>=other.bottom||card.bottom<=other.top,'covered at '+width)}
+ }
+});

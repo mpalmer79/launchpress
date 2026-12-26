@@ -1,27 +1,108 @@
-# Launchpress
+<h1 align="center">Launchpress</h1>
 
-Type one sentence about what you sell. Get a designed sales page, matching ads and a promo video, plus a profit plan and a private order log.
+<p align="center"><b>Say what you sell. See it designed.</b><br>
+One sentence in. A storefront, matching ads, a promo video, printed pieces and a week of posts out.</p>
 
-![One sentence, six designs of your own page](docs/screenshots/after-looks.jpg)
+![The first screen. A sentence about soy candles is typed in, and three finished phone pages beside it already show that shop.](docs/screenshots/readme-start.jpg)
 
-## What it does
+Launchpress is for people who make something good and have no designer, no developer and no spare weekend. Potters, bakers, dog walkers, guitar teachers, anyone with a product and a price.
 
-- **Storefront:** six designs with four color sets each. Click any text to edit it. Exports as a single HTML file that works offline.
-- **Ads:** four layouts in four sizes (PNG), a fifth that shows everything for sale, and ads about any one product, in the same design, plus social, ad and email wording.
-- **Promo:** a short video with original music, or silent, saved as MP4 or WebM, or animated HTML.
-- **Board:** everything side by side, with a logo mark or your own logo, and colors that can come from your own photo.
-- **Photo studio:** better light in one tap, and products lifted off a plain background onto your shop's color. Photos are not uploaded for this.
-- **Things to print:** flyer, price sign, business card, thank you card, sticker and, with several products, a price list as PDF at true size, with a QR code that opens your page once it is online, or your checkout link or email. One tick makes files for a print shop, with color past the cut line.
-- **Scenes:** a street poster, a market stall and a packed parcel, drawn with your real designs in them (PNG).
-- **Launch kit:** one ZIP with all of the above.
-- **Launch plan:** checklist, monthly profit planner, and a launch week: seven posts with pictures, words and calendar reminders.
-- **Sales:** a lower price with a last day, shown everywhere with the normal price crossed out. The page goes back by itself.
-- **Seasons:** a garland and greeting for holidays, on the page, ads and promo, in your own colors.
-- **Order form:** buyers pick products, sizes and colors and send one email order, with no server behind it.
-- **Orders:** manual order records you can edit, printed receipts and packing slips, a monthly overview, delivery queue, customer history and CSV export.
-- **Private cloud and files:** signed-in users can save their workspace and product files.
+There is no blank page and no template to fill in. You type:
 
-It uses only what the seller typed: no made-up reviews, numbers or guarantees. It never takes payments and never sends email. Orders are recorded by hand, and exported pages link to the seller's own checkout.
+> I make hand-poured soy candles in amber, fig and cedar for $24 called Ember & Oak.
+
+Launchpress picks out the name, the price and the three scents, draws the candle in each one, writes a headline and shows you a finished shop. The designs even follow along while you type.
+
+**[See the designs](#six-designs-one-sentence)** · **[See the ads](#ads-that-match)** · **[Try it](#try-it-without-installing-anything)** · **[Run it](#run-it)** · **[Where it stands](#where-it-stands)**
+
+## Six designs, one sentence
+
+You never choose from someone else's demo shop. All six are already yours, with your product, your words and your price. Pick one, and switch whenever you like.
+
+![Six different designs of the same candle shop, side by side](docs/screenshots/readme-looks.jpg)
+
+Each design has its own type, layout, colors and music, and comes in four color sets. You can also take the colors from your own photo or logo.
+
+## Pages that look made, not generated
+
+Colors and scents become pictures. Services say how to book, products say how to order. The page ends on your product, not on a wall of text.
+
+![Three finished pages: candles, handmade boots and leather bags, each in a different design](docs/screenshots/readme-pages.jpg)
+
+They are built for the phone in your buyer's hand.
+
+![Four finished shops on phones: honey, sneakers, leather bags and boots](docs/screenshots/readme-phones.jpg)
+
+- **Click any text to change it**, right on the page.
+- **28 product drawings** stand in until you have photos. With your own photos, one tap improves the light or lifts the product off a plain background, on your device.
+- **One file.** A page downloads as a single HTML file that works offline and can go on any web host.
+
+## Orders without a shop system
+
+Buyers tap a scent or color, pick a size, see the total and send you one tidy email. No server and no checkout to set up. If you already have a payment link, the buttons go there instead.
+
+<p align="center"><img src="docs/screenshots/readme-order.jpg" width="720" alt="A buyer has tapped Amber once and Fig twice. The order form below lists all three and shows the total."></p>
+
+Paste that email back into Launchpress and the order fills itself in, ready for a receipt, a packing slip and your delivery list.
+
+## Ads that match
+
+Every ad uses the same design, words and colors as the page: up to six layouts, each as a square, portrait, story and landscape picture. Show one product, everything you sell or every color you make it in.
+
+![Seven ads for different shops, including square posts and a tall story](docs/screenshots/readme-ads.jpg)
+
+There is a promo video too, with original music for each design.
+
+## Off the screen as well
+
+Flyers, price signs, business cards, thank you cards and stickers, as PDFs at their true size with a QR code to your page. And a look at them out in the world, before you print anything.
+
+![A flyer on a lit street poster, a price sign at a market stall, and a sticker on a packed parcel](docs/screenshots/readme-scenes.jpg)
+
+## A plan for the first week
+
+Seven posts, each with a picture and words made from your own facts, and reminders for your calendar.
+
+![The launch week, with a picture and words ready for each day](docs/screenshots/readme-week.jpg)
+
+## Everything on one board
+
+Change a color, a word or the whole look, and the page, ads, promo and printed pieces all follow. One click downloads the lot as a ZIP.
+
+![The board, with the page, phone view, ads and scenes together](docs/screenshots/readme-board.jpg)
+
+## It does not make things up
+
+Launchpress uses only what you typed. It never invents reviews, ratings, customer numbers, guarantees or "only 3 left". Customer words appear only when you paste them in. Your page should be something you can stand behind.
+
+## The whole list
+
+| | |
+|---|---|
+| **Storefront** | Six designs, 24 color sets, click to edit, several products, sizes, colors and scents, your own logo, holiday and season themes |
+| **Selling** | Email order form, or your own payment links. Sales with a last day that end by themselves. 23 currencies |
+| **Ads and promo** | Up to six layouts in four sizes, a promo video with music, and captions, email and ad wording |
+| **Print** | Flyer, price sign, business card, thank you card, sticker and price list, with files for a print shop |
+| **Languages** | Pages, ads and print in English, Spanish, French, German, Italian, Portuguese and Dutch. The first sentence can be in any of them |
+| **Launch** | Checklist, profit planner and a week of posts |
+| **Orders** | Private order records, receipts, packing slips, customer history and CSV export |
+| **Your work** | Kept in your browser, with backups. Signed-in users can save privately to the cloud |
+
+## Try it without installing anything
+
+Every run of the checks on GitHub makes a preview: the whole app in one file. Open the repository's Actions tab, choose the latest run and download `launchpress-preview` at the bottom. Unzip it and open the file in a browser on a computer. `npm run preview` makes the same file locally.
+
+Work is saved in that browser only. Cloud copies and private product files need the real server.
+
+## Where it stands
+
+Version 2.1. The app is complete enough to use, and automatic checks run in Chromium, Firefox and Safari's engine on every change. A few things to know:
+
+- It makes your page but does not host it. You put the file online yourself.
+- It never takes payments and never sends email. Orders come through your own payment link or inbox.
+- The editor is in English. The translations have not been checked by native speakers yet.
+- Some browsers save the promo as WebM instead of MP4, which some apps do not accept.
+- The paid plan for running Launchpress as a business works in Paddle's test mode only.
 
 ## Run it
 
@@ -34,19 +115,16 @@ npm run dev
 
 Open the printed address. To test cloud features locally, visit `/signin-with-chatgpt?return_to=/`, which signs in a mock user.
 
-Cloud features also need the local database. Build once, then apply each migration in order:
+Cloud features also need the local database. Build once, then apply the migrations in order:
 
 ```sh
 npm run build
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_unusual_hercules.sql
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_past_pride.sql
+for file in drizzle/*.sql; do
+  node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file "$file"
+done
 ```
 
-## See it without installing anything
-
-Every run of the checks on GitHub makes a preview: the whole app in one file. Open the repository's Actions tab, choose the latest run and download `launchpress-preview` at the bottom. Unzip it and open the file in a browser on a computer. `npm run preview` makes the same file locally.
-
-Work is saved in that browser only. Cloud copies and private product files need the real server.
+Each migration runs once. If you applied some of them before, run only the new ones.
 
 ## Check it
 
@@ -56,14 +134,17 @@ npm run check
 
 Runs the tests, type check, lint and build. After a build, `npm run e2e` tests the real thing in Chromium with a temporary database. On a new machine, run `npx playwright install chromium` once first. GitHub Actions runs both on every push and pull request.
 
-The shipped fonts are open. Their notices are in [docs/FONTS.md](docs/FONTS.md).
-
-## Hosting
+## Host it
 
 Built for OpenAI Sites, which signs users in and sets the `oai-authenticated-user-id` header. **The API trusts that header.** On any other host, anyone could forge it and read another user's customers and files. Never put that build anywhere else.
 
-For your own domain on Cloudflare there is a separate build with a passkey sign-in. See [docs/OWN_SITE.md](docs/OWN_SITE.md). It can sell a plan through Paddle, in test mode only for now: [docs/BILLING.md](docs/BILLING.md).
+For your own domain on Cloudflare there is a separate build with a passkey sign-in: no passwords, and no names or emails kept. See [docs/OWN_SITE.md](docs/OWN_SITE.md). It can sell a plan through Paddle, in test mode only for now: [docs/BILLING.md](docs/BILLING.md).
 
-Hosting details from the original starter are in [docs/openai-sites.md](docs/openai-sites.md).
+## More
 
-See [CHANGELOG.md](CHANGELOG.md) for what changed and [CLAUDE.md](CLAUDE.md) for the working guide.
+- [CHANGELOG.md](CHANGELOG.md): what changed
+- [CLAUDE.md](CLAUDE.md): the working guide to the code
+- [docs/FONTS.md](docs/FONTS.md): notices for the open fonts that ship with it
+- [docs/openai-sites.md](docs/openai-sites.md): hosting details from the original starter
+
+The shops shown here are made-up examples. Every page and ad in the pictures was made by Launchpress from one sentence.

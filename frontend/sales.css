@@ -139,3 +139,5 @@ dialog{border:0;border-radius:20px;width:min(500px,calc(100vw - 24px));max-heigh
 .wtop{gap:10px}.wtop .logo{margin-right:auto}@media(max-width:420px){.wtop button{padding-left:13px;padding-right:13px;font-size:14px}}
 #stepOne .tongues{margin:14px 0 0;font-size:14px;color:#5b5872}
 #saleOff{margin:10px 0 0}#saleNote{display:block}.studioOnly:has(>#saleNote){margin-bottom:20px}
+/* Beside the sentence, all three phones fit and stay clear of the button above them. */
+@media(min-width:861px){#stepOne{grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr)}#wShow{--p:clamp(120px,14.4vw,250px);gap:14px;grid-template-columns:repeat(3,var(--p));transform:rotate(-5deg);padding-top:24px;height:max-content;align-self:center}#wShow div{height:calc(var(--p)*2.16)}#wShow div:nth-child(2){margin-top:calc(var(--p)*.42)}#wShow div:nth-child(3){margin-top:calc(var(--p)*.24)}#wShow iframe{transform:scale(tan(atan2(var(--p),390px)))}.ask p{text-wrap:pretty}}

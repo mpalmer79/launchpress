@@ -39,6 +39,7 @@
 
 ### Fixed
 
+- The sample phones on the first screen fit beside the sentence instead of running under the button and off the edge.
 - The launch kit has the list ad when you sell several products and list nothing as included.
 - Photos can be added in browsers that cannot make WebP pictures, such as Safari. They are kept as JPEG.
 
