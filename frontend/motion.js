@@ -91,6 +91,10 @@ function animatedPage(model){
  const encoded=JSON.stringify(model).replaceAll('<','\\u003c');
  return '<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>'+esc(model.brand)+'</title><style>body{margin:0;background:#151522;height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px}canvas{max-height:88dvh;max-width:100vw}button{border:0;padding:10px 24px;border-radius:22px;font-size:16px}</style><canvas width="'+model.w+'" height="'+model.h+'" aria-label="'+esc(model.slides[0][1])+'"></canvas><button>Play</button><script>'+drawPromo.toString()+';'+loadFrames.toString()+';const m='+encoded+',c=document.querySelector("canvas"),b=document.querySelector("button");loadFrames(m).then(images=>{let running=false,base=0,start=0,id;function tick(now){base=((now-start)/1000)%m.duration;drawPromo(c,m,images,base);id=requestAnimationFrame(tick)}b.onclick=()=>{running=!running;b.textContent=running?"Pause":"Play";if(running){start=performance.now()-base*1000;tick(performance.now())}else cancelAnimationFrame(id)};drawPromo(c,m,images,m.duration/9);if(!matchMedia("(prefers-reduced-motion: reduce)").matches)b.click()})</script></html>'
 }
+// H.264 MP4 first, since phones and social apps take it. A bare 'video/mp4' may hold a codec they reject, so it comes last.
+// A type that fails its playback check is dropped, so the next try uses another.
+let videoTypes=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.42E028','video/webm;codecs=vp8','video/webm','video/mp4'];
+const videoType=()=>typeof MediaRecorder==='function'?videoTypes.find(m=>MediaRecorder.isTypeSupported(m)):undefined;
 let disposeMotion=()=>{};
 function motionPanel(d){
  const modern=studio(d),model=modern?adModel(d):campaign(d),draw=modern?drawMovie:drawPromo,stage=$('stage'),still=modern?1.6:model.duration/9;
@@ -105,7 +109,7 @@ function motionPanel(d){
  disposeMotion=()=>{stopped=true;halt();if(rec?.state==='recording')rec.stop();endStream()};
  $('movieSize').onchange=e=>{formatIndex=Number(e.target.value);render()};
  $('htmlMovie').onclick=()=>download('promo-'+size+'.html',modern?studioMovie(model,d):animatedPage(model),'text/html');
- const mime=typeof MediaRecorder==='function'&&canvas.captureStream&&['video/webm;codecs=vp8','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));
+ let mime=canvas.captureStream&&videoType();
  const controls=[play,slider,$('movieSize'),...stage.querySelectorAll('.sceneButtons button')];
  function locked(v){for(const control of controls)control.disabled=v}
  record.disabled=true;locked(true);
@@ -134,16 +138,17 @@ function motionPanel(d){
  halt();frame(0);stream=canvas.captureStream(24);
  const pieces=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5500000});
  rec.ondataavailable=e=>{if(e.data.size)pieces.push(e.data)};
- rec.onerror=()=>{halt();rec.onstop=null;finish('Recording failed. Save the animated HTML instead.')};
+ const drop=()=>{videoTypes=videoTypes.filter(m=>m!==mime);mime=videoType();return mime?'This video format did not work here. Press Save video to try another.':'Recording does not work in this browser. Save the animated HTML instead.'};
+ rec.onerror=()=>{halt();rec.onstop=null;finish(drop());record.disabled=!mime};
  rec.onstop=()=>{
  if(stopped)return;
  const blob=new Blob(pieces,{type:mime.split(';')[0]});
- if(!blob.size)return finish('No video captured. Try animated HTML.');
+ if(!blob.size){finish(drop());record.disabled=!mime;return}
  const video=document.createElement('video'),url=URL.createObjectURL(blob);
  record.disabled=true;
  const done=ok=>{URL.revokeObjectURL(url);record.disabled=false;if(stopped)return;
  if(ok)download('promo-'+size+(mime.includes('mp4')?'.mp4':'.webm'),blob,blob.type);
- finish(ok?'Video verified and download started.':'Playback check failed. Try animated HTML.')};
+ finish(ok?'Video verified and download started.':drop());record.disabled=!mime};
  video.onloadeddata=()=>done(video.videoWidth===model.w&&video.videoHeight===model.h);video.onerror=()=>done(false);video.muted=true;video.preload='auto';video.src=url
  };
  rec.start();locked(true);status.textContent='Recording… Keep this tab open and avoid editing.';record.textContent='Cancel recording';start(true)

@@ -2,11 +2,13 @@ import {after,before} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {chromium} from 'playwright';
+import * as playwright from 'playwright';
+// E2E_BROWSER picks the engine: chromium, firefox or webkit (the engine in Safari).
+export const engine=process.env.E2E_BROWSER||'chromium';
 export const old=JSON.parse(readFileSync('tests/fixtures/workspace-1.7.json','utf8'));
 export const idea='Sell handmade soy candles for apartment renters at $24 called Ember & Oak. Include three scents, a 40 hour burn time and gift wrapping.';
 let browser;
-before(async()=>{browser=await chromium.launch()});
+before(async()=>{browser=await playwright[engine].launch()});
 after(()=>browser.close());
 // A fresh browser profile. Any page error or console error fails the test when it closes.
 export async function visit(t,{width=1360,height=850,user='',seed={},allow}={}){

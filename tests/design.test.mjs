@@ -125,3 +125,11 @@ test('no em dashes in the interface or docs',()=>{
  const files=[...readdirSync('frontend').filter(f=>/\.(js|css|html)$/.test(f)&&!['photos.js','fonts.js'].includes(f)).map(f=>'frontend/'+f),'README.md','CHANGELOG.md','CLAUDE.md','docs/OVERNIGHT_PLAN.md','docs/FONTS.md'];
  for(const f of files)assert.ok(!readFileSync(f,'utf8').includes('\u2014'),f)
 });
+test('promos record as H.264 MP4 when the browser can, and never as an odd MP4 while WebM works',()=>{
+ const pick=(test,then)=>browser().run('globalThis.MediaRecorder=function(){};MediaRecorder.isTypeSupported=t=>'+test+';'+(then||'')+'videoType()');
+ assert.match(pick('true'),/avc1/);
+ assert.match(pick("t==='video/mp4'||t.startsWith('video/webm')"),/webm/);
+ assert.equal(pick('false'),undefined);
+ // A type that failed its playback check is not tried again.
+ assert.match(pick('true',"videoTypes=videoTypes.filter(t=>!t.includes('avc1'));"),/webm/)
+});
