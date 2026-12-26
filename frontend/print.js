@@ -115,8 +115,8 @@ function drawPrint(canvas,id,d,m,images,mark,order){
  const rows=[['Order',order.ref],['Date',when?when.toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}):order.date],['For',order.name],...(paid?[['Email',order.email]]:[])];
  rows.forEach(([k,v],i)=>{const y=800+i*100;text(k,side,y,300,80,{size:46,weight:400,mid:true,max:1,color:'#444444'});text(v,side+320,y,wide-320,80,{size:50,mid:true,max:1,color:'#111111'})});
  const top=800+rows.length*100+60;rule(top);
- if(paid){text(order.item,side,top+40,wide-520,260,{size:62,mid:true,max:3,color:'#111111'});text(amount,side+wide-480,top+40,480,260,{size:62,right:true,mid:true,max:1,color:'#111111'});rule(top+340);text('Total paid',side,top+380,700,130,{size:62,mid:true,max:1,color:'#111111'});text(amount,side+wide-700,top+380,700,130,{size:92,right:true,mid:true,max:1,color:'#111111'})}
- else{c.strokeStyle='#111111';c.lineWidth=6;c.strokeRect(side+6,top+120,90,90);text(order.item,side+150,top+40,wide-150,260,{size:62,mid:true,max:3,color:'#111111'});rule(top+340)}
+ if(paid){text(order.item,side,top+40,wide-520,260,{size:62,mid:true,max:6,color:'#111111'});text(amount,side+wide-480,top+40,480,260,{size:62,right:true,mid:true,max:1,color:'#111111'});rule(top+340);text('Total paid',side,top+380,700,130,{size:62,mid:true,max:1,color:'#111111'});text(amount,side+wide-700,top+380,700,130,{size:92,right:true,mid:true,max:1,color:'#111111'})}
+ else{c.strokeStyle='#111111';c.lineWidth=6;c.strokeRect(side+6,top+120,90,90);text(order.item,side+150,top+40,wide-150,260,{size:62,mid:true,max:6,color:'#111111'});rule(top+340)}
  text(paid?(d.policy?'Refunds: '+d.policy:''):'Something missing or damaged? '+(d.email?'Write to '+d.email+' and say your order number.':'Tell us your order number and we will help.'),side,top+590,wide,h-top-590-330,{size:44,weight:400,max:8,color:'#333333'});
  rule(h-270);text('Thank you'+(d.aboutName?' from '+d.aboutName:''),side,h-230,wide,80,{size:50,mid:true,max:1,color:'#111111'});if(contact)text(contact,side,h-150,wide,60,{size:40,weight:400,max:1,color:'#444444'})
  }

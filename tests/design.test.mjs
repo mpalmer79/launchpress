@@ -165,6 +165,15 @@ test('an email or link in the sentence becomes the way to order, not a feature',
  ])assert.deepEqual(read(text),want,text);
  const d="{...defaults,...starter('Mugs for £24 and bowls for £30. Email hi@kiln.example')}";assert.ok(b.run('page('+d+')').includes('id=order'),'a sentence with an email makes a page people can order from')
 });
+test('a pasted order email fills the order, and order numbers count on',()=>{
+ const b=browser(),read=t=>get(b,'readEmail('+JSON.stringify(t)+",'hi@kiln.example')");
+ const body='I would like to order:\n1 x Handmade mugs, £24 each\n2 x Bowls, large, £1,030\n3 x Set, 4 pieces, CA$12.50\n1 x Vases\n\nTotal before delivery: £2,084.50\n\nName: Ana & Co\nNote: Blue, please',want={items:['1 x Handmade mugs','2 x Bowls, large','3 x Set, 4 pieces','1 x Vases'],total:'2084.50',email:'ana@example.org',name:'Ana & Co'};
+ assert.deepEqual(read('From: Ana <Ana@example.org>\nTo: hi@kiln.example\n\nHello,\n\n'+body),want);assert.deepEqual(read(body.split('\n').map(l=>'> '+l).join('\r\n')+'\nana@example.org'),want);
+ assert.deepEqual(read('Hello, do you ship to Leeds?'),{items:[],total:'',email:'',name:''});assert.equal(read('To: hi@kiln.example\n1 x Mugs').email,'');
+ const next=(...refs)=>get(b,'nextRef('+JSON.stringify(refs.map(ref=>({ref})))+')');assert.deepEqual([next(),next('INV-1009'),next('A-099','a-100'),next('paid by Kim')],['','INV-1010','A-101','']);
+ // Every currency the page can write is read back without its price.
+ for(const code of get(b,'currencies.map(c=>c[0])')){const price=b.run("amountText(1200,'"+code+"')");assert.deepEqual(read('2 x Bowls, '+price).items,['2 x Bowls'],price);assert.equal(read('1 x A\nTotal before delivery: '+price).total,'1200',price)}
+});
 test('lists split where a person would split them',()=>{
  const b=browser(),list=s=>get(b,'listOf('+JSON.stringify(s)+')');
  assert.deepEqual(list('12 short hikes, parking tips and printable packing lists.'),['12 short hikes','Parking tips','Printable packing lists']);

@@ -98,7 +98,7 @@ function modal(title,body,button,run,follow=true){
 }
 const stamp=()=>new Date().toLocaleString();
 const dayText=t=>t?[t.getFullYear(),t.getMonth()+1,t.getDate()].map(n=>String(n).padStart(2,'0')).join('-'):'';
-const orderFields=(o,state)=>'<label>Customer name<input id=buyer required maxlength=90 value="'+esc(o.name)+'"></label><label>Email<input id=address type=email required maxlength=200 value="'+esc(o.email)+'"></label><label>Product or service<input required id=product maxlength=130 value="'+esc(o.item)+'"></label><div class=grid><label>Amount ('+esc(orderCurrency(o))+')<input id=amount type=number inputmode=decimal min=0 max=9999999.99 step=.01 required value="'+esc(o.amount)+'"></label><label>Order date<input id=placed type=date value="'+o.day+'" max="'+dayText(new Date())+'"></label></div><label>Order or invoice number<input id=reference maxlength=80 required placeholder="INV-1001" value="'+esc(o.ref)+'"></label>'+(state?'<label>Status<select id=orderState>'+states.map(s=>'<option'+(s===state?' selected':'')+'>'+s+'</option>').join('')+'</select></label>':'');
+const orderFields=(o,state)=>'<label>Customer name<input id=buyer required maxlength=90 value="'+esc(o.name)+'"></label><label>Email<input id=address type=email required maxlength=200 value="'+esc(o.email)+'"></label><label>Product or service<input required id=product maxlength=400 value="'+esc(o.item)+'"></label><div class=grid><label>Amount ('+esc(orderCurrency(o))+')<input id=amount type=number inputmode=decimal min=0 max=9999999.99 step=.01 required value="'+esc(o.amount)+'"></label><label>Order date<input id=placed type=date value="'+o.day+'" max="'+dayText(new Date())+'"></label></div><label>Order or invoice number<input id=reference maxlength=80 required placeholder="INV-1001" value="'+esc(o.ref)+'"></label>'+(state?'<label>Status<select id=orderState>'+states.map(s=>'<option'+(s===state?' selected':'')+'>'+s+'</option>').join('')+'</select></label>':'');
 // Checks the form. `except` is the row being edited, which may keep its own reference.
 function readOrder(rows,except=-1){
  const ref=$('reference').value.trim(),email=$('address').value.trim().toLowerCase(),name=$('buyer').value.trim(),item=$('product').value.trim(),cents=Math.round(100*Number($('amount').value)),day=$('placed').value;
@@ -106,9 +106,28 @@ function readOrder(rows,except=-1){
  if(rows.some((o,j)=>j!==except&&o.ref.toLowerCase()===ref.toLowerCase()))throw Error('That order number is already used.');
  return {name,email,item,ref,cents,day}
 }
+// Reads an order sent with the page's order form, even when it was quoted in a reply. Anything it cannot find stays empty.
+function readEmail(text,own=''){
+ const lines=String(text).split(/\r?\n/).map(s=>s.replace(/^[>\s]+/,'').trim()),after=k=>lines.map(s=>s.match(RegExp('^'+k+'\\s*(.+)','i'))?.[1]).find(Boolean)||'';
+ const items=lines.flatMap(s=>{const m=s.match(/^(\d{1,2}) x (.+)$/);return m?[m[1]+' x '+m[2].replace(/,\s(?=[^,]*\d)(?:[^\w\s]|[A-Z]{2,3}\$?|[A-Z]\$|kr|z\u0142)\s?\d.*$/,'')]:[]});
+ const total=after('Total before delivery:').replace(/,(?=\d{3})/g,'').match(/\d+(?:\.\d{1,2})?/)?.[0]||'',mail=/[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
+ const from=(after('From:')+' '+lines.join(' ')).match(mail)?.find(x=>x.toLowerCase()!==own.toLowerCase())||'';
+ return {items,total,email:from.toLowerCase(),name:after('Name:').slice(0,90)}
+}
+// The number after the newest one, written the same way.
+function nextRef(rows){
+ const m=rows[0]?.ref.match(/^(.*?)(\d{1,9})$/);if(!m)return '';
+ const used=new Set(rows.map(o=>o.ref.toLowerCase()));let n=+m[2],ref;do{ref=m[1]+String(++n).padStart(m[2].length,'0')}while(used.has(ref.toLowerCase()));return ref
+}
+$('formBody').addEventListener('input',e=>{
+ if(e.target.id!=='pasted')return;const o=readEmail(e.target.value,fields().email);
+ if(!o.items.length){$('pastedNote').textContent=e.target.value.trim()?'No order found in this text. Fill in the form below.':'';return}
+ $('product').value=o.items.join(', ').slice(0,400);$('amount').value=o.total;if(o.name)$('buyer').value=o.name;if(o.email)$('address').value=o.email;
+ const missing=[!o.name&&'the name',!o.email&&'the email address',!o.total&&'the amount'].filter(Boolean);$('pastedNote').textContent='Filled in from the email. '+(missing.length?'Add '+missing.join(' and ')+'.':'Check it before you save.')
+});
 $('newOrder').onclick=()=>{
  const d=fields(),today=dayText(new Date());
- modal('Record order','<p>One payment or invoice. Never enter card or bank details.</p>'+orderFields({name:'',email:'',item:d.item,amount:d.price,currency:d.currency,ref:'',day:today}),'Save as pending',rows=>{
+ modal('Record order','<p>One payment or invoice. Never enter card or bank details.</p>'+(basketItems(d).length?'<label>Paste an order email <span class=opt>optional</span><textarea id=pasted rows=3 placeholder="I would like to order: …"></textarea></label><small id=pastedNote role=status></small>':'')+orderFields({name:'',email:'',item:d.item,amount:d.price,currency:d.currency,ref:nextRef(ordersForProject()),day:today}),'Save as pending',rows=>{
  const {day,...o}=readOrder(rows),t=day&&day!==today?new Date(day+'T12:00'):new Date();
  return [{...o,date:t.toLocaleString(),at:t.toISOString(),changed:stamp(),brand:d.brand,url:'',state:'Pending',currency:d.currency},...rows]
  })

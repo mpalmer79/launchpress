@@ -39,6 +39,10 @@ test('buyers put several things in one email order, and the page still works wit
  await shop.getByText('Total before delivery: £84').waitFor();await shop.getByLabel('Your name').fill('Ana & Co');await shop.getByLabel('Anything we should know?').fill('Blue, please');
  const mail=new URL(await shop.getByRole('link',{name:'Email this order'}).getAttribute('href'));assert.equal(mail.pathname,'hi@kiln.example');assert.equal(mail.searchParams.get('body').replaceAll('\r',''),'Hello,\n\nI would like to order:\n1 x Handmade mugs, £24\n2 x Bowls, £30\n\nTotal before delivery: £84\n\nName: Ana & Co\nNote: Blue, please');
  await accessible(shop,'order form');assert.deepEqual(errors,[]);await shop.context().close();
+ // The seller pastes that email and has the order.
+ await page.click('#manage');await page.click('#newOrder');await page.fill('#pasted','From: ana@example.org\n'+mail.searchParams.get('body'));await page.getByText('Check it before you save.').waitFor();await accessible(page,'a pasted order');
+ assert.deepEqual(await page.evaluate(()=>['buyer','address','product','amount'].map(k=>$(k).value)),['Ana & Co','ana@example.org','1 x Handmade mugs, 2 x Bowls','84']);
+ await page.fill('#reference','INV-1');await page.click('#commitOrder');await page.getByText('1 x Handmade mugs, 2 x Bowls').waitFor();await page.click('#newOrder');assert.equal(await page.inputValue('#reference'),'INV-2');await page.click('#closeBox');
  const plain=await open({javaScriptEnabled:false});assert.equal(await plain.locator('#order').isVisible(),false);assert.match(await plain.getByRole('link',{name:'Ask about Bowls'}).getAttribute('href'),/^mailto:hi@kiln\.example/);await plain.context().close()
 });
 test('a paid order prints a receipt, a packing slip and a thank you card',async t=>{
