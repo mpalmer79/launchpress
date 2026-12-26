@@ -114,7 +114,9 @@ function plainTotal(text){
 }
 function readEmail(text,own=''){
  const lines=String(text).split(/\r?\n/).map(s=>s.replace(/^[>\s]+/,'').trim()),after=(...keys)=>lines.map(s=>s.match(RegExp('^(?:'+keys.join('|')+')\\s*(.+)','i'))?.[1]).find(Boolean)||'',ours=k=>dictionary.get(k).map(x=>x.replace(/\s?:$/,'\\s*:'));
- const items=lines.flatMap(s=>{const m=s.match(/^(\d{1,2}) x (.+)$/);return m?[m[1]+' x '+m[2].replace(/,\s(?:(?:desde|à partir de|ab|da|a partir de|vanaf)\s)?\d[\d.,\s]*(?:€|£|[A-Z]{2,3}\$?|\$|kr|z\u0142)(?=\s|$).*$/,'').replace(/,\s(?:(?:desde|à partir de|ab|da|a partir de|vanaf)\s)?(?=[^,]*\d)(?:[^\w\s]|[A-Z]{2,3}\$?|[A-Z]\$|kr|z\u0142)\s?\d.*$/,'')]:[]});
+ // The choices for each piece follow their product, one per line with a dash.
+ const chosen=i=>{const out=[];for(let n=i+1;/^- \S/.test(lines[n]||'');n++)out.push(lines[n].slice(2));return out.length?' ('+out.join('; ')+')':''};
+ const items=lines.flatMap((s,i)=>{const m=s.match(/^(\d{1,2}) x (.+)$/);return m?[m[1]+' x '+m[2].replace(/,\s(?:(?:desde|à partir de|ab|da|a partir de|vanaf)\s)?\d[\d.,\s]*(?:€|£|[A-Z]{2,3}\$?|\$|kr|z\u0142)(?=\s|$).*$/,'').replace(/,\s(?:(?:desde|à partir de|ab|da|a partir de|vanaf)\s)?(?=[^,]*\d)(?:[^\w\s]|[A-Z]{2,3}\$?|[A-Z]\$|kr|z\u0142)\s?\d.*$/,'')+chosen(i)]:[]});
  const total=plainTotal(after(...ours('Total before delivery:'))),mail=/[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
  const from=(after('From:','De\\s*:','Von:','Da:','Van:')+' '+lines.join(' ')).match(mail)?.find(x=>x.toLowerCase()!==own.toLowerCase())||'';
  return {items,total,email:from.toLowerCase(),name:after(...ours('Name:')).slice(0,90)}

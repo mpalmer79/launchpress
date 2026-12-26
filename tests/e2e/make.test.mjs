@@ -127,3 +127,22 @@ test('a sale shows everywhere, and a page that is already online ends it by itse
  }
  await page.click('#saleOff');assert.equal(await page.inputValue('#sale'),'');await page.frameLocator('#device iframe').locator('.was').first().waitFor({state:'detached'})
 });
+test('buyers pick a size for each piece, and the order waits until all are picked',async t=>{
+ const page=await visit(t);const frame=await make(page,'I knit scarves and sell them for £40 each called Loom. Email hello@loom.example');await page.evaluate(()=>openPanel('words'));
+ await page.fill('#choices','Small, Large');await page.locator('#choicesNote',{hasText:'needs a name'}).waitFor();await page.fill('#choices','Size: Short, Long +7.50\nColor: Navy, Cream');await frame.locator('.opts li').nth(3).waitFor();await accessible(page,'choices');
+ const html=await page.evaluate(()=>globalThis.page({...fields(),sale:'30',saleEnds:'2099-01-05'})),buyer=await page.context().browser().newContext({viewport:{width:390,height:800},reducedMotion:'reduce'}),shop=await buyer.newPage();
+ await shop.setContent(html);await fits(shop);const add=shop.locator('.order li button').nth(1),menu=shop.locator('.picks select'),sum=async()=>shop.textContent('[data-part=sum]');
+ await add.click();await add.click();assert.equal(await menu.count(),4);await menu.nth(0).selectOption({index:2});await menu.nth(1).selectOption({index:1});assert.equal(await sum(),'Total before delivery: £67.50');
+ await shop.click('[data-part=send]');assert.equal(await shop.textContent('[data-part=need]'),'Pick an option for each one first.');assert.ok(await menu.nth(2).evaluate(e=>e===document.activeElement));await accessible(shop,'missing choice');
+ await menu.nth(2).selectOption({index:1});await menu.nth(3).selectOption({index:2});assert.equal(await shop.textContent('[data-part=need]'),'');
+ assert.match(decodeURIComponent(await shop.getAttribute('[data-part=send]','href')).replaceAll('\r',''),/2 x Scarves, £30 each\n {2}- Long \+£7\.50, Navy\n {2}- Short, Cream\n\nTotal before delivery: £67\.50/);
+ await shop.locator('.order li button').first().click();assert.equal(await menu.count(),2);assert.equal(await sum(),'Total before delivery: £37.50');
+ // The day after the sale the choices are still there, at the full price.
+ await shop.clock.setFixedTime(new Date('2099-01-06T09:00:00'));await shop.goto('about:blank');await shop.setContent(html);await add.click();await menu.nth(0).selectOption({index:2});assert.equal(await sum(),'Total before delivery: £47.50');await buyer.close()
+});
+test('sale prices and choices can be read in every color set',async t=>{
+ const page=await visit(t);await make(page,'I knit scarves and sell them for £40 each called Loom, hats for £20. Email hello@loom.example');
+ const all=await page.evaluate(()=>Object.entries(designs).flatMap(([template,x])=>Object.keys(x.sets).map(scheme=>[template+' '+scheme,globalThis.page({...fields(),template,scheme,sale:'30',saleEnds:'2099-01-05',choices:'Size: Short, Long +7.50\nColor: Navy, Cream'})])));assert.equal(all.length,24);
+ const buyer=await page.context().browser().newContext({viewport:{width:390,height:800},reducedMotion:'reduce'});
+ await Promise.all([0,1,2,3].map(async n=>{const shop=await buyer.newPage();for(const [name,html] of all.filter((_,i)=>i%4===n)){await shop.goto('about:blank');await shop.setContent(html);await shop.locator('.order li button').nth(1).click();await fits(shop);await accessible(shop,name)}}));await buyer.close()
+});

@@ -87,6 +87,9 @@ Your order|Tu pedido|Votre commande|Deine Bestellung|Il tuo ordine|O seu pedido|
 One less: {}|Uno menos: {}|Un de moins : {}|Eins weniger: {}|Uno in meno: {}|Menos um: {}|Eén minder: {}
 How many: {}|Cantidad: {}|Quantité : {}|Anzahl: {}|Quantità: {}|Quantidade: {}|Aantal: {}
 One more: {}|Uno más: {}|Un de plus : {}|Eins mehr: {}|Uno in più: {}|Mais um: {}|Eén meer: {}
+Choose yours|Elige el tuyo|Faites votre choix|Deine Auswahl|Scegli il tuo|Escolha o seu|Kies je eigen
+Choose|Elegir|Choisir|Wählen|Scegli|Escolher|Kies
+Pick an option for each one first.|Elige primero una opción para cada uno.|Choisissez d’abord une option pour chacun.|Wähle zuerst für jedes eine Option.|Scegli prima un’opzione per ciascuno.|Escolha primeiro uma opção para cada um.|Kies eerst voor elk een optie.
 Choose what you would like.|Elige lo que quieras.|Choisissez ce qui vous plaît.|Wähle aus, was du möchtest.|Scegli quello che desideri.|Escolha o que deseja.|Kies wat je wilt.
 Your name|Tu nombre|Votre nom|Dein Name|Il tuo nome|O seu nome|Je naam
 Anything we should know?|¿Algo que debamos saber?|Quelque chose à préciser ?|Müssen wir noch etwas wissen?|Qualcosa che dobbiamo sapere?|Algo que devamos saber?|Moeten we nog iets weten?

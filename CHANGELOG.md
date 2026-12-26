@@ -11,6 +11,7 @@
 - Seasons: a garland and a greeting for eight holidays and seasons, on the page, ads and promo, in your own colors. One click takes it off.
 - Ads and promos about any of your products, and a new ad that shows everything for sale. The launch kit has a post and a story for each product.
 - An order form for shops that take orders by email: buyers pick amounts of each product, see the total and send one email. New shops have it on. Existing pages change only if you turn it on.
+- Choices such as size, color or scent, with an extra cost where one is dearer. Buyers pick for each piece in the order form, and pasted order emails keep what they chose.
 - Sales: type a lower price and a last day. The page, order form, ads, promo, posts and price sign show it with the normal price crossed out, and the page goes back by itself when it ends, even online.
 - Pages, order forms, ads, promos, posts, captions and printed pieces in Spanish, French, German, Italian, Portuguese and Dutch, with prices written the local way.
 - The first sentence can be typed in any of those languages, and the page, headline and drawing follow.

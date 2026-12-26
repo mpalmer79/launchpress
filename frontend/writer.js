@@ -122,6 +122,6 @@ function copy(d){
  ['Short ad',d.brand+': '+d.item+'. '+(items[0]?items.slice(0,2).join('. ')+'. ':'')+priceLine(d)+'. '+action],
  ['Launch email',join(t('Subject: {}',(d.brand?d.brand+': ':'')+d.item),t('Hi,'),t('I have something new to share: {}.',whole),items.length?t('Here is what is included:')+'\n'+bullets:'',priceLine(d)+'. '+action,also&&t('I also sell:')+'\n'+also,t('Thank you for reading,')+'\n'+(d.aboutName||d.brand))],
  ['Message to a friend',(en?'Hi! I just put up a page for '+low+(d.who?', made for '+d.who:'')+'.':t('Hi! I just put up a page for this: {}.',whole))+' '+(d.price===''?'':(en?'It is '+priceLine(d)+'.':t('Price: {}.',priceLine(d)))+' ')+(site||d.pay&&url?t('Here is the link: {}',site||url):url?t('You can reach me at {}.',d.email):t('I will send you the link when orders open.'))+' '+t('If you know someone who would like it, please pass it on.')],
- ['Marketplace listing',join(t('Title: {}',name),d.subhead||'',items.length?t('Included:')+'\n'+bullets:'',d.about,t('Price: {}',priceLine(d)),also&&t('Also available:')+'\n'+also,d.delivery&&t('Delivery: {}',d.delivery),d.policy&&t('Refunds: {}',d.policy))]
+ ['Marketplace listing',join(t('Title: {}',name),d.subhead||'',items.length?t('Included:')+'\n'+bullets:'',choicesOf(d).map(c=>c.name+': '+c.values.map(v=>v.label).join(', ')).join('\n'),d.about,t('Price: {}',priceLine(d)),also&&t('Also available:')+'\n'+also,d.delivery&&t('Delivery: {}',d.delivery),d.policy&&t('Refunds: {}',d.policy))]
  ]
 }

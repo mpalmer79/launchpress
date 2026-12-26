@@ -20,7 +20,7 @@ function endSale(ends){
  document.querySelectorAll('.was,.until,.saleBar').forEach(e=>e.remove())
 }
 const saleScript=(d,s,preview)=>s&&d.saleEnds&&!preview?'<script>('+endSale+')('+JSON.stringify(d.saleEnds)+')</script>':'';
-const saleCss=l=>`.was{font-weight:400;opacity:.78;margin-left:.3em}.badge .was{display:block;font-size:.62em;margin:0 0 .1em;order:-1}.until{display:block;font-weight:400;font-size:15px;line-height:1.4}.quietly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.saleBar{background:${l.pop};color:${l.onPop};text-align:center;font-size:16px;line-height:1.35;padding:10px 20px}.saleBar b{margin-right:.35em}`;
+const saleCss=l=>`.was{font-weight:400;margin-left:.3em}.badge .was{display:block;font-size:.62em;margin:0 0 .1em;order:-1}.until{display:block;font-weight:400;font-size:15px;line-height:1.4}.quietly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.saleBar{background:${l.pop};color:${l.onPop};text-align:center;font-size:16px;line-height:1.35;padding:10px 20px}.saleBar b{margin-right:.35em}`;
 // The sticker on ads and promos: colors that stand out on each background it can land on.
 function saleModel(d,l){
  const s=saleOf(d);if(!s)return {};
