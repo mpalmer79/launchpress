@@ -17,7 +17,7 @@ Type one sentence about what you sell. Get a designed sales page, matching ads a
 - **Launch plan:** checklist, monthly profit planner, and a launch week: seven posts with pictures, words and calendar reminders.
 - **Sales:** a lower price with a last day, shown everywhere with the normal price crossed out. The page goes back by itself.
 - **Seasons:** a garland and greeting for holidays, on the page, ads and promo, in your own colors.
-- **Order form:** buyers pick several products and send one email order, with no server behind it.
+- **Order form:** buyers pick products, sizes and colors and send one email order, with no server behind it.
 - **Orders:** manual order records you can edit, printed receipts and packing slips, a monthly overview, delivery queue, customer history and CSV export.
 - **Private cloud and files:** signed-in users can save their workspace and product files.
 
