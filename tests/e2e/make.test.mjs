@@ -188,3 +188,14 @@ test('the sample phones on the first screen fit and stay clear of the button abo
  for(const card of cards){assert.ok(card.right<=width,'cut off at '+width);for(const other of [button,sentence])assert.ok(card.left>=other.right||card.right<=other.left||card.top>=other.bottom||card.bottom<=other.top,'covered at '+width)}
  }
 });
+test('on a phone every new page shows the whole product before any scrolling',async t=>{
+ const page=await visit(t),pages=await page.evaluate(()=>{const d={...defaults,...starter('I make soy candles in amber, fig and cedar for $24 called Ember & Oak. Email hi@ember.example')};return Object.keys(designs).map(template=>[template,page({...d,template,scheme:''})])});
+ const phone=await (await page.context().browser().newContext({viewport:{width:390,height:700},reducedMotion:'reduce'})).newPage();t.after(()=>phone.context().close());
+ for(const [name,html] of pages){await phone.setContent(html);const [product,bar]=await phone.evaluate(()=>[document.querySelector('.hero .lpObj').getBoundingClientRect().bottom,document.querySelector('.bar').getBoundingClientRect().top]);assert.ok(product<=bar,name+' hides the product: '+product+' of '+bar)}
+});
+test('on a phone the promo comes before its settings, plays when tapped, and Edit leaves the order button free',async t=>{
+ const page=await visit(t,{width:390,height:844});await make(page,idea+' Email hi@ember.example');await page.click('#motion');await page.waitForFunction(()=>!document.querySelector('#playMovie').disabled);
+ const [movie,options]=await page.evaluate(()=>[document.querySelector('.movie').getBoundingClientRect().bottom,$('promoOptions').getBoundingClientRect().top]);assert.ok(movie<=options);
+ await page.click('.movie');assert.equal(await page.textContent('#playMovie'),'Pause');await page.click('.movie');assert.equal(await page.textContent('#playMovie'),'Play');
+ await page.click('#web');const edit=await page.locator('#openSheet').boundingBox(),order=await page.frameLocator('#device iframe').locator('.bar .buy').boundingBox();assert.ok(edit.y+edit.height<=order.y);
+});
