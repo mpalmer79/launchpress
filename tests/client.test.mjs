@@ -1,23 +1,13 @@
-import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const source=['app','photos','media','sales','motion','studio','cloud','files'].map(n=>readFileSync('frontend/'+n+'.js','utf8')).join('\n');
+import {browser as open} from './browser.mjs';
 let cloud={revision:0};
-function browser(seed,{account='',storage={}}={}){
- const el={},document={querySelector:()=>({content:account}),querySelectorAll:()=>[],getElementById:k=>el[k]??={value:'',validity:{valid:true},addEventListener(){},style:{},options:[],replaceChildren(...args){this.options=args},querySelectorAll(){return[]},firstChild:{style:{}},showModal(){},close(){}}};
- const localStorage={getItem:k=>localStorage[k]??null,setItem:(k,v)=>localStorage[k]=v,removeItem:k=>delete localStorage[k],...storage};
- if(seed)localStorage.press2=seed;
- document.getElementById('idea').value='Sell a hiking guide for families at $19 called Trail Notes.';
- document.getElementById('theme').options=[{value:'Alpine sunset'},{value:'Indigo orbit'},{value:'Citrus studio'}];el.theme.selectedIndex=0;
- const fetch=async(url,{body,method})=>{
+const send=async(url,{body,method})=>{
  if(body){let d=JSON.parse(body);if(d.revision!==cloud.revision)return new Response(null,{status:409});if(method==='DELETE')cloud={revision:cloud.revision+1,data:null};else cloud={...d,revision:cloud.revision+1,modified:new Date().toISOString()}}
  return Response.json(cloud)
- };
- const ctx=vm.createContext({document,localStorage,fetch,confirm:()=>true,URL,crypto,TextEncoder,btoa,Option:function(t,v){this.value=v}});
- vm.runInContext(source,ctx);
- return {el,localStorage,run:code=>vm.runInContext(code,ctx)}
-}
+};
+const browser=(seed,options)=>open(seed,{send,...options});
 test('legacy project and paid order survive cloud transfer and stale save',async()=>{
  let initial=browser();let sample=JSON.parse(initial.localStorage.press2);
  sample.projects[0].brand='Field Guide';
@@ -25,7 +15,7 @@ test('legacy project and paid order survive cloud transfer and stale save',async
  let first=browser(JSON.stringify(sample)),second=browser();
  await first.el.cloudButton.onclick();await first.el.uploadCloud.onclick();
  assert.equal(cloud.revision,1);
- await second.el.cloudButton.onclick();assert.equal(second.el.uploadCloud.disabled,true);second.el.readCloud.onclick();
+ await second.el.cloudButton.onclick();assert.equal(second.el.uploadCloud.disabled,true);await second.el.readCloud.onclick();
  assert.equal(second.el.brand.value,'Field Guide');assert.equal(second.run('ordersForProject()[0].state'),'Paid');
  assert.ok(second.localStorage.pressRecovery);
  assert.equal(second.run("page(projects[active]).includes('buyer@example.org')"),false);

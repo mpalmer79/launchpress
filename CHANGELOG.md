@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Custom photos in the cloud copy are stored as separate private files, so they no longer count toward the 1.5 MB workspace limit. Unused photos are cleared by later saves, and deleting the cloud copy deletes its photos.
+- Loading a cloud copy that does not fit in browser storage now explains the problem and keeps the earlier recovery copy.
+
+### Upgrade notes
+
+- No database migration. The existing `BUCKET` binding is used.
+- Older cloud copies still load. Their photos move on the next cloud save. Backups keep photos inside the file, as before.
+- Tabs still open on 1.7 cannot load a copy saved by this version until they are reloaded. Rolling the site back to 1.7 has the same effect on those copies.
+
 ## 1.7.0
 
 ### Fixed
