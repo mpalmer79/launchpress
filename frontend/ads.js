@@ -32,11 +32,21 @@ function drawStudio(canvas,m,images,scene,s=99){
  o={lh:1.3,size:40,color:k.ink,...o};const f=fit(text,bw,bh,o);measure('',f.size,o);
  c.fillStyle=o.color;c.textBaseline='alphabetic';c.textAlign=o.center?'center':'left';
  const start=(o.up?y-f.total:o.mid?y+(bh-f.total)/2:y)+f.cap;
- f.lines.forEach((line,i)=>c.fillText(line,x+(o.center?bw/2:0),start+i*f.size*o.lh));
+ const base=i=>start+i*f.size*o.lh;
+ if(!o.rise||s>=9)f.lines.forEach((line,i)=>c.fillText(line,x+(o.center?bw/2:0),base(i)));
+ else{
+ // In motion each word climbs into place from behind its own line.
+ const count=f.lines.join(' ').split(' ').length,step=Math.min(.1,.6/count);let n=0;c.textAlign='left';
+ f.lines.forEach((line,i)=>{
+ const left=x+(o.center?(bw-measure(line,f.size,o))/2:0);let done='';c.save();c.beginPath();c.rect(x-w,base(i)-f.size*(o.head&&m.caps?.95:1),w*3,f.size*1.3);c.clip();
+ for(const word of line.split(' ')){const e=ease((s-.2-step*n++)/.7);if(e>0)c.fillText(word,left+(done?measure(done+' ',f.size,o):0),base(i)+(1-e)*f.size*1.35);done+=(done?' ':'')+word}
+ c.restore()
+ })
+ }
  return f.total
  }
  function picture(i,x,y,bw,bh,clip){
- const img=images[i%images.length],zoom=1+Math.min(s,8)*.012*(s===99?0:1),r=zoom*Math.max(bw/img.naturalWidth,bh/img.naturalHeight),iw=img.naturalWidth*r,ih=img.naturalHeight*r;
+ const img=images[i%images.length],zoom=s>=9?1:1+.14*(1-ease(s/1.3))+s*.016,r=zoom*Math.max(bw/img.naturalWidth,bh/img.naturalHeight),iw=img.naturalWidth*r,ih=img.naturalHeight*r;
  c.save();clip();c.clip();c.drawImage(img,x+(bw-iw)/2,y+(bh-ih)/2,iw,ih);c.restore()
  }
  function shaped(i,x,y,bw,bh){
@@ -67,7 +77,7 @@ function drawStudio(canvas,m,images,scene,s=99){
  if(!o.quiet)enter(0,()=>write(m.brand,x,y,bw,50*u,{size:(m.caps?48:42)*u,head:true,color,lh:1,max:1,center:o.center}));
  const head=o.quiet?0:86*u,room=bh-head-footer-34*u,eye=o.eyebrow&&room>200*u?84*u:0;
  const f=fit(o.title,bw,room-eye,{size:o.size*u,head:true,lh:m.lh});
- enter(1,()=>write(o.title,x,foot-footer-34*u,bw,room-eye,{size:o.size*u,head:true,color:o.titleColor||color,lh:m.lh,up:true,center:o.center}));
+ write(o.title,x,foot-footer-34*u,bw,room-eye,{rise:true,size:o.size*u,head:true,color:o.titleColor||color,lh:m.lh,up:true,center:o.center});
  if(eye)enter(2,()=>write(o.eyebrow,x,foot-footer-34*u-f.total-34*u,bw,eye-24*u,{size:33*u,color:o.soft||color,up:true,lh:1.25,max:2,center:o.center}))
  }
  c.save();c.fillStyle=k.bg;c.fillRect(0,0,w,h);
@@ -113,12 +123,12 @@ function drawStudio(canvas,m,images,scene,s=99){
  }
  }
  if(scene==='headline'||scene==='offer'){
- const dark=name==='Nocturne',light=name==='Atelier',back=dark||light?k.bg:k.accent,ink=dark||light?k.ink:k.onAccent;
+ const move=s>=9?0:1-ease(s/1.6),drift=s>=9?0:s*.02,dark=name==='Nocturne',light=name==='Atelier',back=dark||light?k.bg:k.accent,ink=dark||light?k.ink:k.onAccent;
  c.fillStyle=back;c.fillRect(0,0,w,h);
- if(dark){glow(w/2,h*1.02,Math.max(w,h)*.75,'aa');glow(w/2,-h*.1,Math.max(w,h)*.45,'44')}
- if(light){c.fillStyle=k.soft;const r=Math.min(w,h)*.43;c.beginPath();c.moveTo(w/2-r,h);c.lineTo(w/2-r,h*.16+r);c.arc(w/2,h*.16+r,r,Math.PI,0);c.lineTo(w/2+r,h);c.fill()}
- if(name==='Market'){c.fillStyle=k.pop;c.globalAlpha=.22;c.beginPath();c.arc(w*.92,h*.06,Math.min(w,h)*.3,0,7);c.arc(w*.02,h*.98,Math.min(w,h)*.24,0,7);c.fill();c.globalAlpha=1}
- if(name==='Grid'){c.strokeStyle=k.onAccent;c.globalAlpha=.3;c.lineWidth=2*u;for(let i=1;i<4;i++){c.beginPath();c.moveTo(w*i/4,0);c.lineTo(w*i/4,h);c.stroke()}c.globalAlpha=1}
+ if(dark){glow(w*(.5+drift*2-move*.4),h*1.02,Math.max(w,h)*(.75+drift),'aa');glow(w/2,-h*.1,Math.max(w,h)*.45,'44')}
+ if(light){c.fillStyle=k.soft;const r=Math.min(w,h)*(.43+drift*.4),peak=h*(.16-drift*.3+move*.6);c.beginPath();c.moveTo(w/2-r,h);c.lineTo(w/2-r,peak+r);c.arc(w/2,peak+r,r,Math.PI,0);c.lineTo(w/2+r,h);c.fill()}
+ if(name==='Market'){c.fillStyle=k.pop;c.globalAlpha=.22;c.beginPath();c.arc(w*.92,h*.06,Math.min(w,h)*(.3*(1-move)+drift),0,7);c.arc(w*.02,h*.98,Math.min(w,h)*(.24*(1-move)+drift),0,7);c.fill();c.globalAlpha=1}
+ if(name==='Grid'){c.strokeStyle=k.onAccent;c.globalAlpha=.3;c.lineWidth=2*u;for(let i=1;i<4;i++){c.beginPath();c.moveTo(w*i/4,0);c.lineTo(w*i/4,h*(1-move));c.stroke()}c.globalAlpha=1}
  if(name==='Fieldbook')frame(30*u,30*u,w-60*u,h-60*u,k.onAccent);
  const offer=scene==='offer';
  words(pad*1.15,top*1.1,w-2.3*pad,h-(top+low)*1.1,ink,{size:(light||dark?200:250)*(wide?1.3:1),title:offer?m.item:m.title,eyebrow:offer?m.who:m.eyebrow,titleColor:light?k.link:ink,button:dark||light?k.accent:k.onAccent,buttonInk:dark||light?k.onAccent:k.accent})
@@ -128,7 +138,7 @@ function drawStudio(canvas,m,images,scene,s=99){
  c.fillStyle=back;c.fillRect(0,0,w,h);if(name==='Nocturne')glow(w*.5,0,Math.max(w,h)*.6,'77');
  const items=m.items.slice(0,wide?4:6),lw=wide?w*.36:w-2*pad,hh=wide?h-top-low:(tall?250:190)*u;
  enter(0,()=>write(m.brand,pad,top,lw,50*u,{size:(m.caps?48:42)*u,head:true,color:ink,lh:1,max:1}));
- enter(1,()=>write(m.included,pad,top+88*u,lw,hh-88*u,{size:(wide?130:120)*u,head:true,color:name==='Market'?k.link:ink,lh:m.lh}));
+ write(m.included,pad,top+88*u,lw,hh-88*u,{rise:true,size:(wide?130:120)*u,head:true,color:name==='Market'?k.link:ink,lh:m.lh});
  const x=wide?w*.46:pad,y=wide?top:top+hh+(tall?60:26)*u,bw=wide?w-x-pad:w-2*pad,foot=(wide?0:104)*u,room=h-y-low-foot,rh=Math.min(room/items.length,(tall?250:176)*u),gap=name==='Market'?16*u:0,start=y+(wide?(room-rh*items.length)/2:0);
  items.forEach((item,i)=>enter(2+i,()=>{
  const ry=start+i*rh;
@@ -145,11 +155,12 @@ function drawStudio(canvas,m,images,scene,s=99){
 }
 function drawMovie(canvas,m,images,time){
  const n=m.scenes.length,len=m.duration/n,t=Math.min(m.duration-.0001,Math.max(0,time)),i=Math.floor(t/len),s=t-i*len,cut=.55;
- const hold=Math.max(s,0);
+ // A new scene waits for the old words to clear before its own arrive.
+ const hold=i&&m.transition!=='Cut'?Math.max(s-.35,0):s;
  if(!i||s>=cut||m.transition==='Cut'){drawStudio(canvas,m,images,m.scenes[i],hold);return}
  const p=s/cut,e=p*p*(3-2*p),off=canvas.spare||(canvas.spare=document.createElement('canvas')),c=canvas.getContext('2d');
  off.width=m.w;off.height=m.h;
- drawStudio(canvas,m,images,m.scenes[i-1],len+s);drawStudio(off,m,images,m.scenes[i],hold);
+ drawStudio(canvas,m,images,m.scenes[i-1],len+s-(i>1?.35:0));drawStudio(off,m,images,m.scenes[i],hold);
  c.save();if(m.transition==='Wipe'){c.beginPath();c.rect(0,m.h*(1-e),m.w,m.h);c.clip()}else c.globalAlpha=e;
  c.drawImage(off,0,0);c.restore()
 }
