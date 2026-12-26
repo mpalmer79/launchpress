@@ -11,7 +11,7 @@ test('the first sentence understands scents and flavors, and leaves other lists 
  ])assert.deepEqual(get('(({item,choices,features})=>[item,choices||"",features])('+start(t)+')'),[item,choices,features],t)
 });
 test('new pages get the extras from the seller’s own words, and older pages do not change',()=>{
- const full=page(candles);for(const part of ['class=band','class="opts drawn"','class=how','class=peek'])assert.ok(full.includes(part),part);assert.equal(full.match(/<li><svg viewBox="100 100/g).length,3);
+ const full=page(candles);for(const part of ['class=band','class="opts drawn"','class=how','class=peek'])assert.ok(full.includes(part),part);assert.equal(full.match(/<li data-pick="Scent" data-value="\w+"><svg viewBox="100 100/g).length,3);
  assert.ok(!full.includes('data-edit')&&!/undefined|NaN/.test(full));
  const old=page(candles,{extras:'None'});for(const part of ['class=band','class="opts drawn"','class=how','class=peek','.band{'])assert.ok(!old.includes(part),part);assert.ok(old.includes('<section class=opts id=choices>'));
  // A project saved before has no such field, and its drawing stays the one it had.
@@ -29,10 +29,17 @@ test('every drawn choice can be told from what is behind it, in every color set'
 });
 test('a choice shows its own photo once every one has it, and the photo follows its name',()=>{
  const pic=n=>'data:image/webp;base64,'+Buffer.from('RIFF000'+n+'WEBP').toString('base64'),own={media:'custom',picture:pic(9),shotNames:'Amber\nFig\nCedar',shotA:pic(1),shotB:pic(2),shotC:pic(3)};
- const all=page(candles,own),tiles=all.match(/<ul class=tiles.*?<\/ul>/s)[0];assert.deepEqual([...tiles.matchAll(/src="([^"]+)">(\w+)/g)].map(m=>[m[2],m[1]]),[['Amber',pic(1)],['Fig',pic(2)],['Cedar',pic(3)]]);
+ const all=page(candles,own),tiles=all.match(/<ul class=tiles.*?<\/ul>/s)[0];assert.deepEqual([...tiles.matchAll(/src="([^"]+)"><span>(\w+)/g)].map(m=>[m[2],m[1]]),[['Amber',pic(1)],['Fig',pic(2)],['Cedar',pic(3)]]);
  assert.ok(!page(candles,{...own,shotC:''}).includes('class=tiles'),'one missing: plain buttons');assert.ok(!page(candles,{...own,extras:'None'}).includes(pic(1)));
  assert.deepEqual(get('photoNames({...fields(),...'+start(candles)+',choices:"Size: S, L\\nColor: Navy, Cream +5",others:"Bowls: 30"})'),['Bowls','Navy','Cream']);
 });
 test('the last section always ends with space or a picture, so its button never sits on the edge',()=>{
  for(const media of [{},{media:'custom',picture:'data:image/webp;base64,UklGRg=='},{media:'custom',picture:'data:image/webp;base64,UklGRg==',cutouts:'picture'}])assert.match(page(candles,media),/<section class="?[^>]*close[^>]*>.*class="?peek.*<\/section>/s)
+});
+test('an ad and the promo show every color or scent, unless the shop sells other things too',()=>{
+ const model=(t,more={})=>get('adModel({...fields(),...'+start(t)+',...'+JSON.stringify(more)+'})'),m=model(candles);
+ assert.deepEqual(m.tiles.map(t=>[t.name,t.price,t.at]),[['Amber','',1],['Fig','',2],['Cedar','',3]]);assert.equal(m.images.length,4);assert.ok(m.images[2].includes(encodeURIComponent('xmlns=')));assert.equal(m.rangeTitle,'Choose yours');assert.ok(m.scenes.includes('range'));
+ assert.deepEqual(get('layoutsFor({...fields(),...'+start(candles)+'}).find(x=>x[0]==="range")'),['range','Every choice']);
+ assert.equal(model(candles,{extras:'None'}).tiles,undefined);assert.equal(model(candles,{choices:'Size: Small, Large'}).tiles,undefined);assert.deepEqual(model(candles,{others:'Matches: 3'}).tiles.map(t=>t.name),['Soy candles','Matches']);
+ assert.equal(get('adModel(aboutOffer({...fields(),...'+start(candles)+'},{name:"Matches",price:"$3",url:""}))').tiles,undefined)
 });

@@ -15,7 +15,7 @@ function choicesOf(d){
 // A dot of color for the colors everyone agrees on. The last word decides, so "forest green" is green.
 const dyes={black:'#1b1b1b',white:'#ffffff',red:'#c8322b',blue:'#2f62b5',navy:'#1f2c50',green:'#3d7a4c',olive:'#74763a',yellow:'#efc132',orange:'#e2782c',pink:'#e79ab0',purple:'#74509c',brown:'#78502f',tan:'#c9a67a',beige:'#dfd0b3',cream:'#f5ecd6',grey:'#8b8d90',gray:'#8b8d90',gold:'#c79b3b',silver:'#c0c4c8',teal:'#24787a',terracotta:'#c4633f',burgundy:'#6d1f33',maroon:'#6b2230',rust:'#a8492a',sepia:'#8a6a4a',mustard:'#cf9b2c',charcoal:'#3c3f43',turquoise:'#3aa6a3',coral:'#ee7b63',sage:'#9caf8b',ivory:'#f6f0df',khaki:'#a89a6a',indigo:'#3b3a7c',violet:'#7a55b0',lilac:'#bfa3d1',copper:'#b06a3c'};
 const dyeOf=(name,label)=>/colou?r|glaze|finish/i.test(name)?dyes[label.replace(/ \+.*$/,'').toLowerCase().split(/\s+/).at(-1)]:'';
-const choicesHtml=(d,mark)=>{const list=choicesOf(d);return list.length?'<section class='+(list.some(c=>drawnChoice(d,c))?'"opts drawn"':'opts')+' id=choices><h2>'+tell(d,'Choose yours')+'</h2><div'+mark('choices')+'>'+list.map(c=>'<div><h3>'+esc(c.name)+'</h3><ul'+(drawnChoice(d,c)?' class=tiles style="max-width:'+c.values.length*420+'px"':'')+'>'+c.values.map(v=>{if(drawnChoice(d,c))return '<li>'+choiceArt(d,c.name,v.label)+esc(v.label)+'</li>';const dye=dyeOf(c.name,v.label);return '<li>'+(dye?'<i style="background:'+dye+'"></i>':'')+esc(v.label)+'</li>'}).join('')+'</ul></div>').join('')+'</div></section>':''};
+const choicesHtml=(d,mark)=>{const list=choicesOf(d);return list.length?'<section class='+(list.some(c=>drawnChoice(d,c))?'"opts drawn"':'opts')+' id=choices><h2>'+tell(d,'Choose yours')+'</h2><div'+mark('choices')+'>'+list.map(c=>'<div><h3>'+esc(c.name)+'</h3><ul'+(drawnChoice(d,c)?' class=tiles style="max-width:'+c.values.length*420+'px"':'')+'>'+c.values.map(v=>{if(drawnChoice(d,c))return '<li data-pick="'+esc(c.name)+'" data-value="'+esc(v.label)+'">'+choiceArt(d,c.name,v.label)+'<span>'+esc(v.label)+'</span></li>';const dye=dyeOf(c.name,v.label);return '<li>'+(dye?'<i style="background:'+dye+'"></i>':'')+esc(v.label)+'</li>'}).join('')+'</ul></div>').join('')+'</div></section>':''};
 function paintChoices(d){
  const lines=String(d.choices||'').split('\n').map(x=>x.trim()).filter(Boolean),bad=lines.find(x=>!choicesOf({...d,choices:x}).length);
  $('choicesNote').textContent=bad?'\u201c'+bad.slice(0,40)+'\u201d needs a name, a colon and at least two choices, such as Size: Small, Large.':lines.length>3?'Only the first three lines are used.':'One kind per line. Add a plus and a number if one costs more. For the main product.'+(d.pay&&lines.length?' Buyers pick at your checkout, so offer the same choices there.':'')
@@ -29,7 +29,7 @@ function basketItems(d){
 }
 // Copied into exported pages with toString(). It must not use outside variables.
 function basketOrder(o){
- const form=document.getElementById('order'),t=o.words,rows=[...form.querySelectorAll('li')],find=k=>form.querySelector('[data-part='+k+']'),counts=rows.map(()=>0);
+ const form=document.getElementById('order'),t=o.words,rows=[...form.querySelectorAll('ul>li')],find=k=>form.querySelector('[data-part='+k+']'),counts=rows.map(()=>0);
  const first=o.items[0],[y,m,day]=(first.ends||'').split('-');if(first.ends&&new Date()>=new Date(y,m-1,+day+1))o.items[0]={...first,...first.full};
  // One row of menus for each piece, so two of a kind can differ.
  const sets=o.items.map(()=>[]),needs=()=>sets.flatMap((set,i)=>set.slice(0,counts[i])).flat().filter(x=>!x.value);
@@ -54,9 +54,16 @@ function basketOrder(o){
  function show(){
  counts.forEach((_,i)=>menus(i));if(find('need')&&!needs().length)find('need').textContent='';
  const {picked,sum,body}=text();rows.forEach((r,i)=>{r.querySelector('output').textContent=counts[i];r.querySelector('button').disabled=!counts[i]});
- find('sum').textContent=sum;find('after').hidden=!picked.length;find('send').href='mailto:'+o.email+'?subject='+encodeURIComponent(o.subject)+'&body='+encodeURIComponent(body.replace(/\n/g,'\r\n'))
+ tiles.forEach(paint=>paint());find('sum').textContent=sum;find('after').hidden=!picked.length;find('send').href='mailto:'+o.email+'?subject='+encodeURIComponent(o.subject)+'&body='+encodeURIComponent(body.replace(/\n/g,'\r\n'))
  }
  rows.forEach((r,i)=>r.querySelectorAll('button').forEach((b,up)=>b.onclick=()=>{counts[i]=Math.min(99,Math.max(0,counts[i]+(up?1:-1)));show()}));
+ // The pictures of colors and scents add that one to the order, and count how many are in it.
+ const tiles=[...document.querySelectorAll('.tiles li[data-pick]')].flatMap(li=>{
+ const k=(o.items[0].picks||[]).findIndex(p=>p.name===li.dataset.pick),value=li.dataset.value;if(k<0)return [];
+ const b=document.createElement('button'),n=document.createElement('em');b.type='button';b.setAttribute('aria-label',t.addItem.replace('{}',()=>value));b.append(...li.childNodes,n);li.append(b);
+ b.onclick=()=>{let set=sets[0].find(x=>!x[k].value);if(!set){if(counts[0]>98)return;counts[0]++;menus(0);set=sets[0].at(-1)}set[k].value=value;set[k].removeAttribute('aria-invalid');show()};
+ return [()=>{const many=sets[0].filter(x=>x[k].value===value).length;n.textContent=many||'+';b.classList.toggle('in',many>0)}]
+ });
  find('name').oninput=find('note').oninput=show;find('send').addEventListener('click',stop);
  find('copy').onclick=async e=>{
  if(stop(e))return;

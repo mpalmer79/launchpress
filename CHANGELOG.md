@@ -13,6 +13,8 @@
 - An order form for shops that take orders by email: buyers pick amounts of each product, see the total and send one email. New shops have it on. Existing pages change only if you turn it on.
 - New pages have more below the first screen: a strip of the shop's own words that slides with the scroll, a drawing for each color, scent or flavor, how to order by email, and the product in the last section. Pages made before keep their look until you turn on "Extra pictures" under Design.
 - With your own photos, the page ends with one, and each color, scent or flavor can have a photo of its own, under Words.
+- Buyers can tap a picture of a color or scent to add it to their order. The steps stand beside the order form.
+- A new ad and promo scene shows every color, scent or flavor.
 - Five new drawings: bag, boots, shoes, jar and wooden board.
 - The first sentence understands scents and flavors: "soy candles in amber, fig and cedar".
 - A paid plan for a site of your own, through Paddle in test mode. Designing and backups are free. Downloads and saving to the cloud need the plan. Off unless you set it up, and OpenAI Sites is unchanged.
