@@ -169,3 +169,16 @@ test('a shop with photos can give each scent its own, which follows a new name',
  // No button may touch the edge of the last section.
  assert.ok(await frame.locator('.close').evaluate(s=>s.getBoundingClientRect().bottom-s.querySelector('.buy').getBoundingClientRect().bottom)>40)
 });
+test('a buyer taps the scents they want and they land in the order',async t=>{
+ const page=await visit(t);await make(page,'I make soy candles in amber, fig and cedar for $24 called Ember & Oak. Email hi@ember.example');
+ const buyer=await page.context().browser().newContext({viewport:{width:390,height:800},reducedMotion:'reduce'}),shop=await buyer.newPage(),plain=html=>shop.setContent(html);
+ await plain(await page.evaluate(()=>globalThis.page({...fields(),choices:'Size: Small, Large +5\nScent: Amber, Fig, Cedar'})));
+ const fig=shop.getByRole('button',{name:'Add Fig to your order'}),send=async()=>decodeURIComponent(await shop.locator('[data-part=send]').getAttribute('href'));
+ await fig.click();await fig.click();await shop.getByRole('button',{name:'Add Cedar to your order'}).click();assert.equal(await fig.locator('em').textContent(),'2');assert.equal(await shop.locator('#order output').first().textContent(),'3');
+ assert.deepEqual(await shop.getByLabel(/^Scent/).evaluateAll(all=>all.map(x=>x.value)),['Fig','Fig','Cedar']);
+ await shop.getByLabel('Size, Soy candles 1').selectOption('Large +$5');assert.match(await send(),/3 x Soy candles[^]*Large \+\$5, Fig[^]*Total before delivery: \$77/);
+ // An amount added with the plus button waits for its scent, and the next tap fills it.
+ await shop.getByRole('button',{name:'One more: Soy candles'}).click();await shop.getByRole('button',{name:'Add Amber to your order'}).click();assert.equal(await shop.locator('#order output').first().textContent(),'4');
+ for(const look of ['Atelier','Poster','Grid','Nocturne','Market','Fieldbook'])for(const width of [390,1100]){await shop.setViewportSize({width,height:800});await plain(await page.evaluate(look=>globalThis.page({...fields(),template:look,scheme:''}),look));await shop.locator('.tiles button').first().click();await shop.locator('.both .how').waitFor();await fits(shop);await accessible(shop,look+' order at '+width)}
+ await buyer.close()
+});
