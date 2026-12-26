@@ -36,6 +36,8 @@ export async function make(page,text=idea,look=0,open=true){
 export const fits=async page=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nothing scrolls sideways');
 const axe=readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8');
 export async function accessible(page,label){
+ // Colors are measured once things have landed, not while they fade in. Endless and scroll-driven motion is not waited for.
+ await page.waitForFunction(()=>document.getAnimations().every(a=>a.timeline!==document.timeline||a.effect.getComputedTiming().endTime===Infinity||a.playState==='finished'||a.playState==='idle'));
  // The page's own security policy blocks added scripts, so axe is evaluated instead of inserted.
  await page.evaluate(axe);
  const found=await page.evaluate(()=>axe.run(document,{iframes:false,runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa']}).then(r=>r.violations.map(v=>v.id+': '+v.nodes.slice(0,3).map(n=>n.target+' '+(n.any[0]?.message||'')).join(' | '))));

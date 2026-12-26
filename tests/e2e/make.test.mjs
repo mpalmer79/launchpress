@@ -12,8 +12,7 @@ for(const [name,width,height] of [['desktop',1360,850],['phone',390,844]])test('
  await accessible(page,'looks');
  await page.locator('#wLooks button').nth(2).click();
  await page.getByText('Ember & Oak is ready').waitFor();await fits(page);
- // Colors are measured once the tiles have landed, not while they fade in.
- await page.waitForFunction(()=>[...document.querySelectorAll('.tile')].every(t=>t.getAnimations().every(a=>a.playState==='finished')));await accessible(page,'board');await page.click('#web');
+ await accessible(page,'board');await page.click('#web');
  const frame=page.frameLocator('#device iframe');
  await frame.getByRole('heading',{name:'Light one and stay in.'}).waitFor();await fits(page);
  await page.reload();await frame.getByRole('heading',{name:'Light one and stay in.'}).waitFor();
