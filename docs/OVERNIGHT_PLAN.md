@@ -62,5 +62,6 @@ After items 3, 6 and 9: a fresh walkthrough and a re-rank, logged below.
 - Strict review of the whole change found three problems, all fixed: photos could be cleared while another tab could still undo to them, backups over 10 MB could not be imported, and "and more" could follow a complete list.
 - One browser test failed only in Actions. The likely cause is Chrome's own scroll adjustment, so the test now switches that off and still demands an exact match.
 - Second round, after the owner asked for more wow: launch board, living drawings, photo colors, logo marks, Surprise me, MP4 promos, and tests in Firefox and WebKit.
+- Third round (2.1): things to print with QR codes, and scenes that show the designs on a street, at a market and on a parcel. Scenes are drawn, not photos, so there is nothing to license.
 - The board opens after a look is picked because it is the moment that sells the product: one sentence, then a whole launch.
 - Left for later, in order: page hosting, currencies, uploading a logo.

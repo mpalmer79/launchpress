@@ -166,3 +166,12 @@ test('the PDF has one page per picture at its true size, and its index points at
  const rows=[...out.slice(start).matchAll(/^(\d{10}) 00000 n $/gm)];assert.equal(rows.length,8);
  rows.forEach((m,i)=>assert.ok(out.slice(Number(m[1])).startsWith((i+1)+' 0 obj')))
 });
+test('scenes draw every piece for all six designs, with and without a link',()=>{
+ const b=browser();
+ b.run(`var used,ops;document.createElement=()=>({width:10,height:10});
+ var ctx2d=new Proxy({},{get:(t,k)=>k in t?t[k]:/Gradient$/.test(k)?()=>({addColorStop:(at,color)=>{if(!/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(color))throw Error('bad color '+color)}}):(...a)=>{ops++;if(a.some(v=>typeof v==='number'&&!Number.isFinite(v)))throw Error('bad number in '+k)},set:(t,k,v)=>(t[k]=v,true)})`);
+ for(const template of ['Atelier','Poster','Grid','Nocturne','Market','Fieldbook'])for(const [id,want] of [['street',['flyer']],['stall',['sign','sticker']],['parcel',['sticker','thanks','cardback','card']]]){
+  b.run("used=[];ops=0;drawScene({getContext:()=>ctx2d},'"+id+"',{...fields(),template:'"+template+"',scheme:Object.keys(designs['"+template+"'].sets)[0]},(c,k)=>{used.push(k);c.width=100;c.height=140},{width:50,height:40})");
+  assert.deepEqual(get(b,'used'),want);assert.ok(b.run('ops')>40)
+ }
+});

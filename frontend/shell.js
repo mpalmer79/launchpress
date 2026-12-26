@@ -87,8 +87,9 @@ function showAds(d){
  $('graphic').onclick=()=>saveAd(d);$('dimensions').onchange=e=>{formatIndex=Number(e.target.value);render();$('dimensions').focus({preventScroll:true})};return
  }
  const list=adLayouts.filter(([id])=>id!=='list'||listOf(d.features).length);
- paint(stage,'<div class=seg role=group aria-label="Ad size">'+formats.map(([label,w,h],i)=>'<button type=button data-key=f'+i+' data-format='+i+' aria-pressed='+(i===formatIndex)+'>'+label+'<small>'+w+' × '+h+'</small></button>').join('')+'</div><div class="adGrid f'+formatIndex+'">'+list.map(([id,label])=>'<figure><canvas data-scene='+id+' width='+formats[formatIndex][1]+' height='+formats[formatIndex][2]+' role=img aria-label="'+label+' ad"></canvas><figcaption><b>'+label+'</b><button type=button data-save='+id+'>Save PNG</button></figcaption></figure>').join('')+'</div><div id=printBox></div><h2>Words to go with them</h2><div class=wordGrid id=wordGrid></div>');
- paint($('wordGrid'),words);paint($('printBox'),printHtml(d));
+ paint(stage,'<div class=seg role=group aria-label="Ad size">'+formats.map(([label,w,h],i)=>'<button type=button data-key=f'+i+' data-format='+i+' aria-pressed='+(i===formatIndex)+'>'+label+'<small>'+w+' × '+h+'</small></button>').join('')+'</div><div class="adGrid f'+formatIndex+'">'+list.map(([id,label])=>'<figure><canvas data-scene='+id+' width='+formats[formatIndex][1]+' height='+formats[formatIndex][2]+' role=img aria-label="'+label+' ad"></canvas><figcaption><b>'+label+'</b><button type=button data-save='+id+'>Save PNG</button></figcaption></figure>').join('')+'</div><div id=worldBox></div><div id=printBox></div><h2>Words to go with them</h2><div class=wordGrid id=wordGrid></div>');
+ paint($('wordGrid'),words);paint($('printBox'),printHtml(d));paint($('worldBox'),scenesHtml());
+ sceneTools(d).then(draw=>{if(run===adRun)for(const c of stage.querySelectorAll('canvas[data-world]'))draw(c,c.dataset.world)}).catch(()=>{});
  printTools(d).then(draw=>{if(run===adRun)for(const c of stage.querySelectorAll('canvas[data-paper]'))draw(c,c.dataset.paper)}).catch(()=>{});
  const m=adModel(d);
  readyModel(m).then(images=>{if(run===adRun)for(const c of stage.querySelectorAll('canvas[data-scene]'))drawStudio(c,m,images,c.dataset.scene)}).catch(()=>{$('status').textContent='A photo could not be drawn. Choose another main photo.'})

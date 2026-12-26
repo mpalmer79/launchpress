@@ -8,6 +8,7 @@ const boardHtml=()=>'<div class=boardHead><div><h1 id=boardTitle></h1><p id=boar
  +tile('promo','Open the promo','motion','<canvas id=boardPromo width=1080 height=1080></canvas>')
  +tile('ad1','Open the ads','ads','<canvas data-ad=headline width=1080 height=1080></canvas>')
  +tile('ad2','Open the ads','ads','<canvas data-ad=split width=1080 height=1080></canvas>')
+ +tile('world','See it on the street','world','<canvas data-world=street></canvas>')+tile('world','See it at a market','world','<canvas data-world=stall></canvas>')
  +tile('card','Open things to print','print','<canvas data-paper=card></canvas><canvas data-paper=cardback></canvas>')+'<div class="tile t-logo" id=boardLogo></div><div class="tile t-colors" id=boardColors></div><div class="tile t-type" id=boardType></div></div>';
 function showBoard(d){
  const stage=$('stage'),l=look(d),m=adModel(d,0),run=++adRun,fresh=stage.className!=='boardView';
@@ -24,6 +25,7 @@ function showBoard(d){
  readyModel(m).then(images=>{
  if(stopped||run!==adRun)return;
  printTools(d).then(draw=>{if(!stopped&&run===adRun)for(const c of stage.querySelectorAll('canvas[data-paper]'))draw(c,c.dataset.paper)}).catch(()=>{});
+ sceneTools(d).then(draw=>{if(!stopped&&run===adRun)for(const c of stage.querySelectorAll('canvas[data-world]'))draw(c,c.dataset.world)}).catch(()=>{});
  for(const c of stage.querySelectorAll('canvas[data-ad]'))drawStudio(c,m,images,c.dataset.ad);
  const screen=$('boardPromo');if(easy())return drawMovie(screen,m,images,1.6);
  // Half speed frames are plenty for a small tile and keep phones cool. The clock carries on through edits.
@@ -71,11 +73,12 @@ async function boardCanvas(d){
 }
 async function brandFiles(d){
  const bytes=async c=>new Uint8Array(await (await png(c)).arrayBuffer());
- return [['logo/logo.png',await bytes(await logoCanvas(d))],['logo/mark.svg',markOf(d,1024)],['board.png',await bytes(await boardCanvas(d))],['print.pdf',await printPdf(d,prints.map(p=>p[0]))]]
+ const draw=await sceneTools(d),world=[];for(const [id] of scenes){const c=document.createElement('canvas');draw(c,id);world.push(['scenes/'+id+'.png',await bytes(c)])}
+ return [...world,['logo/logo.png',await bytes(await logoCanvas(d))],['logo/mark.svg',markOf(d,1024)],['board.png',await bytes(await boardCanvas(d))],['print.pdf',await printPdf(d,prints.map(p=>p[0]))]]
 }
 $('stage').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||tab!=='board')return;
- if(b.dataset.open){const to=b.dataset.open;tab={phone:'web',print:'ads'}[to]||to;mobile=to==='phone';render();$(tab).focus();if(to==='print')$('printBox').scrollIntoView();return}
+ if(b.dataset.open){const to=b.dataset.open;tab={phone:'web',print:'ads',world:'ads'}[to]||to;mobile=to==='phone';render();$(tab).focus();if(to==='print'||to==='world')$(to+'Box').scrollIntoView();return}
  if(b.dataset.hex){try{await navigator.clipboard.writeText(b.dataset.hex);$('status').textContent=b.dataset.hex+' copied.'}catch{$('status').textContent=b.dataset.hex}return}
  if(b.id==='boardShuffle')return surprise();
  const d=fields(),name=slug(d.brand);
