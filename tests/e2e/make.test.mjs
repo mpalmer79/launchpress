@@ -194,7 +194,7 @@ test('on a phone every new page shows the whole product before any scrolling',as
  for(const [name,html] of pages){await phone.setContent(html);const [product,bar]=await phone.evaluate(()=>[document.querySelector('.hero .lpObj').getBoundingClientRect().bottom,document.querySelector('.bar').getBoundingClientRect().top]);assert.ok(product<=bar,name+' hides the product: '+product+' of '+bar)}
 });
 test('on a phone the promo comes before its settings, plays when tapped, and Edit leaves the order button free',async t=>{
- const page=await visit(t,{width:390,height:844});await make(page,idea+' Email hi@ember.example');await page.click('#motion');await page.waitForFunction(()=>!document.querySelector('#playMovie').disabled);
+ const page=await visit(t,{width:390,height:844});await make(page,idea+' Email hi@ember.example',0,false);await page.click('#motion');await page.waitForFunction(()=>!document.querySelector('#playMovie').disabled);
  const [movie,options]=await page.evaluate(()=>[document.querySelector('.movie').getBoundingClientRect().bottom,$('promoOptions').getBoundingClientRect().top]);assert.ok(movie<=options);
  await page.click('.movie');assert.equal(await page.textContent('#playMovie'),'Pause');await page.click('.movie');assert.equal(await page.textContent('#playMovie'),'Play');
  await page.click('#web');const edit=await page.locator('#openSheet').boundingBox(),order=await page.frameLocator('#device iframe').locator('.bar .buy').boundingBox();assert.ok(edit.y+edit.height<=order.y);

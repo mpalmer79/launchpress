@@ -54,7 +54,7 @@ function soundPlayer(style,seconds){
  // True once sound is really running. Without a sound device it may never start.
  ready(){context||=new AudioContext();return Promise.race([context.resume().then(()=>context?.state==='running',()=>false),new Promise(done=>setTimeout(()=>done(false),2500))])},
  start(from,into){
- this.stop();context||=new AudioContext();context.resume();
+ this.stop();context||=new AudioContext();context.resume().catch(()=>{});
  if(!buffer){const sides=composeSound(style,seconds,context.sampleRate);buffer=context.createBuffer(2,sides[0].length,context.sampleRate);sides.forEach((x,i)=>buffer.copyToChannel(x,i))}
  node=context.createBufferSource();node.buffer=buffer;node.connect(context.destination);out=null;
  if(into){out=context.createMediaStreamDestination();node.connect(out)}
