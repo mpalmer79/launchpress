@@ -15,7 +15,8 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "check": "npm test && npm run typecheck && npm run lint && npm run build",
     "db:generate": "drizzle-kit generate",
-    "e2e": "node tests/e2e/run.mjs"
+    "e2e": "node tests/e2e/run.mjs",
+    "preview": "node scripts/preview-file.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",
