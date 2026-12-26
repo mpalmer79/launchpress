@@ -203,7 +203,7 @@ function drawStudio(canvas,m,images,scene,s=99){
  })
  }
  }
- if(m.cta)enter(2+n,()=>{pill(m.cta,w-pad,h-low,k.accent,k.onAccent,true);if(m.tiles.length>n)write('And more',pad,h-low-58*u,bw*.5,44*u,{size:38*u,max:1})})
+ if(m.cta)enter(2+n,()=>{pill(m.cta,w-pad,h-low,k.accent,k.onAccent,true);if(m.tiles.length>n)write(m.more||'And more',pad,h-low-58*u,bw*.5,44*u,{size:38*u,max:1})})
  }
  // Real words from a customer, as large as they fit.
  if(scene==='quote'){
@@ -242,13 +242,13 @@ const layoutsFor=d=>adLayouts.filter(([id])=>id==='range'?offers(d).length:id===
 let adOffer='';
 function aboutOffer(d,o){
  const shot=shotOf(d,o.name),https=o.url.startsWith('https');
- return {...d,item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',quotes:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||'Ask for a price',price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,cutouts:isCut(d,shot)?'picture':'',pictureB:'',pictureC:'',cover:'0'}
+ return {...d,item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',quotes:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||tell(d,'Ask for a price'),price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,cutouts:isCut(d,shot)?'picture':'',pictureB:'',pictureC:'',cover:'0'}
 }
 const adAbout=d=>{const o=offers(d).find(x=>x.name===adOffer);return o?aboutOffer(d,o):d};
 const adPicker=d=>{const list=offers(d);return list.length?'<label class=adPick>Make it about<select id=adPick data-key=pick><option value="">'+esc(d.item||'Main product')+'</option>'+list.map(o=>'<option value="'+esc(o.name)+'"'+(o.name===adOffer?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>':''};
 // Everything the painter may see. Only public wording goes in: no checkout link, orders or planner numbers.
 function adModel(d,index=formatIndex){
- const [format,w,h]=formats[index],l=look(d),items=listOf(d.features),title=d.headline||d.item||'Your offer',list=frames(d);
+ const [format,w,h]=formats[index],l=look(d),items=listOf(d.features),title=d.headline||d.item||tell(d,'Your offer'),list=frames(d);
  const {bg,ink,accent,soft,pop,onAccent,link:tint}=l,url=link(d),extra=offers(d),priced=!items.length&&extra.length,quote=kindWords(d)[0];
  // With nothing listed as included, the list shows what else there is to buy.
  if(priced)items.push(...[{name:d.item||title,price:d.price===''?'':cost(d)},...extra].map(o=>o.name+(o.price&&', '+o.price)));
@@ -259,14 +259,15 @@ function adModel(d,index=formatIndex){
  // Product photos follow the main ones, and the logo stays last.
  const shots=extra.map(o=>shotOf(d,o.name)),kept=shots.filter(Boolean),tiles=extra.length?[{name:d.item||title,price:d.price===''?'':cost(d),at:0},...extra.map((o,i)=>({name:o.name,price:o.price,at:shots[i]?shown.length+kept.indexOf(shots[i]):-1}))]:null;
  const pics=[...shown,...kept],cuts=pics.flatMap((src,i)=>isCut(d,src)?[i]:[]);
- return {name:l.name,drawn:!list.length,...(cuts.length?{cuts}:{}),...(quote?{quote}:{}),...seasonModel(d,l),...(tiles?{tiles,rangeTitle:'All for sale'}:{}),...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
- brand:d.brand||'Your brand',item:d.item||title,who:d.who?'For '+d.who:'',title,eyebrow:title===d.item?(d.who?'For '+d.who:''):d.item,price:d.priceText??cost(d),cta:url?d.callout||(d.pay?'Order now':'Request yours'):'',items,included:priced?'For sale':(sectionWords[l.name]||sectionWords.Atelier)[0],...(priced?{priced}:{}),
+ return {name:l.name,drawn:!list.length,...(cuts.length?{cuts}:{}),...(quote?{quote}:{}),...seasonModel(d,l),...(tiles?{tiles,rangeTitle:tell(d,'All for sale'),more:tell(d,'And more')}:{}),...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
+ brand:d.brand||tell(d,'Your brand'),item:d.item||title,who:d.who?tell(d,'For {}',d.who):'',title,eyebrow:title===d.item?(d.who?tell(d,'For {}',d.who):''):d.item,price:d.priceText??cost(d),cta:url?d.callout||tell(d,d.pay?'Order now':'Request yours'):'',items,included:tell(d,priced?'For sale':(sectionWords[l.name]||sectionWords.Atelier)[0]),...(priced?{priced}:{}),
  duration:Number(d.seconds)||9,transition:d.transition,music:d.music==='On',scenes,
  images:[...shown,...kept,...(own?[own]:[])]}
 }
 function studioMovie(m,d){
  const encoded=JSON.stringify(m).replaceAll('<','\\u003c');
- return '<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>'+esc(m.brand)+'</title><style>'+fontCss(look(d).design.fonts)+'body{margin:0;background:#111118;height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px}canvas{max-height:88dvh;max-width:100vw}button{border:0;padding:12px 26px;border-radius:22px;font-size:16px;cursor:pointer}</style><canvas width="'+m.w+'" height="'+m.h+'" role="img" aria-label="'+esc(m.title)+'"></canvas><button>Play</button><script>'+[drawStudio,drawMovie,loadFrames,loadFonts,...(m.music?[composeSound,soundPlayer]:[])].map(String).join(';')+';const m='+encoded+',c=document.querySelector("canvas"),b=document.querySelector("button");Promise.all([loadFrames(m),loadFonts(m)]).then(([images])=>{let running=false,base=0,start=0,id;const sound=m.music&&window.AudioContext?soundPlayer(m.name,m.duration):null;function tick(now){const at=((now-start)/1000)%m.duration;if(at<base-1)sound?.start(at);base=at;drawMovie(c,m,images,base);id=requestAnimationFrame(tick)}b.onclick=()=>{running=!running;b.textContent=running?"Pause":"Play";if(running){sound?.start(base);start=performance.now()-base*1000;tick(performance.now())}else{sound?.stop();cancelAnimationFrame(id)}};drawMovie(c,m,images,1.6);if(!sound&&!matchMedia("(prefers-reduced-motion: reduce)").matches)b.click()})</script></html>'
+ const play=tell(d,'Play'),pause=tell(d,'Pause');
+ return '<!doctype html><html lang='+languageOf(d)+'><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>'+esc(m.brand)+'</title><style>'+fontCss(look(d).design.fonts)+'body{margin:0;background:#111118;height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px}canvas{max-height:88dvh;max-width:100vw}button{border:0;padding:12px 26px;border-radius:22px;font-size:16px;cursor:pointer}</style><canvas width="'+m.w+'" height="'+m.h+'" role="img" aria-label="'+esc(m.title)+'"></canvas><button>'+play+'</button><script>'+[drawStudio,drawMovie,loadFrames,loadFonts,...(m.music?[composeSound,soundPlayer]:[])].map(String).join(';')+';const m='+encoded+',c=document.querySelector("canvas"),b=document.querySelector("button");Promise.all([loadFrames(m),loadFonts(m)]).then(([images])=>{let running=false,base=0,start=0,id;const sound=m.music&&window.AudioContext?soundPlayer(m.name,m.duration):null;function tick(now){const at=((now-start)/1000)%m.duration;if(at<base-1)sound?.start(at);base=at;drawMovie(c,m,images,base);id=requestAnimationFrame(tick)}b.onclick=()=>{running=!running;b.textContent=running?"'+pause+'":"'+play+'";if(running){sound?.start(base);start=performance.now()-base*1000;tick(performance.now())}else{sound?.stop();cancelAnimationFrame(id)}};drawMovie(c,m,images,1.6);if(!sound&&!matchMedia("(prefers-reduced-motion: reduce)").matches)b.click()})</script></html>'
 }
 // A plain, uncompressed ZIP. Photos and PNGs are already compressed, so nothing is lost by storing them as they are.
 function zip(entries){

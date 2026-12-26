@@ -65,7 +65,7 @@ function drawPrint(canvas,id,d,m,images,mark,order){
  const [,,,w,h]=sheet(id),l=look(d),c=canvas.getContext('2d'),u=Math.min(w,h)/1080,site=siteLink(d),url=site||link(d),code=url&&qrCode(url),contact=siteText(d)||d.email,pad=80*u;
  canvas.width=w;canvas.height=h;
  const font=(size,head,weight)=>{c.font=(head?l.design.weight:weight||600)+' '+size+'px "'+(head?l.design.head:l.design.body)+'", sans-serif';if('letterSpacing' in c)c.letterSpacing='0px'};
- const caps=s=>l.design.caps?s.toUpperCase():s,name=d.brand||'Your shop',ask=site?(link(d)?'Scan to shop':'Scan to see more'):d.pay?'Scan to order':'Scan to email us';
+ const caps=s=>l.design.caps?s.toUpperCase():s,t=(...x)=>tell(d,...x),name=d.brand||t('Your shop'),ask=t(site?(link(d)?'Scan to shop':'Scan to see more'):d.pay?'Scan to order':'Scan to email us');
  // Shrinks and wraps text to fit its box, then draws it from the top, or centered in the box when mid is set.
  const text=(s,x,y,bw,bh,o={})=>{
  if(!s)return 0;s=o.head?caps(s):s;
@@ -95,43 +95,43 @@ function drawPrint(canvas,id,d,m,images,mark,order){
  }
  if(id==='sign'){
  fill(l.accent);const q=code?560:0;const used=logo(pad*1.4,pad*1.3,only?w-pad*2.8:420,190,l.accent,true)+40;if(!only)text(name,pad*1.4+used,pad*1.3,w-pad*3-used,190,{head:true,size:92,color:l.onAccent,mid:true,max:1});
- text(d.item||'Your offer',pad*1.4,430,w-pad*2.8,470,{head:true,size:230,color:l.onAccent,mid:true,max:2});text(cost(d),pad*1.4,h-pad*1.4-600,w-pad*2.8-(q?q+60:0),600,{head:true,size:d.price===''?210:430,color:l.onAccent,mid:true,max:2});
+ text(d.item||t('Your offer'),pad*1.4,430,w-pad*2.8,470,{head:true,size:230,color:l.onAccent,mid:true,max:2});text(cost(d),pad*1.4,h-pad*1.4-600,w-pad*2.8-(q?q+60:0),600,{head:true,size:d.price===''?210:430,color:l.onAccent,mid:true,max:2});
  if(code){qr(w-pad*1.4-q,h-pad*1.4-q-60,q);text(ask,w-pad*1.4-q,h-pad*1.4-50,q,64,{size:46,color:l.onAccent,center:true,max:1})}
  }
  if(id==='card'){fill(l.bg);logo(only?130:w/2-300,only?110:95,only?w-260:600,only?h-220:220,l.bg);if(!only)text(name,90,345,w-180,130,{head:true,size:92,center:true,mid:true,max:2})}
  if(id==='cardback'){
- fill(l.accent);const q=code?330:0,bw=w-150-(q?q+50:0);text(d.item||'Your offer',75,80,bw,230,{head:true,size:78,color:l.onAccent,max:3});
+ fill(l.accent);const q=code?330:0,bw=w-150-(q?q+50:0);text(d.item||t('Your offer'),75,80,bw,230,{head:true,size:78,color:l.onAccent,max:3});
  text([d.aboutName,contact].filter(Boolean).join(' • ')||name,75,h-200,bw,120,{size:34,color:l.onAccent,max:2,mid:true});if(code){qr(w-75-q,85,q);text(ask,w-75-q,430,q,50,{size:32,color:l.onAccent,center:true,max:1})}
  }
  if(id==='thanks'){
- fill(l.soft);logo(w/2-400,190,800,460,l.soft);text(order?'Thank you, '+order.name.split(/\s+/)[0]:'Thank you',100,740,w-200,330,{head:true,size:250,center:true,mid:true,max:2});
- text('for choosing '+name+'.',150,1100,w-300,180,{size:58,weight:400,center:true,max:2});if(d.aboutName)text(d.aboutName,150,1330,w-300,100,{head:true,size:80,center:true,max:1});
+ fill(l.soft);logo(w/2-400,190,800,460,l.soft);text(order?t('Thank you, {}',order.name.split(/\s+/)[0]):t('Thank you'),100,740,w-200,330,{head:true,size:250,center:true,mid:true,max:2});
+ text(t('for choosing {}.',name),150,1100,w-300,180,{size:58,weight:400,center:true,max:2});if(d.aboutName)text(d.aboutName,150,1330,w-300,100,{head:true,size:80,center:true,max:1});
  if(contact)text(contact,150,h-210,w-300,70,{size:40,center:true,max:1})
  }
  if(id==='receipt'||id==='slip'){
- const side=150,wide=w-side*2,paid=id==='receipt',amount=cash(order.cents/100,orderCurrency(order)),when=orderTime(order),rule=y=>{c.fillStyle=mix('#ffffff',l.ink,.2);c.fillRect(side,y,wide,3)};
+ const side=150,wide=w-side*2,paid=id==='receipt',amount=languageOf(d)==='en'?cash(order.cents/100,orderCurrency(order)):priceText(d,order.cents/100,orderCurrency(order)),when=orderTime(order),rule=y=>{c.fillStyle=mix('#ffffff',l.ink,.2);c.fillRect(side,y,wide,3)};
  fill('#ffffff');c.fillStyle=l.accent;c.fillRect(0,0,w,430);const used=only?0:logo(side,130,300,170,l.accent,true)+36;if(only)logo(side,120,wide,190,l.accent,true);else text(name,side+used,130,wide-used,170,{head:true,size:96,color:l.onAccent,mid:true,max:1});
- text(paid?'Receipt':'Packing slip',side,520,wide,190,{head:true,size:170,color:readable('#ffffff',l.accent,l.ink),max:1});
- const rows=[['Order',order.ref],['Date',when?when.toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}):order.date],['For',order.name],...(paid?[['Email',order.email]]:[])];
+ text(t(paid?'Receipt':'Packing slip'),side,520,wide,190,{head:true,size:170,color:readable('#ffffff',l.accent,l.ink),max:1});
+ const rows=[[languageOf(d)==='en'?'Order':t('Order no.'),order.ref],[t('Date'),when?when.toLocaleDateString(languageOf(d)==='en'?undefined:localeOf(d),{year:'numeric',month:'long',day:'numeric'}):order.date],[t('For'),order.name],...(paid?[[t('Email'),order.email]]:[])];
  rows.forEach(([k,v],i)=>{const y=800+i*100;text(k,side,y,300,80,{size:46,weight:400,mid:true,max:1,color:'#444444'});text(v,side+320,y,wide-320,80,{size:50,mid:true,max:1,color:'#111111'})});
  const top=800+rows.length*100+60;rule(top);
- if(paid){text(order.item,side,top+40,wide-520,260,{size:62,mid:true,max:6,color:'#111111'});text(amount,side+wide-480,top+40,480,260,{size:62,right:true,mid:true,max:1,color:'#111111'});rule(top+340);text('Total paid',side,top+380,700,130,{size:62,mid:true,max:1,color:'#111111'});text(amount,side+wide-700,top+380,700,130,{size:92,right:true,mid:true,max:1,color:'#111111'})}
+ if(paid){text(order.item,side,top+40,wide-520,260,{size:62,mid:true,max:6,color:'#111111'});text(amount,side+wide-480,top+40,480,260,{size:62,right:true,mid:true,max:1,color:'#111111'});rule(top+340);text(t('Total paid'),side,top+380,700,130,{size:62,mid:true,max:1,color:'#111111'});text(amount,side+wide-700,top+380,700,130,{size:92,right:true,mid:true,max:1,color:'#111111'})}
  else{c.strokeStyle='#111111';c.lineWidth=6;c.strokeRect(side+6,top+120,90,90);text(order.item,side+150,top+40,wide-150,260,{size:62,mid:true,max:6,color:'#111111'});rule(top+340)}
- text(paid?(d.policy?'Refunds: '+d.policy:''):'Something missing or damaged? '+(d.email?'Write to '+d.email+' and say your order number.':'Tell us your order number and we will help.'),side,top+590,wide,h-top-590-330,{size:44,weight:400,max:8,color:'#333333'});
- rule(h-270);text('Thank you'+(d.aboutName?' from '+d.aboutName:''),side,h-230,wide,80,{size:50,mid:true,max:1,color:'#111111'});if(contact)text(contact,side,h-150,wide,60,{size:40,weight:400,max:1,color:'#444444'})
+ text(paid?(d.policy?t('Refunds: {}',d.policy):''):d.email?t('Something missing or damaged? Write to {} and say your order number.',d.email):t('Something missing or damaged? Tell us your order number and we will help.'),side,top+590,wide,h-top-590-330,{size:44,weight:400,max:8,color:'#333333'});
+ rule(h-270);text(d.aboutName?t('Thank you from {}',d.aboutName):t('Thank you'),side,h-230,wide,80,{size:50,mid:true,max:1,color:'#111111'});if(contact)text(contact,side,h-150,wide,60,{size:40,weight:400,max:1,color:'#444444'})
  }
  if(id==='menu'){
- const rows=[{name:d.item||'Your offer',price:d.price===''?'Ask':cost(d)},...offers(d)],foot=code?470:150,side=150,wide=w-side*2;
+ const rows=[{name:d.item||t('Your offer'),price:d.price===''?t('Ask'):cost(d)},...offers(d)],foot=code?470:150,side=150,wide=w-side*2;
  fill(l.bg);c.fillStyle=l.accent;c.fillRect(0,0,w,560);
  const used=only?0:logo(side,100,300,150,l.accent,true)+36;if(only)logo(side,90,wide,170,l.accent,true);else text(name,side+used,100,wide-used,150,{head:true,size:84,color:l.onAccent,mid:true,max:1});
- text('Price list',side,300,wide,200,{head:true,size:190,color:l.onAccent,mid:true,max:1});
+ text(t('Price list'),side,300,wide,200,{head:true,size:190,color:l.onAccent,mid:true,max:1});
  const top=620,room=h-foot-top,step=Math.min(400,room/rows.length);
  rows.forEach((o,i)=>{
  const y=top+i*step,most=o.price?wide*.36:0;if(i){c.fillStyle=mix(l.bg,l.ink,.2);c.fillRect(side,y,wide,3)}
  text(o.name,side,y+step*.12,wide-(most?most+50:0),step*.76,{head:true,size:Math.min(150,step*.46),mid:true,max:2});text(o.price,side+wide-most,y+step*.12,most,step*.76,{size:Math.min(104,step*.36),right:true,mid:true,max:2})
  });
  if(code){const q=330,y=h-q-90;qr(w-side-q,y,q);// The checkout link sells the first product only, so the label says which.
- text(d.pay&&!site?'Scan to order '+lowerFirst(d.item||'online'):ask,side,y+20,wide-q-60,190,{head:true,size:88,mid:true,max:2});text(contact||name,side,y+225,wide-q-60,90,{size:48,weight:400,max:1})}
+ text(d.pay&&!site?(d.item?t('Scan to order {}',languageOf(d)==='de'?d.item:lowerFirst(d.item)):t('Scan to order')):ask,side,y+20,wide-q-60,190,{head:true,size:88,mid:true,max:2});text(contact||name,side,y+225,wide-q-60,90,{size:48,weight:400,max:1})}
  }
  if(id==='sticker'){
  c.clearRect(0,0,w,h);c.fillStyle='#ffffff';c.fillRect(0,0,w,h);c.beginPath();c.arc(300,300,300,0,7);c.fillStyle=l.accent;c.fill();c.beginPath();c.arc(300,300,278,0,7);c.lineWidth=5;c.strokeStyle=l.onAccent;c.stroke();

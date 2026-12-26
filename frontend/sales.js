@@ -107,12 +107,17 @@ function readOrder(rows,except=-1){
  return {name,email,item,ref,cents,day}
 }
 // Reads an order sent with the page's order form, even when it was quoted in a reply. Anything it cannot find stays empty.
+// "1,200.50" and "1.200,50" are the same amount. The last mark before one or two digits is the decimal one.
+function plainTotal(text){
+ const n=text.match(/\d[\d.,\s\u202f]*/)?.[0].replace(/\s/g,'').replace(/[.,]+$/,'')||'',m=n.match(/^(.*)[.,](\d{1,2})$/);
+ return m?m[1].replace(/[.,]/g,'')+'.'+m[2]:n.replace(/[.,]/g,'')
+}
 function readEmail(text,own=''){
- const lines=String(text).split(/\r?\n/).map(s=>s.replace(/^[>\s]+/,'').trim()),after=k=>lines.map(s=>s.match(RegExp('^'+k+'\\s*(.+)','i'))?.[1]).find(Boolean)||'';
- const items=lines.flatMap(s=>{const m=s.match(/^(\d{1,2}) x (.+)$/);return m?[m[1]+' x '+m[2].replace(/,\s(?=[^,]*\d)(?:[^\w\s]|[A-Z]{2,3}\$?|[A-Z]\$|kr|z\u0142)\s?\d.*$/,'')]:[]});
- const total=after('Total before delivery:').replace(/,(?=\d{3})/g,'').match(/\d+(?:\.\d{1,2})?/)?.[0]||'',mail=/[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
- const from=(after('From:')+' '+lines.join(' ')).match(mail)?.find(x=>x.toLowerCase()!==own.toLowerCase())||'';
- return {items,total,email:from.toLowerCase(),name:after('Name:').slice(0,90)}
+ const lines=String(text).split(/\r?\n/).map(s=>s.replace(/^[>\s]+/,'').trim()),after=(...keys)=>lines.map(s=>s.match(RegExp('^(?:'+keys.join('|')+')\\s*(.+)','i'))?.[1]).find(Boolean)||'',ours=k=>dictionary.get(k).map(x=>x.replace(/\s?:$/,'\\s*:'));
+ const items=lines.flatMap(s=>{const m=s.match(/^(\d{1,2}) x (.+)$/);return m?[m[1]+' x '+m[2].replace(/,\s(?:(?:desde|à partir de|ab|da|a partir de|vanaf)\s)?\d[\d.,\s]*(?:€|£|[A-Z]{2,3}\$?|\$|kr|z\u0142)(?=\s|$).*$/,'').replace(/,\s(?:(?:desde|à partir de|ab|da|a partir de|vanaf)\s)?(?=[^,]*\d)(?:[^\w\s]|[A-Z]{2,3}\$?|[A-Z]\$|kr|z\u0142)\s?\d.*$/,'')]:[]});
+ const total=plainTotal(after(...ours('Total before delivery:'))),mail=/[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
+ const from=(after('From:','De\\s*:','Von:','Da:','Van:')+' '+lines.join(' ')).match(mail)?.find(x=>x.toLowerCase()!==own.toLowerCase())||'';
+ return {items,total,email:from.toLowerCase(),name:after(...ours('Name:')).slice(0,90)}
 }
 // The number after the newest one, written the same way.
 function nextRef(rows){

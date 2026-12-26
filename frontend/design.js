@@ -92,7 +92,7 @@ function illustration(d,width=1000,height=1000){
  const c=look(d),kind=kindOf(d)?.[0]||'shape',dark=contrast(c.bg,'#000000')<4;
  // On dark designs the object swaps ink and paper so it stays visible.
  const o=dark?{...c,ink:mix(c.accent,c.bg,.5),bg:c.ink}:c;
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="'+width+'" height="'+height+'" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration for '+esc(d.item||d.brand||'this offer')+'">'+(stages[c.name]||stages.Atelier)(c)+'<ellipse cx="500" cy="758" rx="250" ry="20" fill="#000" opacity="'+(['Poster','Grid','Nocturne'].includes(c.name)?0:.12)+'"/><g transform="translate(500 510) scale(1.06)"><g class="lpObj">'+kindArt[kind](o)+'</g></g></svg>'
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="'+width+'" height="'+height+'" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+esc(tell(d,'Illustration for {}',d.item||d.brand||'this offer'))+'">'+(stages[c.name]||stages.Atelier)(c)+'<ellipse cx="500" cy="758" rx="250" ry="20" fill="#000" opacity="'+(['Poster','Grid','Nocturne'].includes(c.name)?0:.12)+'"/><g transform="translate(500 510) scale(1.06)"><g class="lpObj">'+kindArt[kind](o)+'</g></g></svg>'
 }
 
 // The shop's logo mark: its drawing on a tile shaped like the chosen design. No fonts inside, so it works anywhere.

@@ -8,6 +8,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - `npm test`: fast tests, no build needed
 - `npm run check`: tests, types, lint, build. Must pass before every commit.
 - `npm run e2e`: Chromium tests against the last build. Run after `npm run build`. Must pass before every push. `npm run e2e data` runs one file. `E2E_BROWSER=firefox` or `webkit` picks another engine, as GitHub Actions does.
+- `npm run own`: build for a site of your own in `dist/own`. Setup in `docs/OWN_SITE.md`. Never deploys.
 - `npm run preview`: the whole app in one file that opens from disk, in `dist/preview/`.
 - `npm run dev`: local app. Mock sign-in at `/signin-with-chatgpt?return_to=/`.
 
@@ -26,6 +27,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `frontend/print.js` | Things to print, QR codes and the PDF writer |
 | `frontend/scenes.js` | Drawn scenes holding the printed pieces |
 | `frontend/season.js` | Garland and greeting for holidays and seasons |
+| `frontend/words.js` | The words Launchpress adds, in seven languages, and how each writes prices |
 | `frontend/basket.js` | Email order form on the page, customer quotes, social links |
 | `frontend/retouch.js` | Better light and background removal for photos, on the device |
 | `frontend/week.js` | Seven days of posts, calendar file and week ZIP |
@@ -34,6 +36,8 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `worker/storage.mjs` | `/api/workspace`: one JSON workspace per user, in D1 |
 | `worker/files.mjs` | `/api/products`: private product files, in R2 and D1 |
 | `worker/photos.mjs` | `/api/photos`: custom storefront photos, in R2 only |
+| `worker/own.ts`, `worker/passkeys.mjs` | Entry and passkey sign-in for a site of your own. Not used by OpenAI Sites |
+| `frontend/passkey.js` | Account window, shown only on that site |
 | `worker/account.mjs` | Opaque account tag used by page, storage and API |
 | `db/schema.ts`, `drizzle/` | Schema and migrations |
 | `tests/` | Node test runner. Client tests run the real scripts in a mock DOM. `tests/e2e/` uses a real browser |
@@ -42,7 +46,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Things that will bite you
 
-- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `templates`, `basket`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `week`, `studio`, `cloud`, `files`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
+- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `templates`, `basket`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `week`, `studio`, `cloud`, `files`, `passkey`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
 - `ids` in `app.js` is extended in `studio.js`. Every id is a saved project field and needs a matching element. New fields need a default so older backups still import, plus an input listener.
 - A project without a `template` is "Classic" and must keep its exact 1.7 output. `tests/fixtures/workspace-1.7.json` proves it. Never edit that file.
 - `drawPromo`, `drawStudio`, `drawMovie`, `loadFonts`, `loadFrames`, `composeSound`, `soundPlayer` and `basketOrder` are copied into exported HTML with `toString()`. They must not use outside variables.
@@ -61,7 +65,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 3. Cloud saves send the revision they were based on. Deleting keeps the row and raises the revision, so a stale device can never match.
 4. Orders, customers, planner numbers and private files never appear in exported pages, ads or promos.
 5. Pass user text through `esc()` before putting it in HTML.
-6. Do not deploy outside OpenAI Sites until sign-in is replaced. The owner header can be forged elsewhere.
+6. Deploy the `worker/index.ts` build to OpenAI Sites only, because the owner header can be forged elsewhere. Anywhere else, use the `worker/own.ts` build: only `guard()` in `worker/passkeys.mjs` may set that header.
 7. Bug fixes come with a test that fails without the fix. Never edit an applied migration; add a new one.
 
 ## Style
@@ -74,6 +78,6 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 1. Launchpress does not host pages. Sellers must put the file online themselves.
 2. The parser reads English only, and prices are written the English way (€1,200.50) in every currency.
 3. The embedded fonts cover Latin letters. Other scripts fall back to system fonts.
-4. No total storage cap per user for private files (8 MB per file) or custom photos (500 KB per photo).
+4. On OpenAI Sites there is no total storage cap per user for private files (8 MB per file) or custom photos (500 KB per photo). A site of your own has caps, set in `own-site.json`.
 5. Browsers without H.264 recording save promos as WebM, which some apps do not accept.
 6. Refunds are full amounts only.
