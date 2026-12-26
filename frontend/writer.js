@@ -66,7 +66,7 @@ function headlines(d){
 function starter(raw){
  const d=parse(raw),kind=kindOf(d);
  const items=listOf(d.features);
- const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate'};
+ const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On'};
  return {...full,headline:headlines(full)[0]||''}
 }
 function copy(d){

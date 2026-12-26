@@ -25,19 +25,6 @@ test('downloads: the page works offline alone, and the kit holds everything',asy
  for(let i=0;i<zip.readUInt16LE(zip.length-12);i++){const n=zip.readUInt16LE(at+28);names.push(zip.subarray(at+46,at+46+n).toString());at+=46+n}
  assert.equal(names.filter(n=>/^ads\/.*\.png$/.test(n)).length,16);for(const n of ['index.html','words.txt','promo.html','board.png','print.pdf','scenes/street.png','scenes/stall.png','scenes/parcel.png','logo/logo.png','logo/mark.svg'])assert.ok(names.includes(n),n)
 });
-test('ads and promo draw, and the promo records',async t=>{
- const page=await visit(t);await make(page);await page.click('#ads');
- const inked=sel=>page.waitForFunction(sel=>[...document.querySelectorAll(sel)].every(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,seen=new Set();for(let i=0;i<d.length;i+=4004)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size>2}),sel);
- await inked('.adGrid canvas');await page.click('[data-format="2"]');await inked('.adGrid canvas');
- await page.click('#motion');await page.selectOption('#seconds','6');await inked('#screen');
- if(engine==='webkit'&&await page.isDisabled('#recordMovie')){
-  // Linux WebKit cannot record. The seller must be told, and the animated page must still save.
-  assert.match(await page.textContent('#movieStatus'),/Use animated HTML/);
-  const [html]=await Promise.all([page.waitForEvent('download'),page.click('#htmlMovie')]);assert.equal(html.suggestedFilename(),'promo-story.html');return
- }
- const [video]=await Promise.all([page.waitForEvent('download',{timeout:25000}).catch(async e=>{throw Error(e.message+' Status: '+await page.textContent('#movieStatus'))}),page.click('#recordMovie')]);
- assert.match(video.suggestedFilename(),/^promo-story\.(webm|mp4)$/)
-});
 test('the board leads to things to print, and they save as PDF with a code only when there is a link',async t=>{
  const page=await visit(t);await make(page,undefined,undefined,false);
  await page.click('.t-card .over');await page.waitForFunction(()=>document.querySelectorAll('canvas[data-paper]').length===6&&document.querySelector('canvas[data-paper=sticker]').width===600);

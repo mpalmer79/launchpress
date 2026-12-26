@@ -18,6 +18,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `frontend/writer.js` | Reads the sentence, writes headlines and ad wording |
 | `frontend/design.js`, `templates.js` | Six designs, colors, drawings, and the page they make |
 | `frontend/ads.js` | One canvas painter for ads and promos, and the ZIP |
+| `frontend/music.js` | Original promo music for each design, and its player |
 | `frontend/store.js` | Photos in IndexedDB |
 | `frontend/shell.js` | Preview, undo, panels, downloads, first run |
 | `frontend/board.js` | Launch board, Surprise me, photo colors, logo and board files |
@@ -36,10 +37,10 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Things that will bite you
 
-- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `templates`, `media` (with `photos` prepended by the worker), `ads`, `sales`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `studio`, `cloud`, `files`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
+- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `templates`, `media` (with `photos` prepended by the worker), `ads`, `sales`, `music`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `studio`, `cloud`, `files`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
 - `ids` in `app.js` is extended in `studio.js`. Every id is a saved project field and needs a matching element. New fields need a default so older backups still import, plus an input listener.
 - A project without a `template` is "Classic" and must keep its exact 1.7 output. `tests/fixtures/workspace-1.7.json` proves it. Never edit that file.
-- `drawPromo`, `drawStudio`, `drawMovie`, `loadFonts` and `loadFrames` are copied into exported HTML with `toString()`. They must not use outside variables.
+- `drawPromo`, `drawStudio`, `drawMovie`, `loadFonts`, `loadFrames`, `composeSound` and `soundPlayer` are copied into exported HTML with `toString()`. They must not use outside variables.
 - The page has a Content Security Policy. Inline scripts and outside hosts are blocked.
 - In saved browser text a photo is a `local:<id>` reference to IndexedDB. Write that text with `snapshot()` only, after `keepPhotos()`. References must never reach `projects` in use, backups or exports.
 - Moving parts of drawings have `lp` classes, animated in `pageCss`. The preview allows no scripts (Safari needs the permission for clicks, and the page's security policy still blocks them), so browser tests cannot retry clicks inside it: wait for animations first.

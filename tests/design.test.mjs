@@ -175,3 +175,17 @@ test('scenes draw every piece for all six designs, with and without a link',()=>
   assert.deepEqual(get(b,'used'),want);assert.ok(b.run('ops')>40)
  }
 });
+test('each design has its own music: right length, even level, a soft ending, the same every time',()=>{
+ const b=browser(),seen=new Set();b.run('var tune=(style,seconds)=>composeSound(style,seconds,22050)');
+ for(const style of ['Atelier','Poster','Grid','Nocturne','Market','Fieldbook']){
+  const [n,peak,loud,last,sum,again]=get(b,"(()=>{const [l,r]=tune('"+style+"',6),x=v=>v.reduce((a,b,i)=>a+Math.abs(b)*(i%97),0);let p=0,e=0;for(const v of l){p=Math.max(p,Math.abs(v));e+=v*v}return [l.length,Math.max(p,...r.map(Math.abs).subarray(0,1),r.reduce((a,b)=>Math.max(a,Math.abs(b)),0)),Math.sqrt(e/l.length),Math.abs(l.at(-1)),x(l),x(tune('"+style+"',6)[0])]})()");
+  assert.equal(n,132300);assert.ok(peak>.7&&peak<=.7501,style+' peak '+peak);assert.ok(loud>.05&&loud<.3,style+' level '+loud);assert.ok(last<.001);assert.equal(sum,again);seen.add(sum)
+ }
+ assert.equal(seen.size,6)
+});
+test('new pages get music, older ones stay silent, and the exported promo carries its own player',()=>{
+ const b=browser(JSON.stringify(old.workspace));assert.equal(b.el.music.value,'None');assert.equal(b.run("starter('Soy candles $24').music"),'On');
+ const page=on=>b.run("(()=>{const d={...fields(),template:'Market',scheme:'',music:'"+on+"'};return studioMovie(adModel(d),d)})()");
+ assert.ok(page('On').includes('function composeSound')&&page('On').includes('function soundPlayer'));assert.ok(!page('None').includes('composeSound('+'style'));
+ assert.throws(()=>b.run("parseProjects({projects:[{...projects[0],music:'http://x'}]})"),/Invalid design setting/)
+});

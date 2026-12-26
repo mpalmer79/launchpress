@@ -43,6 +43,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: npm run build
+      # A pretend sound device. Without one Firefox never starts sound, so recorded music could not be checked.
+      - run: sudo apt-get install -y pulseaudio pulseaudio-utils && pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink && pactl info
       - run: npm run e2e
         env:
           E2E_BROWSER: ${{ matrix.engine }}

@@ -3,6 +3,7 @@ import {photos as photoFiles} from './photos.mjs';
 import {accountTag} from './account.mjs';
 import app from '../frontend/app.js?raw';
 import vault from '../frontend/files.js?raw';
+import music from '../frontend/music.js?raw';
 import motion from '../frontend/motion.js?raw';
 import media from '../frontend/media.js?raw';
 import photos from '../frontend/photos.js?raw';
@@ -23,7 +24,7 @@ import print from '../frontend/print.js?raw';
 import scenes from '../frontend/scenes.js?raw';
 import {workspace} from './storage.mjs';
 const assets = new Map([
- ['/app.js',[app,'text/javascript']],['/motion.js',[motion,'text/javascript']],
+ ['/app.js',[app,'text/javascript']],['/music.js',[music,'text/javascript']],['/motion.js',[motion,'text/javascript']],
  ['/files.js',[vault,'text/javascript']],['/media.js',[photos+'\n'+media,'text/javascript']],
  ['/',[html,'text/html']],['/index.html',[html,'text/html']],['/sales.css',[css,'text/css']],
  ['/sales.js',[sales,'text/javascript']],['/studio.js',[studio,'text/javascript']],['/cloud.js',[sync,'text/javascript']],
