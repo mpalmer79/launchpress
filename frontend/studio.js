@@ -1,6 +1,6 @@
 // Fields added with the designs. Projects saved before them have no template and stay on the 1.7 page, called Classic.
-const pageDefaults={template:'Classic',scheme:'',accent:'#6042ef',artKind:'auto',unit:'',subhead:'',benefits:'',about:'',aboutName:'',questionB:'',answerB:'',questionC:'',answerC:'',closing:'',opening:'Photo',logo:'Show',music:'None'};
-const defaults={...styleDefaults,...pageDefaults,media:'auto',picture:'',pictureB:'',pictureC:'',cover:'0',layout:'gallery',delivery:'',policy:'',goal:'5000',fee:'0',fixed:'0',variable:'0',overhead:'0',orders:'50',review:'',tested:''};
+const pageDefaults={template:'Classic',scheme:'',accent:'#6042ef',artKind:'auto',unit:'',subhead:'',benefits:'',about:'',aboutName:'',questionB:'',answerB:'',questionC:'',answerC:'',closing:'',opening:'Photo',logo:'Show',music:'None',logoTone:''};
+const defaults={...styleDefaults,...pageDefaults,media:'auto',picture:'',pictureB:'',pictureC:'',logoImage:'',cover:'0',layout:'gallery',delivery:'',policy:'',goal:'5000',fee:'0',fixed:'0',variable:'0',overhead:'0',orders:'50',review:'',tested:''};
 ids.push(...Object.keys(defaults));
 let originalIdea="",projects=[],active=0,revision='',conflict=false,photosLost=false;
 function persist(d){
@@ -110,7 +110,7 @@ let legacy=[];
 if(account)try{legacy=(JSON.parse(localStorage.getItem('press2')||'null')?.projects||[]).filter(p=>!isSample(p))}catch{}
 if(hasRefs(projects)){
  waiting=projects;projects=[];
- findPhotos(waiting).then(({list,missing})=>{projects=list;start();if(missing)$('status').textContent=missing+' photo(s) are no longer in this browser. Add them again or load a backup.'},()=>{conflict=photosLost=true;projects=waiting.map(p=>({...p,...Object.fromEntries(photoKeys.map(k=>[k,localRef.test(p[k])?'':p[k]]))}));start()}).then(settlePhotos)
+ findPhotos(waiting).then(({list,missing})=>{projects=list;start();if(missing)$('status').textContent=missing+' photo(s) are no longer in this browser. Add them again or load a backup.'},()=>{conflict=photosLost=true;projects=waiting.map(p=>({...p,...Object.fromEntries(imageKeys.map(k=>[k,localRef.test(p[k])?'':p[k]]))}));start()}).then(settlePhotos)
 }else{start();settlePhotos()}
 $('legacy').hidden=!legacy.length;
 $('legacyInfo').textContent='This browser has '+legacy.length+' page(s) that are not linked to an account. Add them only if they are yours.';
@@ -144,7 +144,7 @@ function parseProjects(data,reset=true){return data.projects.map(p=>({sales:vali
  }
  if(Object.hasOwn(pageDefaults,k)){
  const v=p[k]??pageDefaults[k];
- if(typeof v!=='string'||v.length>2000||k==='accent'&&!isHex(v)||k==='template'&&v!=='Classic'&&!Object.hasOwn(designs,v)||k==='artKind'&&!['auto','shape',...kinds.map(x=>x[0])].includes(v)||k==='opening'&&!['Photo','Split','Headline'].includes(v)||k==='logo'&&!['Show','None'].includes(v)||k==='music'&&!['On','None'].includes(v)||k==='scheme'&&!/^[A-Za-z]{0,20}$/.test(v))throw Error('Invalid design setting.');
+ if(typeof v!=='string'||v.length>2000||k==='accent'&&!isHex(v)||k==='template'&&v!=='Classic'&&!Object.hasOwn(designs,v)||k==='artKind'&&!['auto','shape',...kinds.map(x=>x[0])].includes(v)||k==='opening'&&!['Photo','Split','Headline'].includes(v)||k==='logo'&&!['Show','Only','None'].includes(v)||k==='logoTone'&&v&&!isHex(v)||k==='music'&&!['On','None'].includes(v)||k==='scheme'&&!/^[A-Za-z]{0,20}$/.test(v))throw Error('Invalid design setting.');
  return [k,v]
  }
  if(k==='layout'||k==='cover'){
@@ -152,9 +152,9 @@ function parseProjects(data,reset=true){return data.projects.map(p=>({sales:vali
  if(!(k==='layout'?['single','gallery']:['0','1','2']).includes(v))throw Error('Invalid gallery options.');
  return [k,v]
  }
- if(photoKeys.includes(k)||k==='media'){
+ if(imageKeys.includes(k)||k==='media'){
  const v=p[k]??defaults[k];
- if(typeof v!=='string'||v.length>650000||(photoKeys.includes(k)&&v&&!/^data:image\/webp;base64,[a-zA-Z0-9+/=]+$/.test(v))||(k==='media'&&!['auto','art','0','1','2','custom'].includes(v)))throw Error('Invalid photo.');
+ if(typeof v!=='string'||v.length>650000||(imageKeys.includes(k)&&v&&!validPhoto(v))||(k==='media'&&!['auto','art','0','1','2','custom'].includes(v)))throw Error('Invalid photo.');
  return [k,v]
  }
  if(typeof p[k]!=='string'||p[k].length>20000)throw Error('A project has missing or invalid fields.');

@@ -158,3 +158,23 @@ test('backups cannot carry cloud references',async()=>{
  const b=browser();
  assert.throws(()=>b.run("parseProjects({projects:[{...fields(),picture:'cloud:"+'a'.repeat(64)+"'}]})"),/Invalid photo/);
 });
+const jpeg=n=>{const b=Buffer.alloc(100,n);b.write('\xff\xd8\xff\xe0',0,'latin1');return b},png=n=>{const b=Buffer.alloc(100,n);b.write('\x89PNG\r\n\x1a\n',0,'latin1');return b};
+test('JPEG and PNG from Safari are stored with their own type, anything else is refused',async()=>{
+ const s=await server();
+ for(const [b,type] of [[jpeg(1),'image/jpeg'],[png(1),'image/png']]){assert.equal((await s.put(b)).status,201);assert.equal((await s.call('/api/photos?id='+hash(b))).headers.get('content-type'),type)}
+ for(const bad of ['GIF89a not allowed here','<svg xmlns="http://www.w3.org/2000/svg"/>'])assert.equal((await s.put(Buffer.from(bad))).status,400)
+});
+test('a logo counts as a used picture: it must exist, and cleanup leaves it alone',async()=>{
+ const s=await server(),logo=png(2),spare=png(3),logoImage='cloud:'+hash(logo);
+ assert.equal((await s.save(0,[{logoImage}])).status,422);
+ await s.put(logo);await s.put(spare);s.age();
+ assert.equal((await s.save(0,[{logoImage}])).status,200);
+ assert.deepEqual([...s.objects.keys()].map(k=>k.split('/').pop()),[hash(logo)])
+});
+test('a logo and Safari photos reach another device unchanged, and never as references in backups',async()=>{
+ const s=await server(),url=(type,b)=>'data:image/'+type+';base64,'+b.toString('base64'),b=await s.page(),photo=url('jpeg',jpeg(4)),logo=url('png',png(5));
+ addPhotos(b,photo);b.el.logoImage.value=logo;b.el.logoTone.value='#112233';b.run('render()');await save(b);
+ assert.ok(!s.row().payload.includes('data:image'));
+ const two=await s.page();await two.el.cloudButton.onclick();await two.el.readCloud.onclick();assert.match(two.el.cloudInfo.textContent,/^Loaded/);
+ const [p]=JSON.parse(two.run('JSON.stringify(projects)'));assert.equal(p.picture,photo);assert.equal(p.logoImage,logo);assert.equal(p.logoTone,'#112233')
+});

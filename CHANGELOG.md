@@ -5,7 +5,12 @@
 ### Added
 
 - Out in the world: your flyer on a lit street poster, your sign at a market stall and your sticker on a packed parcel, on the board, in Ads and in the launch kit.
+- Your own logo: on the page, printed pieces, scenes and board. Empty edges are cut away, it gets a plate where it would be hard to see, and its colors can color the whole shop.
 - Promos with music: an original piece for each design, made in the browser, in the video and in the animated HTML. New pages have it on. Older pages stay silent until you turn it on.
+
+### Fixed
+
+- Photos can be added in browsers that cannot make WebP pictures, such as Safari. They are kept as JPEG.
 
 ## 2.0.0
 

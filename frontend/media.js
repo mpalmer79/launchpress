@@ -1,6 +1,8 @@
 const photoList=['Sunrise hike','Studio desk','Meal prep','Forest footbridge','Financial review','Fresh ingredients','Trail map','Notebook and coffee','Packed lunches'];
 const photoKeys=['picture','pictureB','pictureC'];
-const validPhoto=v=>typeof v==='string'&&v.length<=650000&&/^data:image\/webp;base64,[a-zA-Z0-9+/=]+$/.test(v);
+// Every field that holds a picture, for storage and cloud copies. The worker keeps the same list in photos.mjs.
+const imageKeys=[...photoKeys,'logoImage'];
+const validPhoto=v=>typeof v==='string'&&v.length<=650000&&/^data:image\/(webp|jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(v);
 function group(d){
  if(d.media==='custom')return photoKeys.map(k=>d[k]).filter(validPhoto);
  if(d.media==='art')return [];
@@ -41,8 +43,11 @@ async function compressPhoto(f){
  try{
  for(const [dim,q] of [[1440,.84],[1200,.73],[960,.64],[800,.55]]){
  const scale=Math.min(1,dim/Math.max(img.width,img.height));
- c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);
- const url=c.toDataURL('image/webp',q);if(validPhoto(url)&&url.length<360000)return url
+ c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);
+ let url=c.toDataURL('image/webp',q);
+ // Safari cannot make WebP and hands back a huge PNG. JPEG works everywhere, on white because it has no clear areas.
+ if(!url.startsWith('data:image/webp')){x.globalCompositeOperation='destination-over';x.fillStyle='#ffffff';x.fillRect(0,0,c.width,c.height);url=c.toDataURL('image/jpeg',q)}
+ if(validPhoto(url)&&url.length<360000)return url
  }
  throw Error()
  }finally{img.close()}

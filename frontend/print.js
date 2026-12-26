@@ -76,6 +76,11 @@ function drawPrint(canvas,id,d,m,images,mark){
  const box=(x,y,bw,bh,r,fill)=>{c.beginPath();if(c.roundRect)c.roundRect(x,y,bw,bh,r);else c.rect(x,y,bw,bh);c.fillStyle=fill;c.fill()};
  // Black on white with a clear edge, whatever the design, so every phone can read it.
  const qr=(x,y,size)=>{if(!code)return;box(x,y,size,size,size*.05,'#ffffff');const n=code.length+8,s=Math.floor(size/n),off=(size-s*code.length)/2;c.fillStyle='#000000';code.forEach((row,j)=>row.forEach((on,i)=>{if(on)c.fillRect(Math.round(x+off)+i*s,Math.round(y+off)+j*s,s,s)}))};
+ // The logo inside a box, on a plate where it would be hard to see. With 'Only' it already holds the name.
+ const only=d.logo==='Only',logo=(x,y,bw,bh,on,left)=>{
+ const plate=logoPlate(d,on),edge=plate?Math.min(bw,bh)*.09:0,s=Math.min((bw-edge*2)/mark.width,(bh-edge*2)/mark.height),a=mark.width*s,b=mark.height*s,px=left?x+edge:x+(bw-a)/2,py=y+(bh-b)/2;
+ if(plate)box(px-edge,py-edge,a+edge*2,b+edge*2,edge*.8,plate);c.drawImage(mark,px,py,a,b);return a+edge*2
+ };
  const fill=color=>{c.fillStyle=color;c.fillRect(0,0,w,h)};
  if(id==='flyer'){
  const strip=430,part=document.createElement('canvas');part.width=w;part.height=h-strip;
@@ -84,23 +89,23 @@ function drawPrint(canvas,id,d,m,images,mark){
  text(code?(d.email||name):(d.email||''),110,h-strip+225,w-260-right,130,{size:52,weight:400,color:l.bg,max:2});if(code)qr(w-right-60,h-strip+30,right)
  }
  if(id==='sign'){
- fill(l.accent);const q=code?560:0;c.drawImage(mark,pad*1.4,pad*1.3,190,190);text(name,pad*1.4+230,pad*1.3,w-pad*3-230,190,{head:true,size:92,color:l.onAccent,mid:true,max:1});
+ fill(l.accent);const q=code?560:0;const used=logo(pad*1.4,pad*1.3,only?w-pad*2.8:420,190,l.accent,true)+40;if(!only)text(name,pad*1.4+used,pad*1.3,w-pad*3-used,190,{head:true,size:92,color:l.onAccent,mid:true,max:1});
  text(d.item||'Your offer',pad*1.4,430,w-pad*2.8,470,{head:true,size:230,color:l.onAccent,mid:true,max:2});text(cost(d),pad*1.4,h-pad*1.4-600,w-pad*2.8-(q?q+60:0),600,{head:true,size:d.price===''?210:430,color:l.onAccent,mid:true,max:2});
  if(code){qr(w-pad*1.4-q,h-pad*1.4-q-60,q);text(ask,w-pad*1.4-q,h-pad*1.4-50,q,64,{size:46,color:l.onAccent,center:true,max:1})}
  }
- if(id==='card'){fill(l.bg);c.drawImage(mark,w/2-110,95,220,220);text(name,90,345,w-180,130,{head:true,size:92,center:true,mid:true,max:2})}
+ if(id==='card'){fill(l.bg);logo(only?130:w/2-300,only?110:95,only?w-260:600,only?h-220:220,l.bg);if(!only)text(name,90,345,w-180,130,{head:true,size:92,center:true,mid:true,max:2})}
  if(id==='cardback'){
  fill(l.accent);const q=code?330:0,bw=w-150-(q?q+50:0);text(d.item||'Your offer',75,80,bw,230,{head:true,size:78,color:l.onAccent,max:3});
  text([d.aboutName,d.email].filter(Boolean).join(' • ')||name,75,h-200,bw,120,{size:34,color:l.onAccent,max:2,mid:true});if(code){qr(w-75-q,85,q);text(ask,w-75-q,430,q,50,{size:32,color:l.onAccent,center:true,max:1})}
  }
  if(id==='thanks'){
- fill(l.soft);c.drawImage(mark,w/2-230,190,460,460);text('Thank you',100,740,w-200,330,{head:true,size:250,center:true,mid:true,max:2});
+ fill(l.soft);logo(w/2-400,190,800,460,l.soft);text('Thank you',100,740,w-200,330,{head:true,size:250,center:true,mid:true,max:2});
  text('for choosing '+name+'.',150,1100,w-300,180,{size:58,weight:400,center:true,max:2});if(d.aboutName)text(d.aboutName,150,1330,w-300,100,{head:true,size:80,center:true,max:1});
  if(d.email)text(d.email,150,h-210,w-300,70,{size:40,center:true,max:1})
  }
  if(id==='sticker'){
  c.clearRect(0,0,w,h);c.fillStyle='#ffffff';c.fillRect(0,0,w,h);c.beginPath();c.arc(300,300,300,0,7);c.fillStyle=l.accent;c.fill();c.beginPath();c.arc(300,300,278,0,7);c.lineWidth=5;c.strokeStyle=l.onAccent;c.stroke();
- c.drawImage(mark,192,85,216,216);text(name,105,325,390,130,{head:true,size:80,color:l.onAccent,center:true,mid:true,max:2});if(d.price!=='')text(cost(d),170,462,260,50,{size:32,color:l.onAccent,center:true,max:1})
+ logo(only?95:150,only?140:85,only?410:300,only?290:216,l.accent);if(!only)text(name,105,325,390,130,{head:true,size:80,color:l.onAccent,center:true,mid:true,max:2});if(d.price!=='')text(cost(d),170,462,260,50,{size:32,color:l.onAccent,center:true,max:1})
  }
 }
 // A small PDF writer: one full-page picture per page, at its true size on paper.
@@ -117,7 +122,7 @@ function pdf(pages){
  add('trailer\n<</Size '+count+'/Root 1 0 R>>\nstartxref\n'+start+'\n%%EOF');
  const out=new Uint8Array(size);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out
 }
-async function printTools(d){const m=adModel(d,1),[images,mark]=await Promise.all([readyModel(m),loadPicture(svgUrl(markOf(d,600)))]);return (canvas,id)=>drawPrint(canvas,id,d,m,images,mark)}
+async function printTools(d){const m=adModel(d,1),[images,mark]=await Promise.all([readyModel(m),loadPicture(logoSrc(d,600))]);return (canvas,id)=>drawPrint(canvas,id,d,m,images,mark)}
 async function printPdf(d,ids){
  const draw=await printTools(d),pages=[];
  for(const id of ids){const c=document.createElement('canvas'),[,,,w,h,mmw,mmh]=prints.find(p=>p[0]===id);draw(c,id);pages.push({jpeg:new Uint8Array(await (await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('No image')),'image/jpeg',.94))).arrayBuffer()),w,h,mmw,mmh})}

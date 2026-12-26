@@ -13,13 +13,15 @@ async function cloudFetch(url,type,method,body){
 const api=async(data,method=data?'PUT':'GET')=>(await cloudFetch('/api/workspace','application/json',method,data?JSON.stringify(data):undefined)).json();
 // Photos stay inside projects in this browser and in backups. Only the cloud copy swaps them for 'cloud:<sha-256>' references.
 const isRef=v=>typeof v==='string'&&v.startsWith('cloud:');
-const photoValues=data=>[...new Set(data.projects.flatMap(p=>photoKeys.map(k=>p[k])).filter(Boolean))];
-const swapPhotos=(data,swap)=>({...data,projects:data.projects.map(p=>({...p,...Object.fromEntries(photoKeys.filter(k=>p[k]).map(k=>[k,swap(p[k])]))}))});
+const photoValues=data=>[...new Set(data.projects.flatMap(p=>imageKeys.map(k=>p[k])).filter(Boolean))];
+const swapPhotos=(data,swap)=>({...data,projects:data.projects.map(p=>({...p,...Object.fromEntries(imageKeys.filter(k=>p[k]).map(k=>[k,swap(p[k])]))}))});
 const photoCall=(id,method,body)=>cloudFetch('/api/photos?id='+id,'image/webp',method,body);
-// Anything that is not a real WebP, such as a hand-edited backup, returns null and stays in the JSON as before.
+// The first bytes say what a picture really is.
+const imageType=raw=>raw.startsWith('RIFF')&&raw.slice(8,12)==='WEBP'?'webp':raw.startsWith('\xff\xd8\xff')?'jpeg':raw.startsWith('\x89PNG\r\n\x1a\n')?'png':'';
+// Anything that is not a real picture, such as a hand-edited backup, returns null and stays in the JSON as before.
 function photoBytes(url){
  if(!validPhoto(url))return null;
- try{const raw=atob(url.slice(url.indexOf(',')+1));return raw.startsWith('RIFF')&&raw.slice(8,12)==='WEBP'?Uint8Array.from(raw,c=>c.charCodeAt(0)):null}catch{return null}
+ try{const raw=atob(url.slice(url.indexOf(',')+1));return imageType(raw)?Uint8Array.from(raw,c=>c.charCodeAt(0)):null}catch{return null}
 }
 // Skip only photos the current cloud copy already uses. Others are sent again, which also protects them from cleanup.
 async function packPhotos(data,known){
@@ -37,7 +39,7 @@ async function unpackPhotos(data){
  const urls=new Map(),list=photoValues(data).filter(isRef);let missing=0;
  for(const [i,ref] of list.entries()){
  cloudInfo.textContent='Loading photo '+(i+1)+' of '+list.length+'…';
- try{urls.set(ref,'data:image/webp;base64,'+b64(new Uint8Array(await (await photoCall(ref.slice(6),'GET')).arrayBuffer())).replaceAll('\r\n',''))}
+ try{const bytes=new Uint8Array(await (await photoCall(ref.slice(6),'GET')).arrayBuffer());urls.set(ref,'data:image/'+(imageType(String.fromCharCode(...bytes.subarray(0,12)))||'webp')+';base64,'+b64(bytes).replaceAll('\r\n',''))}
  catch(e){if(e.code!==404)throw e;urls.set(ref,'');missing++}
  }
  return {data:swapPhotos(data,v=>urls.get(v)??v),missing}
