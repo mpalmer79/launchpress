@@ -67,7 +67,7 @@ function paintSales(){
  let o=g[0];return !g.some(match)?'':'<div class=record><div class=row><b>'+esc(o.name)+'</b><b>'+cash(totals(g)/100)+'</b></div><small>'+esc(o.email)+' · '+g.length+' order(s)</small>'+actionButton('history',rows.indexOf(o),'View history')+' '+actionButton('forget',rows.indexOf(o),'Delete customer')+'</div>'
  }):rows.map((o,i)=>{
  if(!match(o)||filter!=='All orders'&&filter!==o.state)return '';
- let buttons={Pending:[['paid','Mark paid'],['cancel','Cancel']],Paid:[['file','Attach file'],['deliver','Send link'],['refund','Record refund']],Delivered:[['refund','Record refund']],Refunded:[],Cancelled:[]};
+ let buttons={Pending:[['paid','Mark paid'],['cancel','Cancel']],Paid:[['papers','Print papers'],['file','Attach file'],['deliver','Send link'],['refund','Record refund']],Delivered:[['papers','Print papers'],['refund','Record refund']],Refunded:[],Cancelled:[]};
  return '<div class=record><div class=row><b>'+esc(o.name)+'</b><span class="tag '+o.state+'">'+o.state+'</span></div><small>'+esc(o.email)+'</small><div class=row><span>'+esc(o.item)+'</span><b>'+cash(o.cents/100,orderCurrency(o))+'</b></div><small>'+esc(o.ref)+' · '+esc(o.date)+' · Updated '+esc(o.changed)+'</small><div class=row>'+[...buttons[o.state],['edit','Edit'],['remove','Delete']].map(([a,t])=>actionButton(a,i,t)).join('')+'</div></div>'
  });
  $('records').innerHTML=items.join('')||(rows.length?'<div class="record empty"><h3>No matches</h3><p>Change the search or filter.</p></div>':'<div class="record empty"><h3>No orders yet</h3><p>When someone buys or asks, record it here. You will see who paid, what to deliver next and how each month went.</p></div>')
@@ -98,7 +98,7 @@ function modal(title,body,button,run,follow=true){
 }
 const stamp=()=>new Date().toLocaleString();
 const dayText=t=>t?[t.getFullYear(),t.getMonth()+1,t.getDate()].map(n=>String(n).padStart(2,'0')).join('-'):'';
-const orderFields=(o,state)=>'<label>Customer name<input id=buyer required maxlength=90 value="'+esc(o.name)+'"></label><label>Email<input id=address type=email required maxlength=200 value="'+esc(o.email)+'"></label><label>Product or service<input required id=product maxlength=130 value="'+esc(o.item)+'"></label><div class=grid><label>Amount ('+esc(orderCurrency(o))+')<input id=amount type=number inputmode=decimal min=0 max=9999999.99 step=.01 required value="'+esc(o.amount)+'"></label><label>Order date<input id=placed type=date value="'+o.day+'" max="'+dayText(new Date())+'"></label></div><label>Order or invoice number<input id=reference maxlength=80 required placeholder="INV-1001" value="'+esc(o.ref)+'"></label>'+(state?'<label>Status<select id=orderState>'+states.map(s=>'<option'+(s===state?' selected':'')+'>'+s+'</option>').join('')+'</select></label>':'');
+const orderFields=(o,state)=>'<label>Customer name<input id=buyer required maxlength=90 value="'+esc(o.name)+'"></label><label>Email<input id=address type=email required maxlength=200 value="'+esc(o.email)+'"></label><label>Product or service<input required id=product maxlength=400 value="'+esc(o.item)+'"></label><div class=grid><label>Amount ('+esc(orderCurrency(o))+')<input id=amount type=number inputmode=decimal min=0 max=9999999.99 step=.01 required value="'+esc(o.amount)+'"></label><label>Order date<input id=placed type=date value="'+o.day+'" max="'+dayText(new Date())+'"></label></div><label>Order or invoice number<input id=reference maxlength=80 required placeholder="INV-1001" value="'+esc(o.ref)+'"></label>'+(state?'<label>Status<select id=orderState>'+states.map(s=>'<option'+(s===state?' selected':'')+'>'+s+'</option>').join('')+'</select></label>':'');
 // Checks the form. `except` is the row being edited, which may keep its own reference.
 function readOrder(rows,except=-1){
  const ref=$('reference').value.trim(),email=$('address').value.trim().toLowerCase(),name=$('buyer').value.trim(),item=$('product').value.trim(),cents=Math.round(100*Number($('amount').value)),day=$('placed').value;
@@ -106,9 +106,28 @@ function readOrder(rows,except=-1){
  if(rows.some((o,j)=>j!==except&&o.ref.toLowerCase()===ref.toLowerCase()))throw Error('That order number is already used.');
  return {name,email,item,ref,cents,day}
 }
+// Reads an order sent with the page's order form, even when it was quoted in a reply. Anything it cannot find stays empty.
+function readEmail(text,own=''){
+ const lines=String(text).split(/\r?\n/).map(s=>s.replace(/^[>\s]+/,'').trim()),after=k=>lines.map(s=>s.match(RegExp('^'+k+'\\s*(.+)','i'))?.[1]).find(Boolean)||'';
+ const items=lines.flatMap(s=>{const m=s.match(/^(\d{1,2}) x (.+)$/);return m?[m[1]+' x '+m[2].replace(/,\s(?=[^,]*\d)(?:[^\w\s]|[A-Z]{2,3}\$?|[A-Z]\$|kr|z\u0142)\s?\d.*$/,'')]:[]});
+ const total=after('Total before delivery:').replace(/,(?=\d{3})/g,'').match(/\d+(?:\.\d{1,2})?/)?.[0]||'',mail=/[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
+ const from=(after('From:')+' '+lines.join(' ')).match(mail)?.find(x=>x.toLowerCase()!==own.toLowerCase())||'';
+ return {items,total,email:from.toLowerCase(),name:after('Name:').slice(0,90)}
+}
+// The number after the newest one, written the same way.
+function nextRef(rows){
+ const m=rows[0]?.ref.match(/^(.*?)(\d{1,9})$/);if(!m)return '';
+ const used=new Set(rows.map(o=>o.ref.toLowerCase()));let n=+m[2],ref;do{ref=m[1]+String(++n).padStart(m[2].length,'0')}while(used.has(ref.toLowerCase()));return ref
+}
+$('formBody').addEventListener('input',e=>{
+ if(e.target.id!=='pasted')return;const o=readEmail(e.target.value,fields().email);
+ if(!o.items.length){$('pastedNote').textContent=e.target.value.trim()?'No order found in this text. Fill in the form below.':'';return}
+ $('product').value=o.items.join(', ').slice(0,400);$('amount').value=o.total;if(o.name)$('buyer').value=o.name;if(o.email)$('address').value=o.email;
+ const missing=[!o.name&&'the name',!o.email&&'the email address',!o.total&&'the amount'].filter(Boolean);$('pastedNote').textContent='Filled in from the email. '+(missing.length?'Add '+missing.join(' and ')+'.':'Check it before you save.')
+});
 $('newOrder').onclick=()=>{
  const d=fields(),today=dayText(new Date());
- modal('Record order','<p>One payment or invoice. Never enter card or bank details.</p>'+orderFields({name:'',email:'',item:d.item,amount:d.price,currency:d.currency,ref:'',day:today}),'Save as pending',rows=>{
+ modal('Record order','<p>One payment or invoice. Never enter card or bank details.</p>'+(basketItems(d).length?'<label>Paste an order email <span class=opt>optional</span><textarea id=pasted rows=3 placeholder="I would like to order: …"></textarea></label><small id=pastedNote role=status></small>':'')+orderFields({name:'',email:'',item:d.item,amount:d.price,currency:d.currency,ref:nextRef(ordersForProject()),day:today}),'Save as pending',rows=>{
  const {day,...o}=readOrder(rows),t=day&&day!==today?new Date(day+'T12:00'):new Date();
  return [{...o,date:t.toLocaleString(),at:t.toISOString(),changed:stamp(),brand:d.brand,url:'',state:'Pending',currency:d.currency},...rows]
  })
@@ -125,6 +144,10 @@ $('records').onclick=e=>{
  const {day,...next}=readOrder(rows,i),moved=day&&day!==was?new Date(day+'T12:00'):null;
  return rows.map((row,j)=>j===i?{...row,...next,state:$('orderState').value,changed:stamp(),...(moved?{date:moved.toLocaleString(),at:moved.toISOString()}:{})}:row)
  },false)
+ }
+ if(a==='papers'){
+ btn.disabled=true;$('status').textContent='Making a receipt, a packing slip and a thank you card…';
+ return printPdf(fields(),['receipt','slip','thanks'],false,o).then(file=>{download('order-'+slug(o.ref)+'.pdf',file,'application/pdf');$('status').textContent='The papers for this order are in your downloads. They hold customer details, so keep them private.'}).catch(()=>{$('status').textContent='The papers could not be made. Try again.'}).finally(()=>{btn.disabled=false})
  }
  if(a==='remove')return modal('Delete order record',info+'<p>This removes the record from this browser. It does not refund the customer. Saved cloud copies and backups keep it until you replace them.</p><label><input type=checkbox required> Permanently delete this record</label>','Delete record',rows=>rows.filter((_,j)=>j!==i));
  if(a==='forget'){

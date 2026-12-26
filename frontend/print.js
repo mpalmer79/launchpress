@@ -57,9 +57,12 @@ function qrCode(text){
 // Name, label, size in pixels at 300 dots per inch, and size in millimetres.
 const prints=[['flyer','Flyer','A5',1748,2480,148,210],['sign','Price sign','A5, sideways',2480,1748,210,148],['card','Business card, front','89 × 51 mm',1050,600,88.9,50.8],['cardback','Business card, back','89 × 51 mm',1050,600,88.9,50.8],['thanks','Thank you card','A6',1240,1748,105,148],['sticker','Sticker','50 mm round',600,600,50,50],['menu','Price list','A5',1748,2480,148,210]];
 // A price list needs more than one thing to list.
+// Papers for one order. They hold customer details, so they only come from the Orders tab.
+const papers=[['receipt','Receipt','A5',1748,2480,148,210],['slip','Packing slip','A5',1748,2480,148,210]];
+const sheet=id=>[...prints,...papers].find(p=>p[0]===id);
 const printsFor=d=>prints.filter(p=>p[0]!=='menu'||offers(d).length);
-function drawPrint(canvas,id,d,m,images,mark){
- const [,,,w,h]=prints.find(p=>p[0]===id),l=look(d),c=canvas.getContext('2d'),u=Math.min(w,h)/1080,site=siteLink(d),url=site||link(d),code=url&&qrCode(url),contact=siteText(d)||d.email,pad=80*u;
+function drawPrint(canvas,id,d,m,images,mark,order){
+ const [,,,w,h]=sheet(id),l=look(d),c=canvas.getContext('2d'),u=Math.min(w,h)/1080,site=siteLink(d),url=site||link(d),code=url&&qrCode(url),contact=siteText(d)||d.email,pad=80*u;
  canvas.width=w;canvas.height=h;
  const font=(size,head,weight)=>{c.font=(head?l.design.weight:weight||600)+' '+size+'px "'+(head?l.design.head:l.design.body)+'", sans-serif';if('letterSpacing' in c)c.letterSpacing='0px'};
  const caps=s=>l.design.caps?s.toUpperCase():s,name=d.brand||'Your shop',ask=site?(link(d)?'Scan to shop':'Scan to see more'):d.pay?'Scan to order':'Scan to email us';
@@ -101,9 +104,21 @@ function drawPrint(canvas,id,d,m,images,mark){
  text([d.aboutName,contact].filter(Boolean).join(' • ')||name,75,h-200,bw,120,{size:34,color:l.onAccent,max:2,mid:true});if(code){qr(w-75-q,85,q);text(ask,w-75-q,430,q,50,{size:32,color:l.onAccent,center:true,max:1})}
  }
  if(id==='thanks'){
- fill(l.soft);logo(w/2-400,190,800,460,l.soft);text('Thank you',100,740,w-200,330,{head:true,size:250,center:true,mid:true,max:2});
+ fill(l.soft);logo(w/2-400,190,800,460,l.soft);text(order?'Thank you, '+order.name.split(/\s+/)[0]:'Thank you',100,740,w-200,330,{head:true,size:250,center:true,mid:true,max:2});
  text('for choosing '+name+'.',150,1100,w-300,180,{size:58,weight:400,center:true,max:2});if(d.aboutName)text(d.aboutName,150,1330,w-300,100,{head:true,size:80,center:true,max:1});
  if(contact)text(contact,150,h-210,w-300,70,{size:40,center:true,max:1})
+ }
+ if(id==='receipt'||id==='slip'){
+ const side=150,wide=w-side*2,paid=id==='receipt',amount=cash(order.cents/100,orderCurrency(order)),when=orderTime(order),rule=y=>{c.fillStyle=mix('#ffffff',l.ink,.2);c.fillRect(side,y,wide,3)};
+ fill('#ffffff');c.fillStyle=l.accent;c.fillRect(0,0,w,430);const used=only?0:logo(side,130,300,170,l.accent,true)+36;if(only)logo(side,120,wide,190,l.accent,true);else text(name,side+used,130,wide-used,170,{head:true,size:96,color:l.onAccent,mid:true,max:1});
+ text(paid?'Receipt':'Packing slip',side,520,wide,190,{head:true,size:170,color:readable('#ffffff',l.accent,l.ink),max:1});
+ const rows=[['Order',order.ref],['Date',when?when.toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}):order.date],['For',order.name],...(paid?[['Email',order.email]]:[])];
+ rows.forEach(([k,v],i)=>{const y=800+i*100;text(k,side,y,300,80,{size:46,weight:400,mid:true,max:1,color:'#444444'});text(v,side+320,y,wide-320,80,{size:50,mid:true,max:1,color:'#111111'})});
+ const top=800+rows.length*100+60;rule(top);
+ if(paid){text(order.item,side,top+40,wide-520,260,{size:62,mid:true,max:6,color:'#111111'});text(amount,side+wide-480,top+40,480,260,{size:62,right:true,mid:true,max:1,color:'#111111'});rule(top+340);text('Total paid',side,top+380,700,130,{size:62,mid:true,max:1,color:'#111111'});text(amount,side+wide-700,top+380,700,130,{size:92,right:true,mid:true,max:1,color:'#111111'})}
+ else{c.strokeStyle='#111111';c.lineWidth=6;c.strokeRect(side+6,top+120,90,90);text(order.item,side+150,top+40,wide-150,260,{size:62,mid:true,max:6,color:'#111111'});rule(top+340)}
+ text(paid?(d.policy?'Refunds: '+d.policy:''):'Something missing or damaged? '+(d.email?'Write to '+d.email+' and say your order number.':'Tell us your order number and we will help.'),side,top+590,wide,h-top-590-330,{size:44,weight:400,max:8,color:'#333333'});
+ rule(h-270);text('Thank you'+(d.aboutName?' from '+d.aboutName:''),side,h-230,wide,80,{size:50,mid:true,max:1,color:'#111111'});if(contact)text(contact,side,h-150,wide,60,{size:40,weight:400,max:1,color:'#444444'})
  }
  if(id==='menu'){
  const rows=[{name:d.item||'Your offer',price:d.price===''?'Ask':cost(d)},...offers(d)],foot=code?470:150,side=150,wide=w-side*2;
@@ -137,7 +152,7 @@ function pdf(pages){
  add('trailer\n<</Size '+count+'/Root 1 0 R>>\nstartxref\n'+start+'\n%%EOF');
  const out=new Uint8Array(size);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out
 }
-async function printTools(d){const m=adModel(d,1),[images,mark]=await Promise.all([readyModel(m),loadPicture(logoSrc(d,600))]);return (canvas,id)=>drawPrint(canvas,id,d,m,images,mark)}
+async function printTools(d,order){const m=adModel(d,1),[images,mark]=await Promise.all([readyModel(m),loadPicture(logoSrc(d,600))]);return (canvas,id)=>drawPrint(canvas,id,d,m,images,mark,order)}
 // Print shops trim a stack at once and need color past the cut line. An eighth of an inch suits both 3 mm and US shops.
 const bleed=38;let forShop=false;
 function withBleed(c,id,d){
@@ -148,9 +163,9 @@ function withBleed(c,id,d){
  for(const [sx,sw,dx,dw] of part(w))for(const [sy,sh,dy,dh] of part(h))x.drawImage(c,sx,sy,sw,sh,dx,dy,dw,dh);
  return out
 }
-async function printPdf(d,ids,shop=false){
- const draw=await printTools(d),pages=[];
- for(const id of ids){let c=document.createElement('canvas'),[,,,,,mmw,mmh]=prints.find(p=>p[0]===id),edge=shop?bleed/300*25.4:0;draw(c,id);if(shop)c=withBleed(c,id,d);pages.push({jpeg:new Uint8Array(await (await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('No image')),'image/jpeg',.94))).arrayBuffer()),w:c.width,h:c.height,mmw:mmw+edge*2,mmh:mmh+edge*2,edge})}
+async function printPdf(d,ids,shop=false,order){
+ const draw=await printTools(d,order),pages=[];
+ for(const id of ids){let c=document.createElement('canvas'),[,,,,,mmw,mmh]=sheet(id),edge=shop?bleed/300*25.4:0;draw(c,id);if(shop)c=withBleed(c,id,d);pages.push({jpeg:new Uint8Array(await (await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('No image')),'image/jpeg',.94))).arrayBuffer()),w:c.width,h:c.height,mmw:mmw+edge*2,mmh:mmh+edge*2,edge})}
  return pdf(pages)
 }
 const printHtml=d=>'<div class=printHead><div><h2>To print</h2><p>'+(siteLink(d)||link(d)?'The code opens your '+(siteLink(d)?'page':d.pay?'checkout page':'email address')+'. Scan it with your phone before you print a stack.':'Add a checkout link or email and a scannable code appears on these.')+'</p></div><label class=shop><input type=checkbox id=forShop'+(forShop?' checked':'')+'><span>For a print shop</span><small>Adds color past the cut line</small></label><button type=button data-print=all>Save all as PDF</button></div><div class=printGrid>'+printsFor(d).map(([id,label,size])=>'<figure class=p-'+id+'><div><canvas data-paper='+id+' role=img aria-label="'+label+'"></canvas></div><figcaption><b>'+label+'<small>'+size+'</small></b><button type=button data-print='+id+' aria-label="Save '+label+' as PDF">Save PDF</button></figcaption></figure>').join('')+'</div>';

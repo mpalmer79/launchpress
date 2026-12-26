@@ -1,6 +1,22 @@
 // Turns the seller's sentence into fields, and the fields into wording. It rearranges what was typed and never adds facts.
-const units='hour|hr|session|class|lesson|person|week|day|night|dozen|pair|piece|seat|pack|item|project|visit|room|page|mile|bag|bottle|jar|box|set';
+const units='hour|hr|session|class|lesson|person|week|day|night|dozen|pair|piece|seat|pack|item|project|visit|room|page|mile|bag|bottle|jar|box|set|loaf|slice|cup|bunch|tray|copy|ticket|portion|serving|kilo|kg';
+// Email and links in the sentence say how to order or where else to look. They are not part of the product.
+function contacts(raw){
+ const found={email:'',pay:'',social:[]},links=[];
+ let text=raw.replace(/\bhttps:\/\/[^\s<>"“”]+|\b(?:www\.)?(?:instagram|facebook|tiktok|etsy|pinterest|youtube)\.com\/[^\s<>"“”]+/gi,m=>{const tail=m.match(/[.,;:!?)]+$/)?.[0]||'';links.push(m.slice(0,m.length-tail.length));return ' \u0001'+tail});
+ for(const s of links){
+ let host='';try{host=new URL(/^https:/i.test(s)?s:'https://'+s).hostname.replace(/^www\./,'')}catch{}
+ if(!found.pay&&/^(buy\.stripe\.com|paypal\.me|square\.link|checkout\.square\.site|ko-fi\.com|buymeacoffee\.com|(.+\.)?gumroad\.com|(.+\.)?lemonsqueezy\.com|(.+\.)?payhip\.com)$/i.test(host))found.pay=s;else if(host)found.social.push(s)
+ }
+ const mail='[a-z0-9._+-]+@[a-z0-9-]+(?:\\.[a-z0-9-]+)+',verb='(?:e-?mail|orders?|contact|write|message|mail|reach|ask|find|follow|see|visit|pay|buy|checkout|link)';
+ found.email=text.match(RegExp(mail,'i'))?.[0].toLowerCase()||'';
+ if(!found.email&&!links.length)return {...found,text:raw};
+ const spot='(?:'+mail+'|\u0001)';
+ text=text.replace(RegExp('(?:[\\s,;]+(?:and|or)\\s+|[\\s,;]+|^)(?:(?:please|just|you can|to|i am|i\'m|we are|we\'re)\\s+)*(?:'+verb+'\\b[^.,;!?$]{0,45}?|(?:at|on|to|via|by)\\s+)'+spot+'(?:(?:\\s+(?:and|or|to order)\\s+|\\s*,\\s*|\\s+)(?:[a-z]+\\s+){0,3}'+spot+')*(?:\\s+(?:to order|for orders))?','gi'),' ').replace(RegExp('\\s*'+spot,'gi'),' ');
+ return {...found,text:text.replace(/\s+([.,;!?])/g,'$1').replace(/([.!?])\s*[.,;]+/g,'$1').replace(/^[\s.,;:!?]+/,'').trim()}
+}
 function parse(raw){
+const reach=contacts(raw);raw=reach.text;
 const money=readMoney(raw);raw=money.text;
 // Greetings, introductions and dashes used as commas.
 raw=raw.replace(/^(?:hi|hello|hey)\b(?:\s+there)?[\s!,.]*/i,'').replace(/^(?:my name is|i['’]m|i am|we['’]re|we are)\b[^.!]*?(?:,|\band\b)\s+(?=(?:i|we)\s+[a-z]+\s)/i,'').replace(/^((?:my name is|i['’]m|i am)\b[^.!]*[.!]\s*)(?=\S)/i,'').replace(/\s+[-–]\s+(?=\$)/g,' ').replace(/\s+[-–]\s+/g,', ');
@@ -71,7 +87,7 @@ if(/^\d+\s*(?:minutes?|mins?|hours?|days?|weeks?)\b/i.test(who)){details=details
 if(teaching&&item&&!/lessons?|class|course|workshop|coaching|tutoring/i.test(item))item+=' lessons';
 const plain=item.replace(/,/g,'').split(' ').slice(0,3);while(plain.length>1&&/^(?:and|or|in|of|for|with|about|the|a|an|to|by|on)$/i.test(plain.at(-1)))plain.pop();
 const brand=(name?.[1]||name?.[2]||named)?.trim();
-return {brand:brand||plain.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '),item:item.charAt(0).toUpperCase()+item.slice(1),who,price:price?.[1].replaceAll(',','')||'',term,unit,currency:money.currency,others:others.slice(0,12).join('\n'),features:tidy(details).replace(/^[\s,;:]+/,''),theme:$('theme').options[/hike|hiking|travel|outdoor|trail/i.test(raw)?0:/food|meal|art |cook|recipe/i.test(raw)?2:1].value,pay:'',email:''}}
+return {brand:brand||plain.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '),item:item.charAt(0).toUpperCase()+item.slice(1),who,price:price?.[1].replaceAll(',','')||'',term,unit,currency:money.currency,others:others.slice(0,12).join('\n'),features:tidy(details).replace(/^[\s,;:]+/,''),theme:$('theme').options[/hike|hiking|travel|outdoor|trail/i.test(raw)?0:/food|meal|art |cook|recipe/i.test(raw)?2:1].value,pay:reach.pay,email:reach.email,...(reach.social.length?{social:reach.social.join('\n')}:{})}}
 // Headline choices. The first is a short mood line for the kind of product, with no claim in it.
 function headlines(d){
  const items=listOf(d.features),kind=kindOf(d),item=d.item||'',brand=(d.brand||'').trim(),own=brand&&!item.toLowerCase().startsWith(brand.toLowerCase());
@@ -82,7 +98,7 @@ function headlines(d){
 function starter(raw){
  const d=parse(raw),kind=kindOf(d);
  const items=listOf(d.features);
- const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On'};
+ const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On',basket:'On'};
  return {...full,headline:headlines(full)[0]||''}
 }
 // How to buy, in one line: the page once it is online, else the checkout link, else email.
