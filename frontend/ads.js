@@ -159,7 +159,7 @@ function drawStudio(canvas,m,images,scene,s=99){
  c.beginPath();c.moveTo(nx+r*.1,cy+r*.1);c.lineTo(nx+r*.7,cy+r*.7);c.lineTo(nx+r*1.8,cy-r*.7);c.stroke();
  write(item,nx+78*u,ry+rh*.12,bw-(nx-x)-104*u,rh*.76-gap,{size:Math.min((tall?68:56)*u,rh*.42),head:true,color:name==='Market'?k.ink:ink,lh:m.caps?1.12:1.12,mid:true,max:2})
  }));
- if(!wide)enter(3+items.length,()=>write(m.price,pad,h-low-46*u,w-2*pad,60*u,{size:46*u,color:ink,max:1}));
+ if(m.priced);else if(!wide)enter(3+items.length,()=>write(m.price,pad,h-low-46*u,w-2*pad,60*u,{size:46*u,color:ink,max:1}));
  else enter(3+items.length,()=>write(m.price,pad,h-low-46*u,lw,60*u,{size:46*u,color:ink,max:1}))
  }
  c.restore()
@@ -180,11 +180,13 @@ const adLayouts=[['photo','Full picture'],['split','Side by side'],['headline','
 // Everything the painter may see. Only public wording goes in: no checkout link, orders or planner numbers.
 function adModel(d,index=formatIndex){
  const [format,w,h]=formats[index],l=look(d),items=listOf(d.features),title=d.headline||d.item||'Your offer',list=frames(d);
- const {bg,ink,accent,soft,pop,onAccent,link:tint}=l,url=link(d);
+ const {bg,ink,accent,soft,pop,onAccent,link:tint}=l,url=link(d),extra=offers(d),priced=!items.length&&extra.length;
+ // With nothing listed as included, the list shows what else there is to buy.
+ if(priced)items.push(...[{name:d.item||title,price:d.price===''?'':cost(d)},...extra].map(o=>o.name+(o.price&&', '+o.price)));
  const scenes=[{Photo:'photo',Split:'split',Headline:'headline'}[d.opening]||'photo',...(items.length?['list']:[]),'offer'];
  const own=d.logo==='None'?'':ownLogo(d),shown=list.length?list:['data:image/svg+xml;charset=utf-8,'+encodeURIComponent(illustration(d,1000,1000))];
  return {name:l.name,drawn:!list.length,...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
- brand:d.brand||'Your brand',item:d.item||title,who:d.who?'For '+d.who:'',title,eyebrow:title===d.item?(d.who?'For '+d.who:''):d.item,price:cost(d),cta:url?d.callout||(d.pay?'Order now':'Request yours'):'',items,included:(sectionWords[l.name]||sectionWords.Atelier)[0],
+ brand:d.brand||'Your brand',item:d.item||title,who:d.who?'For '+d.who:'',title,eyebrow:title===d.item?(d.who?'For '+d.who:''):d.item,price:cost(d),cta:url?d.callout||(d.pay?'Order now':'Request yours'):'',items,included:priced?'For sale':(sectionWords[l.name]||sectionWords.Atelier)[0],...(priced?{priced}:{}),
  duration:Number(d.seconds)||9,transition:d.transition,music:d.music==='On',scenes,
  images:own?[...shown,own]:shown}
 }

@@ -55,6 +55,31 @@ test('ordinary sentences are understood',()=>{
  ['Mugs for $24',{price:'24',currency:'USD'}]
  ]){const got=parse(text);for(const k in want)assert.equal(got[k],want[k],text+' -> '+k)}
 });
+test('several products in one sentence become a list, and other amounts do not',()=>{
+ const b=browser();
+ for(const [text,item,price,others,more] of [
+ ['Handmade mugs for £24, bowls for £30 and plates for £18 each called Slow Kiln','Handmade mugs','24','Bowls: 30\nPlates: 18 each',{brand:'Slow Kiln',currency:'GBP'}],
+ ['I sell soy candles for $24 and wax melts for $9','Soy candles','24','Wax melts: 9'],
+ ['Haircuts $30, beard trims $15 and color from $80','Haircuts','30','Beard trims: 15\nColor: 80 and up'],
+ ['Candles for $24 each or a set of 4 for $80. They come with a gift box','Candles','24','Set of 4: 80',{unit:'each',features:'a gift box'}],
+ ['I sell honey for $12. I also make beeswax wraps for $9 a pack','Honey','12','Beeswax wraps: 9 per pack'],
+ ['Mugs from $20 to $30 and bowls $35','Mugs','20','Bowls: 35',{unit:'and up'}],
+ ['Mugs for $24. Shipping is $5','Mugs','24',''],['Mugs for $24, was $30','Mugs','24',''],['Logo design for $200, $50 deposit','Logo design','200','',{features:'$50 deposit'}],
+ ['Lessons $30 for 30 minutes, $50 for an hour','Lessons','30',''],['Soap $8 each. Includes lavender and gift wrap for $3','Soap','8','']
+ ]){const got=get(b,'parse('+JSON.stringify(text)+')');assert.deepEqual([got.item,got.price,got.others],[item,price,others],text);for(const k in more)assert.equal(got[k],more[k],text+' -> '+k)}
+});
+test('more products show with their own price and link, and nothing unsafe gets through',()=>{
+ const b=browser(),list=(others,more={})=>get(b,'offers('+JSON.stringify({others,currency:'GBP',pay:'',email:'',...more})+')');
+ assert.deepEqual(list('Bowls: 30 each\nGift set: 45 https://example.org/pay\nSet of 6\nTea towel $9\n\nPrint: 3 colors').map(o=>[o.name,o.price,o.url]),[['Bowls','£30 each',''],['Gift set','£45','https://example.org/pay'],['Set of 6','',''],['Tea towel','$9',''],['Print: 3 colors','','']]);
+ for(const bad of ['http://example.org','https://u:p@example.org','javascript:alert(1)'])assert.equal(list('Bowls: 30 '+bad)[0].url,'',bad);
+ assert.equal(list('Bowls: $30',{currency:'AUD'})[0].price,'A$30');assert.equal(list(Array(30).fill('Bowl: 3').join('\n')).length,12);
+ const html=b.run("page({...fields(),template:'Atelier',scheme:'',others:'<img src=x onerror=1>: 5\\nBowls: 30 https://example.org/a\"b'})");
+ assert.ok(html.includes('Also available')&&!html.includes('<img src=x')&&!html.includes('example.org/a"b')&&!html.includes('data-edit'));
+ assert.ok(!b.run("page({...fields(),template:'Atelier',scheme:''})").includes('Also available'));
+ const ad=get(b,"adModel({...fields(),template:'Atelier',scheme:'',features:'',item:'Mugs',price:'24',others:'Bowls: 30 https://example.org/secret'},0)");
+ assert.deepEqual(ad.items,['Mugs, $24','Bowls, $30']);assert.ok(!JSON.stringify(ad).includes('secret'));
+ assert.equal(b.run('parseProjects({projects:[{...projects[0],others:undefined}]})[0].others'),'')
+});
 test('lists split where a person would split them',()=>{
  const b=browser(),list=s=>get(b,'listOf('+JSON.stringify(s)+')');
  assert.deepEqual(list('12 short hikes, parking tips and printable packing lists.'),['12 short hikes','Parking tips','Printable packing lists']);

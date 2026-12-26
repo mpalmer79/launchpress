@@ -5,6 +5,7 @@
 ### Added
 
 - Out in the world: your flyer on a lit street poster, your sign at a market stall and your sticker on a packed parcel, on the board, in Ads and in the launch kit.
+- More than one product. "Mugs for £24, bowls for £30 and plates for £18" becomes a page with all three. Each can have its own price and checkout link.
 - Files for a print shop: tick one box and the PDFs carry color past the cut line, with the cut size marked. The launch kit has both kinds.
 - 23 currencies. Type "£24", "24,50 €" or "₹1,500" and the page, ads, print, promo, planner and orders follow. Each order keeps the currency it was recorded in, and totals never mix two.
 - Your own logo: on the page, ads, promo, printed pieces, scenes and board. Empty edges are cut away, it gets a plate where it would be hard to see, and its colors can color the whole shop.

@@ -69,3 +69,12 @@ test('the preview runs no script, even in a frame that allows them',async t=>{
  const ran=await page.evaluate(()=>new Promise(done=>{const f=document.createElement('iframe');f.sandbox='allow-same-origin allow-scripts';f.srcdoc='<body><script>parent.hacked=1</script><img src="data:," onerror="parent.hacked=1">';f.onload=()=>setTimeout(()=>done(window.hacked),300);document.body.append(f)}));
  assert.equal(ran,undefined)
 });
+test('one sentence with three products lists them all, and each can have its own link',async t=>{
+ const page=await visit(t);await page.fill('#wIdea','Handmade mugs for £24, bowls for £30 and plates for £18 called Slow Kiln');await page.click('#wGo');
+ await page.locator('#wLooks button').first().waitFor();assert.doesNotMatch(await page.textContent('#status'),/US dollars/);
+ await page.locator('#wLooks button').first().click();await page.click('#web');const frame=page.frameLocator('#stage iframe'),rows=frame.locator('.also li');
+ await rows.nth(1).waitFor();assert.deepEqual(await rows.allTextContents(),['Bowls£30','Plates£18']);
+ await page.click('.ptabs [data-panel=words]');await page.fill('#others','Bowls: 30 https://example.org/bowls\nPlates: 18');
+ const order=frame.getByRole('link',{name:'Order Bowls'});await order.waitFor();assert.equal(await order.getAttribute('href'),'https://example.org/bowls');
+ await accessible(page,'more for sale');await page.reload();await order.waitFor()
+});
