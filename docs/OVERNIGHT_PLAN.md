@@ -30,14 +30,14 @@ Checked at 1360px and 390px with a candle offer.
 | # | Item | Done when | State |
 |---|---|---|---|
 | 1 | Six storefront designs | Each has its own type, layout and four color sets, with included, benefits, about, FAQ and closing sections. Shipped fonts are embedded. Old projects look exactly as before until changed. Works offline and at 390px. | Done |
-| 2 | Wording and parser | Ordinary sentences parse. Headlines are picked from several built only from typed facts. Units such as "per hour" are kept. | Built, polishing |
-| 3 | Guided first run | Sentence, then six live looks of your own page, then the editor. | Built, polishing |
-| 4 | New editor | Preview always visible, phone sheet, undo and redo, click the page to edit, no flicker. | Built, polishing |
-| 5 | Matching ads and promos | Four layouts in four sizes, drawn in the chosen design. Promo uses the same look. One ZIP holds everything. | Built, polishing |
-| 6 | Browser tests in Actions | Real Chromium covers first run, editing, export, phone, storage and cloud. | Built, polishing |
-| 7 | Photos in IndexedDB | 1.7 data moves without loss, and failure falls back to the old way. | Built, polishing |
-| 8 | Orders | Records can be edited, with a monthly overview. | Built, polishing |
-| 9 | Launch help, empty states, accessibility | Checklist items jump to the field. Keyboard and contrast checked. | Built, polishing |
+| 2 | Wording and parser | Ordinary sentences parse. Headlines are picked from several built only from typed facts. Units such as "per hour" are kept. | Done |
+| 3 | Guided first run | Sentence, then six live looks of your own page, then the editor. | Done |
+| 4 | New editor | Preview always visible, phone sheet, undo and redo, click the page to edit, no flicker. | Done |
+| 5 | Matching ads and promos | Four layouts in four sizes, drawn in the chosen design. Promo uses the same look. One ZIP holds everything. | Done |
+| 6 | Browser tests in Actions | Real Chromium covers first run, editing, export, phone, storage and cloud. | Done |
+| 7 | Photos in IndexedDB | 1.7 data moves without loss, and failure falls back to the old way. | Done |
+| 8 | Orders | Records can be edited, with a monthly overview. | Done |
+| 9 | Launch help, empty states, accessibility | Checklist items jump to the field. Keyboard and contrast checked. | Done |
 
 After items 3, 6 and 9: a fresh walkthrough and a re-rank, logged below.
 
@@ -58,3 +58,7 @@ After items 3, 6 and 9: a fresh walkthrough and a re-rank, logged below.
 
 - Items 1 to 9 have a first complete version. A fixture written by the real 1.7 code proves old pages, ads and promos are byte for byte the same.
 - Browser tests run against the production build with a temporary database.
+- Walkthrough after items 3, 6 and 9, with awkward sentences, long text, tablets, odd photos and only a keyboard. Fixed: greetings and introductions read as products, dashes, "prices start at", goods listed before a price, books about bread shown as bread, save errors covering the tabs, one huge ad column on tablets, promos that stood still, lost keyboard focus after picking a look.
+- Strict review of the whole change found three problems, all fixed: photos could be cleared while another tab could still undo to them, backups over 10 MB could not be imported, and "and more" could follow a complete list.
+- One browser test failed only in Actions. The likely cause is Chrome's own scroll adjustment, so the test now switches that off and still demands an exact match.
+- Left for later, in order: page hosting, currencies, Safari and Firefox checks, MP4.

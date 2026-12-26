@@ -89,6 +89,7 @@ dialog{border:0;border-radius:20px;width:min(500px,calc(100vw - 24px));max-heigh
 @media(prefers-reduced-motion:no-preference){#wLooks button{animation:deal .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*90ms)}@keyframes deal{from{opacity:0;transform:translateY(46px) scale(.97)}}}
 
 @media(min-width:861px){#openSheet{display:none}}
+@media(max-width:1440px){#tabs .ic{display:none}}
 @media(max-width:1180px){#save:not(.bad){display:none}#topbar .menu{margin-left:auto}#tabs button{padding:8px 9px}#tabs .ic{display:none}#work{grid-template-columns:330px minmax(0,1fr)}.motionView{grid-template-columns:minmax(0,1fr)}.logo b{display:none}#project{max-width:150px;margin-left:0}}
 @media(max-width:860px){
 #shell{grid-template-rows:auto auto minmax(0,1fr) auto}#topbar{padding:8px 12px;gap:6px}#project{flex:1;max-width:none}#topbar .menu{margin:0}#download{padding:9px 12px;font-size:0;gap:0}
