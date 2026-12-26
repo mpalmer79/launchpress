@@ -40,6 +40,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `worker/photos.mjs` | `/api/photos`: custom storefront photos, in R2 only |
 | `worker/own.ts`, `worker/passkeys.mjs` | Entry and passkey sign-in for a site of your own. Not used by OpenAI Sites |
 | `frontend/passkey.js` | Account window, shown only on that site |
+| `worker/billing.mjs`, `frontend/billing.js` | The paid plan on a site of your own, through Paddle's test mode. See `docs/BILLING.md` |
 | `worker/account.mjs` | Opaque account tag used by page, storage and API |
 | `db/schema.ts`, `drizzle/` | Schema and migrations |
 | `tests/` | Node test runner. Client tests run the real scripts in a mock DOM. `tests/e2e/` uses a real browser |
@@ -48,7 +49,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Things that will bite you
 
-- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `tongues`, `templates`, `sale`, `basket`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `week`, `studio`, `cloud`, `files`, `passkey`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
+- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `tongues`, `templates`, `sale`, `basket`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `week`, `studio`, `cloud`, `files`, `passkey`, `billing`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
 - `ids` in `app.js` is extended in `studio.js`. Every id is a saved project field and needs a matching element. New fields need a default so older backups still import, plus an input listener.
 - A project without a `template` is "Classic" and must keep its exact 1.7 output. `tests/fixtures/workspace-1.7.json` proves it. Never edit that file.
 - `drawPromo`, `drawStudio`, `drawMovie`, `loadFonts`, `loadFrames`, `composeSound`, `soundPlayer`, `basketOrder` and `endSale` are copied into exported HTML with `toString()`. They must not use outside variables.
@@ -58,6 +59,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - `data-edit` attributes are for the preview only and must not reach exports.
 - Custom photos are data URLs in memory and in backups, but `cloud:<sha-256>` references in the cloud JSON. `cloud.js` swaps them on save and load. References must never reach `projects`, backups or exports.
 - Pictures are WebP, or JPEG and PNG from Safari. A product photo (`shotA` to `shotF`) belongs to the name on the same line of `shotNames`. The fields that hold a picture are `imageKeys` in `media.js` and `photoRefs` in `worker/photos.mjs`. Keep both lists the same, or cleanup deletes pictures in use.
+- The plan is off unless `PADDLE_PRICE` is set. Then a new download button must go in `planButtons` in `billing.js`, and a new route that adds to the cloud in `paidCalls` in `passkeys.mjs`. Loading, deleting and backups stay free. The Paddle address is the sandbox on purpose: going live is the owner's decision.
 - Each cloud save clears unused photos older than a day. A client must send again any photo the current cloud copy does not use, or cleanup could remove it.
 
 ## Rules that must not break

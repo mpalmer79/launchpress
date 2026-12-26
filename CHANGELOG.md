@@ -11,6 +11,7 @@
 - Seasons: a garland and a greeting for eight holidays and seasons, on the page, ads and promo, in your own colors. One click takes it off.
 - Ads and promos about any of your products, and a new ad that shows everything for sale. The launch kit has a post and a story for each product.
 - An order form for shops that take orders by email: buyers pick amounts of each product, see the total and send one email. New shops have it on. Existing pages change only if you turn it on.
+- A paid plan for a site of your own, through Paddle in test mode. Designing and backups are free. Downloads and saving to the cloud need the plan. Off unless you set it up, and OpenAI Sites is unchanged.
 - The first sentence understands sizes, colors and a sale: "T-shirts in small, medium and large for $25, on sale for $20 until January 5".
 - Choices such as size, color or scent, with an extra cost where one is dearer. Buyers pick for each piece in the order form, and pasted order emails keep what they chose.
 - Sales: type a lower price and a last day. The page, order form, ads, promo, posts and price sign show it with the normal price crossed out, and the page goes back by itself when it ends, even online.

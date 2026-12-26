@@ -42,12 +42,12 @@ For an update, run steps 4 to 6 again. Steps 1 to 4 do not put anything online.
 - The database holds public keys, and only hashes of sessions and backup codes. A copy of it cannot be used to sign in.
 - Sessions last 30 days, in a cookie that page scripts cannot read. Adding or removing a passkey, making new codes and deleting the account need a sign-in from the last ten minutes.
 - Sign-in tries are limited per network address.
-- Deleting an account removes its cloud copy, customer records, photos, private files, passkeys, codes and sessions.
+- Deleting an account removes its cloud copy, customer records, photos, private files, passkeys, codes and sessions. A paid plan is cancelled first.
 
 ## Before you invite customers
 
 - Have someone who knows web security review `worker/passkeys.mjs`.
 - Try it on a real iPhone, an Android phone and a Windows computer.
 - Write a privacy notice. Sellers can keep their customers' names and emails in the cloud copy.
-- There is no billing yet.
+- Decide about money. Billing exists in test mode only. See [BILLING.md](BILLING.md).
 - Nobody can recover an account without a passkey or a backup code, including you.
