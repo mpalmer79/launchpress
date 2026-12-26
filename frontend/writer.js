@@ -85,15 +85,20 @@ function starter(raw){
  const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On'};
  return {...full,headline:headlines(full)[0]||''}
 }
+// How to buy, in one line: the page once it is online, else the checkout link, else email.
+function orderLine(d){
+ const url=link(d),site=siteLink(d);
+ return site?(url?'Order here: ':'See it here: ')+site:d.pay&&url?'Order here: '+url:url?'Email '+d.email+' to order.':'Orders opening soon.'
+}
 function copy(d){
  const items=listOf(d.features),url=link(d),also=offers(d).map(o=>'• '+o.name+(o.price&&', '+o.price)).join('\n'),bullets=items.map(x=>'• '+x).join('\n'),hook=d.headline||d.item;
- const action=d.pay&&url?'Order here: '+url:url?'Email '+d.email+' to order.':'Orders opening soon.';
+ const site=siteLink(d),action=orderLine(d);
  const name=d.item+(d.who?' for '+d.who:''),join=(...parts)=>parts.filter(Boolean).join('\n\n');
  return [
  ['Social post',join(hook,hook===d.item&&!d.who?'':name+(d.brand?', from '+d.brand:'')+'.',bullets,cost(d)+'. '+action)],
  ['Short ad',d.brand+': '+d.item+'. '+(items[0]?items.slice(0,2).join('. ')+'. ':'')+cost(d)+'. '+action],
  ['Launch email',join('Subject: '+(d.brand?d.brand+': ':'')+d.item,'Hi,','I have something new to share: '+lowerFirst(d.item)+(d.who?' for '+d.who:'')+'.',items.length?'Here is what is included:\n'+bullets:'',cost(d)+'. '+action,also&&'I also sell:\n'+also,'Thank you for reading,\n'+(d.aboutName||d.brand))],
- ['Message to a friend','Hi! I just put up a page for '+lowerFirst(d.item)+(d.who?', made for '+d.who:'')+'. '+(d.price===''?'':'It is '+cost(d)+'. ')+(d.pay&&url?'Here is the link: '+url:url?'You can reach me at '+d.email+'.':'I will send you the link when orders open.')+' If you know someone who would like it, please pass it on.'],
+ ['Message to a friend','Hi! I just put up a page for '+lowerFirst(d.item)+(d.who?', made for '+d.who:'')+'. '+(d.price===''?'':'It is '+cost(d)+'. ')+(site||d.pay&&url?'Here is the link: '+(site||url):url?'You can reach me at '+d.email+'.':'I will send you the link when orders open.')+' If you know someone who would like it, please pass it on.'],
  ['Marketplace listing',join('Title: '+name,d.subhead||'',items.length?'Included:\n'+bullets:'',d.about,'Price: '+cost(d),also&&'Also available:\n'+also,d.delivery&&'Delivery: '+d.delivery,d.policy&&'Refunds: '+d.policy)]
  ]
 }

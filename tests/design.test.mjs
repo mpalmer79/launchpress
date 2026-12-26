@@ -86,7 +86,49 @@ test('a price list shows every product and price, and its code names what it sel
  b.run("paper=>{const d={...fields(),template:'Grid',scheme:'',brand:'Slow Kiln',item:'Mugs',price:'24',others:'Bowls: 30\\nPlates: 18 each',"+more+"};drawPrint(paper,'menu',d,adModel(d,1),[],{width:10,height:10})}")(c);return said.join(' | ')};
  const plain=words("pay:'',email:''");for(const s of ['Slow Kiln','Price list','Mugs','$24','Bowls','$30','Plates','$18 each'])assert.ok(plain.includes(s),s);assert.ok(!plain.includes('Scan'));
  assert.ok(words("pay:'https://example.org/p'").includes('Scan to order mugs'));
+ const online=words("pay:'https://example.org/p',site:'https://slowkiln.example/'");assert.ok(online.includes('Scan to shop')&&online.includes('slowkiln.example')&&!online.includes('to order'));
  assert.equal(b.run("printsFor({...fields(),others:''}).length"),6);assert.equal(b.run("printsFor({...fields(),others:'Bowls: 30'}).length"),7)
+});
+test('once a page is online, words and shared links lead to it, and unsafe addresses are ignored',()=>{
+ const b=browser(),d=more=>"{...fields(),template:'Grid',scheme:'',brand:'Slow \"Kiln\"',item:'Mugs',price:'24',pay:'https://example.org/pay',email:'',..."+JSON.stringify(more)+'}',words=more=>b.run('JSON.stringify(copy('+d(more)+'))'),html=more=>b.run('page('+d(more)+')');
+ assert.ok(words({site:''}).includes('example.org/pay'));const online=words({site:'https://slowkiln.example/'});assert.ok(online.includes('https://slowkiln.example/')&&!online.includes('example.org/pay'));
+ assert.match(html({site:'https://slowkiln.example/shop/index.html'}),/<meta property="og:image" content="https:\/\/slowkiln\.example\/shop\/preview\.png">/);assert.match(html({site:'https://slowkiln.example/'}),/og:title" content="Slow &quot;Kiln&quot; \| Mugs"/);
+ for(const site of ['','http://slowkiln.example','javascript:alert(1)','https://a:b@slowkiln.example','slowkiln.example']){assert.ok(!html({site}).includes('og:'),site);assert.ok(words({site}).includes('example.org/pay'))}
+ assert.deepEqual(get(b,"['https://www.slowkiln.example/','https://a.example/shop/index.html'].map(site=>siteText({site}))"),['slowkiln.example','a.example/shop']);
+ assert.deepEqual(get(b,"[{features:'',others:''},{features:'',others:'Bowls: 30'},{features:'x',others:''}].map(d=>layoutsFor(d).length)"),[3,5,4])
+});
+const made="{...fields(),template:'Grid',scheme:'',brand:'Slow Kiln',item:'Mugs',price:'24',goal:'98765',pay:'',email:'hi@kiln.example',features:'',benefits:'',about:'',delivery:'',others:''}";
+test('the launch week has seven posts, uses typed facts and invents none',()=>{
+ const b=browser(),plan=more=>get(b,'weekPlan({...'+made+',...'+JSON.stringify(more)+'})');
+ const bare=plan({}),full=plan({features:'Gift box\nCare card',about:'I throw every piece by hand. It takes a week.',aboutName:'Ines',benefits:'Made slowly: Small batches.',others:'Bowls: 30',delivery:'Posted in three days.',policy:'Full refund.'});
+ for(const p of [bare,full]){assert.equal(p.length,7);p.forEach((x,i)=>{assert.ok(x.name&&x.text&&x.scene);assert.ok(!i||JSON.stringify([x.scene,x.over])!==JSON.stringify([p[i-1].scene,p[i-1].over]));assert.ok(!/undefined|null|98765|\d+% off|only \d+ left|guarantee|customers|★|last chance|hurry/i.test(JSON.stringify(x)),x.text)})}
+ const all=JSON.stringify(full);for(const fact of ['Care card','I throw every piece by hand.','Ines','Made slowly','Bowls','Posted in three days.','Full refund.'])assert.ok(all.includes(fact),fact);
+ assert.equal(full[2].over.title,'I throw every piece by hand.');assert.ok(JSON.stringify(plan({site:'https://kiln.example/'})).includes('Order here: https://kiln.example/'))
+});
+test('the week starts on the next Monday or a chosen day, and the calendar file is valid',()=>{
+ const b=browser(),days=(week,now)=>get(b,'weekDates({week:'+JSON.stringify(week)+'},'+now+').map(isoDay)');
+ assert.deepEqual(days('','new Date(2026,11,26)').slice(0,2),['2026-12-28','2026-12-29']);assert.equal(days('','new Date(2026,11,28)')[0],'2027-01-04');assert.deepEqual(days('2028-02-27','new Date()').slice(0,3),['2028-02-27','2028-02-28','2028-02-29']);
+ const ics=b.run("weekCalendar({..."+made+",week:'2027-01-04',about:'Clay, glaze; fire \\\\ smoke. Ünïcödé 🍵 '.repeat(9)},undefined,new Date(0))");
+ assert.equal(ics.match(/BEGIN:VEVENT/g).length,7);assert.ok(ics.includes('DTSTART:20270104T090000\r\n')&&ics.includes('DTSTAMP:19700101T000000Z'));assert.ok(!/[^\r]\n/.test(ics));for(const line of ics.split('\r\n'))assert.ok(Buffer.byteLength(line)<=75,line);
+ assert.ok(ics.replaceAll('\r\n ','').includes('Clay\\, glaze\\; fire \\\\ smoke. Ünïcödé 🍵'));assert.equal(new Set(ics.match(/UID:.*/g)).size,7)
+});
+test('a season dresses the page and the ads, and none leaves both as they were',()=>{
+ const b=browser(),html=more=>b.run('page({...'+made+',...'+JSON.stringify(more)+'})');
+ assert.ok(!html({season:''}).includes('class=season'));assert.ok(!('season' in get(b,'adModel({...'+made+",season:''})")));
+ for(const [id,,,line] of get(b,'seasons'))for(const template of get(b,'Object.keys(designs)')){
+ const out=html({season:id,template,brand:'<b>$& Kiln'});assert.ok(out.includes('class=season')&&!out.includes('<b>$&'));if(line.includes('{}'))assert.ok(out.includes('from &lt;b&gt;$&amp; Kiln'),line);
+ const m=get(b,'adModel({...'+made+','+'season:'+JSON.stringify(id)+',template:'+JSON.stringify(template)+'}).season');assert.ok(m.paths.length&&m.paths.every(p=>/^M[-\d.\sa-zA-Z]+$/.test(p)));for(const list of Object.values(m.by))assert.ok(list.length)
+ }
+ assert.deepEqual(get(b,'[[0,1],[1,14],[1,15],[9,31],[11,20],[11,26],[6,1]].map(([m,d])=>comingUp(new Date(2026,m,d)))'),['newyear','valentine','','halloween','holidays','newyear','']);
+ const old=get(b,'projects[0]');for(const k of ['season','week','posted','site'])delete old[k];
+ const back=get(b,'parseProjects({projects:['+JSON.stringify(old)+']})[0]');assert.deepEqual([back.season,back.week,back.posted,back.site],['','','','']);
+ for(const bad of [{season:'nope'},{week:'2026-13-45'},{week:'<b>'},{posted:'8'},{posted:'1,,2'}])assert.throws(()=>b.run('parseProjects({projects:[{...projects[0],...'+JSON.stringify(bad)+'}]})'),/Invalid design setting/,JSON.stringify(bad))
+});
+test('an ad about another product uses its own name, price, photo and link',()=>{
+ const b=browser(),shot='data:image/png;base64,AAAA',d='{...'+made+",headline:'Slow down.',features:'Care card',others:'Bowls: 30 each https://example.org/bowls\\nPlates: 18\\nVases',shotNames:'Plates',shotA:'"+shot+"'}",about=n=>get(b,'adModel(aboutOffer('+d+',offers('+d+')['+n+']))');
+ const [bowls,plates,vases]=[about(0),about(1),about(2)];
+ assert.deepEqual([bowls.title,bowls.price,bowls.cta,bowls.items.length,bowls.tiles],['Bowls','$30 each','Order now',0,undefined]);assert.deepEqual([plates.title,plates.price,plates.cta,plates.images[0],plates.drawn],['Plates','$18','Request yours',shot,false]);assert.equal(vases.price,'Ask for a price');assert.equal(vases.drawn,true);
+ const main=get(b,'adModel('+d+')');assert.deepEqual(main.tiles.map(t=>[t.name,t.price,t.at]),[['Mugs','$24',0],['Bowls','$30 each',-1],['Plates','$18',1],['Vases','',-1]]);assert.equal(main.images[1],shot);assert.ok(main.scenes.includes('range')&&!get(b,'adModel('+made+')').scenes.includes('range'))
 });
 test('lists split where a person would split them',()=>{
  const b=browser(),list=s=>get(b,'listOf('+JSON.stringify(s)+')');

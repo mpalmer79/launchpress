@@ -98,11 +98,11 @@ let soundTypes=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.
 const videoType=sound=>typeof MediaRecorder==='function'?(sound?soundTypes:videoTypes).find(m=>MediaRecorder.isTypeSupported(m)):undefined;
 let disposeMotion=()=>{};
 function motionPanel(d){
- const modern=studio(d),model=modern?adModel(d):campaign(d),draw=modern?drawMovie:drawPromo,stage=$('stage'),still=modern?1.6:model.duration/9;
- const names=modern?model.scenes.map((s,i)=>s==='list'?'Details':i?'Offer':'Intro'):['Intro','Details','Offer'];
+ const modern=studio(d),model=modern?adModel(adAbout(d)):campaign(d),draw=modern?drawMovie:drawPromo,stage=$('stage'),still=modern?1.6:model.duration/9;
+ const names=modern?model.scenes.map((s,i)=>s==='list'?'Details':s==='range'?'Products':i?'Offer':'Intro'):['Intro','Details','Offer'];
  const size=formats[formatIndex][0].toLowerCase();stage.painted='';
  stage.className='motionView';
- stage.innerHTML='<div class="movie"><canvas id=screen width="'+model.w+'" height="'+model.h+'" role=img aria-label="Promo preview"></canvas></div><div class="movieTools"><label>Size<select id=movieSize>'+formats.map(([name,w,h],i)=>'<option value="'+i+'" '+(i===formatIndex?'selected':'')+'>'+name+' · '+w+' × '+h+'</option>').join('')+'</select></label><div class=row><button id=playMovie>Play</button><span id=elapsed></span></div><input aria-label="Preview position" type=range min=0 step=.01 max="'+model.duration+'" id=scrub><div class=sceneButtons>'+names.map(n=>'<button type=button>'+n+'</button>').join('')+'</div><button class=primary id=recordMovie>Save video</button><button id=htmlMovie>Save animated HTML</button><small id=movieStatus role=status>Loading preview…</small></div>';
+ stage.innerHTML='<div class="movie"><canvas id=screen width="'+model.w+'" height="'+model.h+'" role=img aria-label="Promo preview"></canvas></div><div class="movieTools">'+(modern?adPicker(d):'')+'<label>Size<select id=movieSize>'+formats.map(([name,w,h],i)=>'<option value="'+i+'" '+(i===formatIndex?'selected':'')+'>'+name+' · '+w+' × '+h+'</option>').join('')+'</select></label><div class=row><button id=playMovie>Play</button><span id=elapsed></span></div><input aria-label="Preview position" type=range min=0 step=.01 max="'+model.duration+'" id=scrub><div class=sceneButtons>'+names.map(n=>'<button type=button>'+n+'</button>').join('')+'</div><button class=primary id=recordMovie>Save video</button><button id=htmlMovie>Save animated HTML</button><small id=movieStatus role=status>Loading preview…</small></div>';
  const canvas=$('screen'),play=$('playMovie'),record=$('recordMovie'),status=$('movieStatus'),slider=$('scrub');
  let stopped=false,raf=0,rec,stream,time=still,playing=false,images;
  function halt(){playing=false;sound?.stop();cancelAnimationFrame(raf);play.textContent='Play'}

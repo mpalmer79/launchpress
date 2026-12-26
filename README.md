@@ -7,13 +7,14 @@ Type one sentence about what you sell. Get a designed sales page, matching ads a
 ## What it does
 
 - **Storefront:** six designs with four color sets each. Click any text to edit it. Exports as a single HTML file that works offline.
-- **Ads:** four layouts in four sizes (PNG), in the same design, plus social, ad and email wording.
+- **Ads:** four layouts in four sizes (PNG), a fifth that shows everything for sale, and ads about any one product, in the same design, plus social, ad and email wording.
 - **Promo:** a short video with original music, or silent, saved as MP4 or WebM, or animated HTML.
 - **Board:** everything side by side, with a logo mark or your own logo, and colors that can come from your own photo.
-- **Things to print:** flyer, price sign, business card, thank you card, sticker and, with several products, a price list as PDF at true size, with a QR code that opens your checkout link or email. One tick makes files for a print shop, with color past the cut line.
+- **Things to print:** flyer, price sign, business card, thank you card, sticker and, with several products, a price list as PDF at true size, with a QR code that opens your page once it is online, or your checkout link or email. One tick makes files for a print shop, with color past the cut line.
 - **Scenes:** a street poster, a market stall and a packed parcel, drawn with your real designs in them (PNG).
 - **Launch kit:** one ZIP with all of the above.
-- **Launch plan:** checklist and monthly profit planner.
+- **Launch plan:** checklist, monthly profit planner, and a launch week: seven posts with pictures, words and calendar reminders.
+- **Seasons:** a garland and greeting for holidays, on the page, ads and promo, in your own colors.
 - **Sales:** manual order records you can edit, a monthly overview, delivery queue, customer history and CSV export.
 - **Private cloud and files:** signed-in users can save their workspace and product files.
 

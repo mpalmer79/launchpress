@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const source=['app','writer','fonts','design','templates','photos','media','ads','sales','music','motion','store','shell','board','print','scenes','studio','cloud','files'].map(n=>readFileSync('frontend/'+n+'.js','utf8')).join('\n');
+const source=['app','writer','fonts','design','season','templates','photos','media','ads','sales','music','motion','store','shell','board','print','scenes','week','studio','cloud','files'].map(n=>readFileSync('frontend/'+n+'.js','utf8')).join('\n');
 // Runs the real scripts in a mock DOM. `send` stands in for fetch.
 export function browser(seed,{account='',storage={},send}={}){
  const el={},document={body:{dataset:{},classList:{add(){},remove(){}}},querySelector:()=>({content:account}),querySelectorAll:()=>[],getElementById:k=>el[k]??={value:'',validity:{valid:true},addEventListener(){},dispatchEvent(){},style:{},options:[],replaceChildren(...args){this.options=args},querySelectorAll(){return[]},querySelector(){return null},setAttribute(){},focus(){},dataset:{},classList:{add(){},remove(){}},firstChild:{style:{}},showModal(){},close(){}}};

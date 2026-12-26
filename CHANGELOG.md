@@ -6,6 +6,10 @@
 
 - Out in the world: your flyer on a lit street poster, your sign at a market stall and your sticker on a packed parcel, on the board, in Ads and in the launch kit.
 - More than one product. "Mugs for £24, bowls for £30 and plates for £18" becomes a page with all three. Each can have its own price, photo and checkout link, and there is a price list to print.
+- Page address: once your page is online, paste its link. Printed codes and ready-made words lead to it, and shared links show your picture and name, with preview.png from the kit.
+- Your launch week: seven days of posts, each with a picture and words made from your own facts. Tick them off, add reminders to your calendar, share from a phone, or download the week.
+- Seasons: a garland and a greeting for eight holidays and seasons, on the page, ads and promo, in your own colors. One click takes it off.
+- Ads and promos about any of your products, and a new ad that shows everything for sale. The launch kit has a post and a story for each product.
 - Files for a print shop: tick one box and the PDFs carry color past the cut line, with the cut size marked. The launch kit has both kinds.
 - 23 currencies. Type "£24", "24,50 €" or "₹1,500" and the page, ads, print, promo, planner and orders follow. Each order keeps the currency it was recorded in, and totals never mix two.
 - Your own logo: on the page, ads, promo, printed pieces, scenes and board. Empty edges are cut away, it gets a plate where it would be hard to see, and its colors can color the whole shop.
@@ -13,6 +17,7 @@
 
 ### Fixed
 
+- The launch kit has the list ad when you sell several products and list nothing as included.
 - Photos can be added in browsers that cannot make WebP pictures, such as Safari. They are kept as JPEG.
 
 ## 2.0.0

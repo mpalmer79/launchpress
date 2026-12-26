@@ -23,7 +23,7 @@ test('downloads: the page works offline alone, and the kit holds everything',asy
  const [kit,zip]=await save('#kitAll');assert.equal(kit,'ember-oak-launch-kit.zip');
  const names=[];let at=zip.readUInt32LE(zip.length-6);
  for(let i=0;i<zip.readUInt16LE(zip.length-12);i++){const n=zip.readUInt16LE(at+28);names.push(zip.subarray(at+46,at+46+n).toString());at+=46+n}
- assert.equal(names.filter(n=>/^ads\/.*\.png$/.test(n)).length,16);for(const n of ['index.html','words.txt','promo.html','board.png','print.pdf','print-shop.pdf','scenes/street.png','scenes/stall.png','scenes/parcel.png','logo/logo.png','logo/mark.svg'])assert.ok(names.includes(n),n)
+ assert.equal(names.filter(n=>/^ads\/.*\.png$/.test(n)).length,16);for(const n of ['index.html','words.txt','promo.html','preview.png','board.png','print.pdf','print-shop.pdf','scenes/street.png','scenes/stall.png','scenes/parcel.png','logo/logo.png','logo/mark.svg'])assert.ok(names.includes(n),n)
 });
 test('the board leads to things to print, and they save as PDF with a code only when there is a link',async t=>{
  const page=await visit(t);await make(page,undefined,undefined,false);

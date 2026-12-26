@@ -86,19 +86,20 @@ function showAds(d){
  stage.painted='';stage.innerHTML='<div class=classicAd>'+adEditor(d)+'</div><h2>Words to go with them</h2><div class=wordGrid>'+words+'</div>';
  $('graphic').onclick=()=>saveAd(d);$('dimensions').onchange=e=>{formatIndex=Number(e.target.value);render();$('dimensions').focus({preventScroll:true})};return
  }
- const list=adLayouts.filter(([id])=>id!=='list'||listOf(d.features).length);
- paint(stage,'<div class=seg role=group aria-label="Ad size">'+formats.map(([label,w,h],i)=>'<button type=button data-key=f'+i+' data-format='+i+' aria-pressed='+(i===formatIndex)+'>'+label+'<small>'+w+' × '+h+'</small></button>').join('')+'</div><div class="adGrid f'+formatIndex+'">'+list.map(([id,label])=>'<figure><canvas data-scene='+id+' width='+formats[formatIndex][1]+' height='+formats[formatIndex][2]+' role=img aria-label="'+label+' ad"></canvas><figcaption><b>'+label+'</b><button type=button data-save='+id+'>Save PNG</button></figcaption></figure>').join('')+'</div><div id=worldBox></div><div id=printBox></div><h2>Words to go with them</h2><div class=wordGrid id=wordGrid></div>');
+ const about=adAbout(d),list=layoutsFor(about);if(about===d)adOffer='';
+ paint(stage,adPicker(d)+'<div class=seg role=group aria-label="Ad size">'+formats.map(([label,w,h],i)=>'<button type=button data-key=f'+i+' data-format='+i+' aria-pressed='+(i===formatIndex)+'>'+label+'<small>'+w+' × '+h+'</small></button>').join('')+'</div><div class="adGrid f'+formatIndex+'">'+list.map(([id,label])=>'<figure><canvas data-scene='+id+' width='+formats[formatIndex][1]+' height='+formats[formatIndex][2]+' role=img aria-label="'+label+' ad"></canvas><figcaption><b>'+label+'</b><button type=button data-save='+id+'>Save PNG</button></figcaption></figure>').join('')+'</div><div id=worldBox></div><div id=printBox></div><h2>Words to go with them</h2><div class=wordGrid id=wordGrid></div>');
  paint($('wordGrid'),words);paint($('printBox'),printHtml(d));paint($('worldBox'),scenesHtml());
  sceneTools(d).then(draw=>{if(run===adRun)for(const c of stage.querySelectorAll('canvas[data-world]'))draw(c,c.dataset.world)}).catch(()=>{});
  printTools(d).then(draw=>{if(run===adRun)for(const c of stage.querySelectorAll('canvas[data-paper]'))draw(c,c.dataset.paper)}).catch(()=>{});
- const m=adModel(d);
+ const m=adModel(about);
  readyModel(m).then(images=>{if(run===adRun)for(const c of stage.querySelectorAll('canvas[data-scene]'))drawStudio(c,m,images,c.dataset.scene)}).catch(()=>{$('status').textContent='A photo could not be drawn. Choose another main photo.'})
 }
 const png=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No image')),'image/png'));
+$('stage').addEventListener('change',e=>{if(e.target.id==='adPick'){adOffer=e.target.value;render();$('adPick')?.focus({preventScroll:true})}});
 $('stage').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.format){formatIndex=Number(b.dataset.format);return render()}
- if(b.dataset.save){const m=adModel(fields());return download(slug(m.brand)+'-'+m.format.toLowerCase()+'-'+b.dataset.save+'.png',await png($('stage').querySelector('canvas[data-scene='+b.dataset.save+']')),'image/png')}
+ if(b.dataset.save){const m=adModel(adAbout(fields()));return download(slug(m.brand)+'-'+(adOffer?slug(adOffer)+'-':'')+m.format.toLowerCase()+'-'+b.dataset.save+'.png',await png($('stage').querySelector('canvas[data-scene='+b.dataset.save+']')),'image/png')}
  if('copy' in b.dataset){
  const p=b.parentNode.nextElementSibling;
  try{await navigator.clipboard.writeText(p.textContent);b.textContent='Copied'}catch{getSelection().selectAllChildren(p);b.textContent='Selected'}
@@ -158,7 +159,7 @@ $('closeSheet').onclick=()=>{document.body.classList.remove('sheet');later(fitPa
 $('shuffle').onclick=()=>{const list=headlines(fields());if(list.length)setField('headline',list[(list.indexOf($('headline').value)+1)%list.length])};
 for(const key of ['paper','typeInk','accent'])$(key).addEventListener('input',()=>{if(studio(fields()))$('scheme').value='Custom';else $('palette').value='Custom';refresh()});
 
-const missing=d=>[[!d.brand,'brand','Add a business name'],[!d.item,'item','Say what you sell'],[!$('price').validity.valid,'price','Check the price'],[d.pay&&!link(d),'pay','The checkout link must start with https://'],[!$('email').validity.valid,'email','Check the email address']].filter(x=>x[0]);
+const missing=d=>[[!d.brand,'brand','Add a business name'],[!d.item,'item','Say what you sell'],[!$('price').validity.valid,'price','Check the price'],[d.pay&&!link(d),'pay','The checkout link must start with https://'],[d.site&&!siteLink(d),'site','The page address must start with https://'],[!$('email').validity.valid,'email','Check the email address']].filter(x=>x[0]);
 function nextStep(d){
  const bad=missing(d)[0];
  if(bad)return [bad[2],bad[1]];
@@ -173,7 +174,7 @@ function paintShell(d){
  for(const [id,name] of [['board','board'],['web','web'],['ads','ads'],['motion','motion'],['plan','plan'],['manage','sales']])$(id).setAttribute('aria-current',tab===name?'page':'false');
  $('wide').setAttribute('aria-pressed',!mobile);$('phone').setAttribute('aria-pressed',mobile);
  $('board').hidden=$('surprise').hidden=!wide;$('photoColors').hidden=!photoSource(d);$('logoNow').hidden=$('logoColors').hidden=!ownLogo(d);if(ownLogo(d)){$('logoPic').src=ownLogo(d);$('logoPic').style.background=logoPlate(d,'#e6e3ee')}
- paintShots(d);$('studioControls').hidden=!wide;$('classicControls').hidden=wide;$('unitLabel').hidden=d.term!=='One time';
+ paintShots(d);paintSeason(d);$('studioControls').hidden=!wide;$('classicControls').hidden=wide;$('unitLabel').hidden=d.term!=='One time';
  for(const el of document.querySelectorAll('.studioOnly'))el.hidden=!wide;
  $('customColors').hidden=wide?d.scheme!=='Custom':d.palette!=='Custom';$('accentLabel').hidden=!wide;
  const names=[...Object.keys(designs),...(wide?[]:['Classic'])];
@@ -209,12 +210,18 @@ $('kitAll').onclick=async()=>{
  $('kitAll').disabled=true;
  try{
  if(studio(d)){
- const canvas=document.createElement('canvas'),list=adLayouts.filter(([id])=>id!=='list'||listOf(d.features).length);let n=0;
+ const canvas=document.createElement('canvas'),list=layoutsFor(d);let n=0;
  for(let i=0;i<formats.length;i++){
  const m=adModel(d,i),images=await readyModel(m);canvas.width=m.w;canvas.height=m.h;
  for(const [id] of list){$('kitStatus').textContent='Drawing ad '+(++n)+' of '+list.length*formats.length+'…';drawStudio(canvas,m,images,id);files.push(['ads/'+m.format.toLowerCase()+'-'+id+'.png',new Uint8Array(await (await png(canvas)).arrayBuffer())])}
  }
+ // One square ad and one story for each other product.
+ for(const o of offers(d))for(const i of [0,2]){
+ const m=adModel(aboutOffer(d,o),i),images=await readyModel(m);$('kitStatus').textContent='Drawing '+o.name+'…';canvas.width=m.w;canvas.height=m.h;drawStudio(canvas,m,images,'split');files.push(['ads/products/'+slug(o.name)+'-'+m.format.toLowerCase()+'.png',new Uint8Array(await (await png(canvas)).arrayBuffer())])
+ }
  files.push(['promo.html',studioMovie(adModel(d),d)]);
+ // The picture apps show when someone shares the page's link.
+ const wide={...adModel(d,3),w:1200,h:630};canvas.width=1200;canvas.height=630;drawStudio(canvas,wide,await readyModel(wide),'split');files.push(['preview.png',new Uint8Array(await (await png(canvas)).arrayBuffer())]);
  $('kitStatus').textContent='Drawing the logo and board…';files.push(...await brandFiles(d))
  }else{
  for(const [i,[name]] of formats.entries())files.push(['ads/'+name.toLowerCase()+'.png',new Uint8Array(await (await classicPng(d,i)).arrayBuffer())]);
