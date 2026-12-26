@@ -9,6 +9,10 @@ You get|Recibes|Vous recevez|Du bekommst|Ricevi|Você recebe|Je krijgt
 Why it’s good|Por qué es bueno|Pourquoi c’est bien|Darum ist es gut|Perché vale|Por que é bom|Waarom het goed is
 Who’s behind it|Quién está detrás|Qui est derrière|Wer dahintersteckt|Chi c’è dietro|Quem está por trás|Wie erachter zit
 Questions|Preguntas|Questions|Fragen|Domande|Perguntas|Vragen
+How to order|Cómo pedir|Comment commander|So bestellst du|Come ordinare|Como encomendar|Zo bestel je
+Choose what you like|Elige lo que te guste|Choisissez ce qui vous plaît|Such dir etwas aus|Scegli ciò che ti piace|Escolha o que gostar|Kies wat je mooi vindt
+Send one email|Envía un correo|Envoyez un seul e-mail|Schick eine E-Mail|Invia un’email|Envie um e-mail|Stuur één e-mail
+Agree payment and delivery|Acuerda el pago y la entrega|Convenez du paiement et de la livraison|Zahlung und Lieferung absprechen|Accordati su pagamento e consegna|Combine o pagamento e a entrega|Spreek betaling en levering af
 Included|Incluido|Inclus|Enthalten|Incluso|Incluído|Inbegrepen
 Reasons|Razones|Raisons|Gründe|Motivi|Motivos|Redenen
 About|Sobre nosotros|À propos|Über uns|Chi siamo|Sobre nós|Over ons

@@ -151,3 +151,10 @@ test('one sentence with sizes, colors and a sale makes a page with all of them',
  await frame.locator('.opts li').nth(4).waitFor();assert.deepEqual((await frame.locator('.opts li').allTextContents()),['Small','Medium','Large','Navy','Cream']);assert.equal(await frame.locator('.was').first().textContent(),'Normal price: $25');
  assert.deepEqual([await page.inputValue('#sale'),await page.inputValue('#saleEnds'),await page.inputValue('#price')],['20','2099-03-03','25'])
 });
+test('the page below the first screen is drawn, fits a phone, and can be turned off and on',async t=>{
+ const page=await visit(t),frame=await make(page,'I make soy candles in amber, fig and cedar for $24 called Ember & Oak. Email hi@ember.example');
+ await frame.locator('.tiles svg').nth(2).waitFor();await frame.getByRole('heading',{name:'How to order'}).waitFor();await page.click('.ptabs [data-panel=design]');await page.selectOption('#extras','None');await frame.locator('.band').waitFor({state:'detached'});assert.equal(await frame.locator('.opts li').count(),3);await page.click('#undo');await frame.locator('.band').waitFor();
+ const buyer=await page.context().browser().newContext({viewport:{width:390,height:800},reducedMotion:'reduce'}),shop=await buyer.newPage();
+ for(const look of ['Atelier','Poster','Grid','Nocturne','Market','Fieldbook']){await shop.setContent(await page.evaluate(look=>globalThis.page({...fields(),template:look,scheme:''}),look));await shop.locator('.peek svg').waitFor();await fits(shop);await accessible(shop,look+' with extras')}
+ await buyer.close()
+});

@@ -106,6 +106,9 @@ function setAside(raw,now=new Date()){
  const take=(name,rule)=>{const m=text.match(RegExp(rule+more,'i'));if(!m||/^black (?:and|&) white$/i.test(m[1].trim())||priced(text.slice(0,m.index))&&priced(text.slice(m.index)))return;const parts=m[1].split(/\s*,\s*(?:and |or )?|\s+(?:and|or)\s+|\s*[/&]\s*/i).map(x=>/^(?:x*[sml]|\dxl)$/i.test(x)?x.toUpperCase():capital(x.toLowerCase()));if(new Set(parts).size<2)return;choices.push(name+': '+parts.join(', '));text=text.slice(0,m.index)+(/^\s*[.;]/.test(m[0])?'. ':' ')+text.slice(m.index+m[0].length).replace(/^\s*(?=[,.;])/,'')};
  take('Size',lead+'\\b(?:in|sizes?|in sizes?)\\s+)('+list(size)+')(?![\\w-])(?!\\s+(?!(?:for|at|and|or|in|called|named|with|from|sizes?|on|each)\\b)[a-z])(?:\\s+sizes?)?');
  take('Size',lead+'\\bsizes?\\s+)('+list('\\d{1,2}(?:\\.5)?')+')(?![\\w-])');
+ // Scents and flavors are any word, so they count only for things that have them, and only when every one is known.
+ const taste='(?:[a-z]+ )?(?:'+Object.keys(tones).join('|')+')',kind=/\b(candles?|soaps?|incense|wax melts?|lotions?|balms?|perfumes?|bath bombs?|diffusers?)\b/i.test(text)?'Scent':/\b(cook(?:ies|ie)|cakes?|cupcakes?|brownies?|macarons?|chocolates?|fudge|jams?|honey|syrups?|sauces?|teas?|coffee|ice creams?|gelato|popcorn|granola|donuts?|doughnuts?|muffins?|candy|marshmallows?)\b/i.test(text)?/£/.test(text)?'Flavour':'Flavor':'';
+ if(kind)take(kind,lead+'\\b(?:in|scents?|fragrances?|flavou?rs?|in (?:[a-z]+ )?(?:scents?|fragrances?|flavou?rs?))(?::\\s*|\\s+))('+list(taste)+')(?![\\w-])(?!\\s+(?!(?:for|at|and|or|in|called|named|with|from|on|each|scents?|flavou?rs?)\\b)[a-z])(?:\\s+(?:scents?|flavou?rs?))?');
  take('Color',lead+'\\b(?:in|colou?rs?|in colou?rs?)\\s+)('+list(dye)+')(?![\\w-])(?!\\s+(?!(?:for|at|and|or|in|called|named|with|from|on|each)\\b)[a-z])');
  // "On sale for $18, normally $24" and "$24, now $18". The lower one is the sale, and only words that say so count.
  const money='((?:[A-Z]{0,2}[$£€₹¥₱₦]\\s?\\d[\\d,]*(?:\\.\\d{1,2})?)|(?:\\d[\\d.]*(?:,\\d{1,2})?\\s?€))(\\s(?:each|apiece))?',value=x=>+readMoney(x).text.replace(/[^\d.]/g,'');
@@ -132,8 +135,8 @@ function starter(raw){
  const back=s=>unbridge(s,abroad.lang);if(!/\b(?:called|sells)\b/.test(abroad.text))d.brand=plainBrand(d.brand,abroad.lang);
  for(const k of ['brand','item','who'])d[k]=back(d[k]);items=items.map(x=>capital(back(x.replace(/^with\s+/i,''))));d.others=d.others.split('\n').map(line=>{const at=line.lastIndexOf(': ');return at<0?line:back(line.slice(0,at))+line.slice(at)}).join('\n')
  }
- const kind=kindOf({...d,features:items.join('\n')});
- const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On',basket:'On'};
+ const kind=kindOf({...d,extras:'On',features:items.join('\n')});
+ const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On',basket:'On',extras:'On'};
  return {...full,headline:headlines(full)[0]||''}
 }
 // How to buy, in one line: the page once it is online, else the checkout link, else email.
