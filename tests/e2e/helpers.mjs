@@ -13,14 +13,14 @@ let browser;
 before(async()=>{browser=await playwright[engine].launch()});
 after(()=>browser.close());
 // A fresh browser profile. Any page error or console error fails the test when it closes.
-export async function visit(t,{width=1360,height=850,user='',seed={},allow}={}){
- const context=await browser.newContext({viewport:{width,height},baseURL:process.env.E2E_URL,hasTouch:width<600,...(user?{extraHTTPHeaders:{'oai-authenticated-user-id':user}}:{})});
+export async function visit(t,{width=1360,height=850,user='',seed={},allow,url=process.env.E2E_URL,prepare}={}){
+ const context=await browser.newContext({viewport:{width,height},baseURL:url,ignoreHTTPSErrors:url.startsWith('https'),hasTouch:width<600,...(user?{extraHTTPHeaders:{'oai-authenticated-user-id':user}}:{})});
  const page=await context.newPage(),errors=[];
  page.setDefaultTimeout(slow?30000:8000);
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error'&&!allow?.test(m.text()))errors.push(m.text())});
  if(Object.keys(seed).length)await page.addInitScript(seed=>{if(!localStorage.seeded){for(const k in seed)localStorage.setItem(k,seed[k]);localStorage.seeded='1'}},seed);
- await page.goto('/');
+ await prepare?.(page,context);await page.goto('/');
  // WebKit prints this when the preview checks whether clicks work in its frame, up to twice per load. Anything else still fails.
  const notice="Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.";
  let loads=0;page.on('load',()=>loads++);

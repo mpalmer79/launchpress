@@ -16,7 +16,8 @@
     "check": "npm test && npm run typecheck && npm run lint && npm run build",
     "db:generate": "drizzle-kit generate",
     "e2e": "node tests/e2e/run.mjs",
-    "preview": "node scripts/preview-file.mjs"
+    "preview": "node scripts/preview-file.mjs",
+    "own": "node scripts/own-site.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

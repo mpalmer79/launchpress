@@ -1,0 +1,6 @@
+{
+  "name": "launchpress",
+  "domain": "app.example.com",
+  "database": "paste the database id here",
+  "bucket": "launchpress"
+}

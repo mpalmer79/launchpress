@@ -15,6 +15,13 @@
       "when": 1798144275637,
       "tag": "0001_past_pride",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798301479991,
+      "tag": "0002_huge_daredevil",
+      "breakpoints": true
     }
   ]
 }
