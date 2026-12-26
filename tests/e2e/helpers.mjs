@@ -21,7 +21,10 @@ export async function visit(t,{width=1360,height=850,user='',seed={},allow}={}){
  page.on('console',m=>{if(m.type()==='error'&&!allow?.test(m.text()))errors.push(m.text())});
  if(Object.keys(seed).length)await page.addInitScript(seed=>{if(!localStorage.seeded){for(const k in seed)localStorage.setItem(k,seed[k]);localStorage.seeded='1'}},seed);
  await page.goto('/');
- t.after(async()=>{await context.close();assert.deepEqual(errors,[])});
+ // WebKit prints this when the preview checks whether clicks work in its frame, up to twice per load. Anything else still fails.
+ const notice="Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.";
+ let loads=0;page.on('load',()=>loads++);
+ t.after(async()=>{await context.close();const known=errors.filter(e=>engine==='webkit'&&e===notice);assert.ok(known.length<=2*(loads+1),'too many notices');assert.deepEqual(errors.filter(e=>!known.includes(e)),[])});
  return page
 }
 export async function make(page,text=idea,look=0,open=true){
