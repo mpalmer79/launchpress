@@ -103,7 +103,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;p
 .lpSteam{animation:steam 3.6s ease-in-out infinite}@keyframes steam{0%{opacity:0;transform:translateY(26px)}45%{opacity:.6}to{opacity:0;transform:translateY(-30px)}}
 .lpDot{animation:dot 1.8s calc(var(--i)*.2s) ease-in-out infinite}@keyframes dot{0%,60%,to{transform:none}30%{transform:translateY(-13px)}}.lpLift{animation:lift 3.4s ease-in-out infinite}@keyframes lift{0%,to{transform:none}50%{transform:translateY(-24px) rotate(5deg)}}
 .lpBar{transform-origin:50% 100%!important;animation:bar 1.1s calc(.5s + var(--i)*.12s) cubic-bezier(.2,.8,.2,1) backwards}@keyframes bar{from{transform:scaleY(0)}}
-@supports(animation-timeline:view()){@media screen{main>section:not(.hero)>*{animation:reveal linear both;animation-timeline:view();animation-range:entry 0% entry 42%}@keyframes reveal{from{opacity:0;transform:translateY(56px)}}}}}
+@supports(animation-timeline:view()){@media screen{main>section:not(.hero):not(.order)>*{animation:reveal linear both;animation-timeline:view();animation-range:entry 0% entry 42%}@keyframes reveal{from{opacity:0;transform:translateY(56px)}}}}}
 @media print{.bar,nav{display:none}}
 `;
  return base+({
