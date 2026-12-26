@@ -36,11 +36,18 @@ async function findPhotos(list,scope=store('photo')){
 }
 // The exact text kept in browser storage.
 const snapshot=(list,index)=>JSON.stringify({projects:list.map(p=>photoKeys.some(k=>photoIds.has(p[k]))?{...p,...Object.fromEntries(photoKeys.filter(k=>photoIds.has(p[k])).map(k=>[k,photoIds.get(p[k])]))}:p),active:index});
-// Photos nothing points at are removed after a day. The wait covers undo and other open tabs.
+// A photo nothing points at is first marked, and removed only if it is still unused a day later. The wait covers undo and other open tabs.
 async function tidyPhotos(){
- const scope=store('photo')+':',old=Date.now()-86400000;
+ const scope=store('photo')+':',now=Date.now();
  const rows=await photoTx('readonly',s=>[s.getAllKeys(),s.getAll()]),keys=rows[0].result,values=rows[1].result;
  const used=(localStorage.getItem(store('press2'))||'')+(localStorage.getItem(store('pressRecovery'))||'');
- const gone=keys.filter((k,i)=>k.startsWith(scope)&&k.length===scope.length+36&&values[i].saved<old&&!used.includes(k.slice(scope.length)));
- if(gone.length)await photoTx('readwrite',s=>gone.forEach(k=>s.delete(k)))
+ const gone=[],marks=[];
+ keys.forEach((k,i)=>{
+ if(!k.startsWith(scope)||k.length!==scope.length+36)return;
+ const {unused,...row}=values[i];
+ if(used.includes(k.slice(scope.length))){if(unused)marks.push([row,k])}
+ else if(!unused)marks.push([{...row,unused:now},k]);
+ else if(unused<now-86400000)gone.push(k)
+ });
+ if(gone.length||marks.length)await photoTx('readwrite',s=>{gone.forEach(k=>s.delete(k));marks.forEach(m=>s.put(...m))})
 }

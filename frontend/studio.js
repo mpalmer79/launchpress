@@ -37,14 +37,15 @@ $('backup').onclick=()=>download('launchpress-projects.json',JSON.stringify({for
 $('restore').onchange=async e=>{
  let f=e.target.files[0];if(!f)return;
  try{
- if(f.size>10000000)throw Error();
+ // Photos are no longer held to the browser's small text storage, so a backup can be far bigger than before.
+ if(f.size>300000000)throw Error();
  let data=JSON.parse(await f.text());
  if(data.format!=='launchpress2'||!Array.isArray(data.projects)||!data.projects.length||data.projects.length>500)throw Error();
  let entries=parseProjects(data);
  await keepPhotos(entries);
  let start=projects.length;projects.push(...entries);openProject(start);closeWelcome();
  $('status').textContent=entries.length+' imported. Verify all payment destinations before sharing.'
- }catch{$('status').textContent='Choose a valid Launchpress backup under 10 MB.'}
+ }catch{$('status').textContent='Choose a valid Launchpress backup file.'}
  e.target.value=''
 };
 // The two boxes are drawn from their fields by plan().

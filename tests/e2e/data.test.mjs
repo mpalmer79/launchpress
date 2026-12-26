@@ -34,15 +34,27 @@ test('if photos cannot be opened, nothing is overwritten',async t=>{
  await page.click('.ptabs [data-panel=words]');await page.fill('#brand','Changed');await page.waitForTimeout(200);
  assert.equal(await stored(page),before)
 });
-test('unused photos are cleared after a day, used ones never',async t=>{
+test('unused photos are cleared a day after they were last used, used ones never',async t=>{
  const page=await visit(t,{seed});await settled(page);
  const left=await page.evaluate(async()=>{
-  const age=async()=>{const rows=await photoTx('readwrite',s=>{const k=s.getAllKeys(),v=s.getAll();v.onsuccess=()=>k.result.forEach((key,i)=>s.put({...v.result[i],saved:1},key));return k});return rows.result.length};
-  await photoTx('readwrite',s=>{s.put({url:'data:image/webp;base64,AAAA',saved:1},photoRow(crypto.randomUUID()));s.put({url:'data:image/webp;base64,AAAA',saved:Date.now()},photoRow(crypto.randomUUID()));s.put({url:'data:image/webp;base64,AAAA',saved:1},'photo:'+'other-account:'+crypto.randomUUID())});
-  const count=async()=>(await photoTx('readonly',s=>s.getAllKeys())).result.length;
-  const start=await count();await tidyPhotos();const fresh=await count();await age();await tidyPhotos();return [start,fresh,await count()]
+  const keys=async()=>(await photoTx('readonly',s=>s.getAllKeys())).result;
+  const age=async()=>{await photoTx('readwrite',s=>{const k=s.getAllKeys(),v=s.getAll();v.onsuccess=()=>k.result.forEach((key,i)=>s.put({...v.result[i],unused:1},key))})};
+  await photoTx('readwrite',s=>{for(const key of [photoRow(crypto.randomUUID()),photoRow(crypto.randomUUID()),'photo:other-account:'+crypto.randomUUID()])s.put({url:'data:image/webp;base64,AAAA',saved:1},key)});
+  // Stored long ago but only just dropped from a page: undo in another tab may still need it.
+  const start=(await keys()).length;await tidyPhotos();await tidyPhotos();const marked=(await keys()).length;
+  await age();await tidyPhotos();const end=await keys(),used=[...localStorage.press2.matchAll(/"local:([^"]+)"/g)].map(m=>m[1]);
+  return [start,marked,end.length,used.length>0&&used.every(id=>end.includes(photoRow(id)))]
  });
- assert.deepEqual(left,[5,4,3])
+ assert.deepEqual(left,[5,5,3,true])
+});
+test('a backup far bigger than text storage imports with every photo',async t=>{
+ const page=await visit(t);const photo='data:image/webp;base64,'+'A'.repeat(600000);
+ const projects=Array.from({length:20},(_,i)=>({...old.workspace.projects[0],brand:'Shop '+i,media:'custom',picture:photo.slice(0,-4)+String(i).padStart(4,'0')}));
+ await page.setInputFiles('#restore',{name:'big.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'launchpress2',projects}))});
+ await page.getByText('20 imported').waitFor();
+ assert.equal(await page.getAttribute('#save','class'),'');
+ await page.reload();await page.locator('body:not(.loading)').waitFor();await page.waitForFunction(()=>projects.length>20);
+ assert.ok(await page.evaluate(()=>projects.slice(-20).every((p,i)=>p.brand==='Shop '+i&&p.picture.length===600023&&p.picture.endsWith(String(i).padStart(4,'0')))))
 });
 test('two tabs never overwrite each other',async t=>{
  const page=await visit(t,{seed});await settled(page);const other=await page.context().newPage();await other.goto('/');await other.locator('body:not(.loading)').waitFor();

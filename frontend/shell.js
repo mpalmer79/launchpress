@@ -232,7 +232,7 @@ const untouched=p=>isSample(p)||!p.sales?.length&&!p.brand&&!p.item;
 const firstRun=()=>projects.length===1&&untouched(projects[0]);
 function finishWelcome(d){
  if(untouched(projects[active])){projects[active]={...defaults,...d};openProject(active)}else addProject(d);
- tab='web';mobile=false;openPanel('design',false);closeWelcome();render()
+ tab='web';mobile=false;openPanel('design',false);closeWelcome();render();$('web').focus()
 }
 $('wIdea').oninput=()=>{$('wError').textContent='';clearTimeout(typing);typing=setTimeout(liveLooks,220)};
 $('wIdea').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('wGo').click()}};
