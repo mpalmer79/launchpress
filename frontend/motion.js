@@ -135,11 +135,13 @@ function motionPanel(d){
  play.onclick=()=>{if(playing)return halt();if(time>=model.duration||time===still)frame(0);start(false)};
  slider.oninput=()=>{halt();frame(+slider.value)};
  stage.querySelectorAll('.sceneButtons button').forEach((b,i)=>b.onclick=()=>{halt();frame((i+.5)*model.duration/names.length)});
- record.onclick=()=>{
+ record.onclick=async()=>{
  if(rec?.state==='recording'){halt();rec.onstop=null;rec.stop();finish('Recording cancelled.');return}
  function finish(msg){endStream();locked(false);status.textContent=msg;record.textContent='Save video'}
+ // Sound takes a moment to wake up. Waiting for it keeps the music in step with the picture.
+ let heard=false;if(sound){halt();record.disabled=true;locked(true);status.textContent='Starting the music…';heard=await sound.ready();if(stopped)return;mime=videoType(heard);record.disabled=false;locked(false)}
  try{
- halt();frame(0);stream=canvas.captureStream(24);const track=sound?.start(0,true);if(track)stream.addTrack(track);
+ halt();frame(0);stream=canvas.captureStream(24);const track=heard&&sound.start(0,true);if(track)stream.addTrack(track);
  const pieces=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5500000});
  rec.ondataavailable=e=>{if(e.data.size)pieces.push(e.data)};
  const drop=()=>{videoTypes=videoTypes.filter(m=>m!==mime);soundTypes=soundTypes.filter(m=>m!==mime);mime=videoType(sound);return mime?'This video format did not work here. Press Save video to try another.':'Recording does not work in this browser. Save the animated HTML instead.'};
@@ -152,7 +154,7 @@ function motionPanel(d){
  record.disabled=true;
  const done=ok=>{URL.revokeObjectURL(url);record.disabled=false;if(stopped)return;
  if(ok)download('promo-'+size+(mime.includes('mp4')?'.mp4':'.webm'),blob,blob.type);
- finish(ok?'Video verified and download started.':drop());record.disabled=!mime};
+ finish(ok?sound&&!heard?'Saved without music, because sound could not start on this device.':'Video verified and download started.':drop());record.disabled=!mime};
  video.onloadeddata=()=>done(video.videoWidth===model.w&&video.videoHeight===model.h);video.onerror=()=>done(false);video.muted=true;video.preload='auto';video.src=url
  };
  rec.start();locked(true);status.textContent='Recording… Keep this tab open and avoid editing.';record.textContent='Cancel recording';start(true)

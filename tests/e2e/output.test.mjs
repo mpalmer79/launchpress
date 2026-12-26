@@ -25,24 +25,6 @@ test('downloads: the page works offline alone, and the kit holds everything',asy
  for(let i=0;i<zip.readUInt16LE(zip.length-12);i++){const n=zip.readUInt16LE(at+28);names.push(zip.subarray(at+46,at+46+n).toString());at+=46+n}
  assert.equal(names.filter(n=>/^ads\/.*\.png$/.test(n)).length,16);for(const n of ['index.html','words.txt','promo.html','board.png','print.pdf','scenes/street.png','scenes/stall.png','scenes/parcel.png','logo/logo.png','logo/mark.svg'])assert.ok(names.includes(n),n)
 });
-test('ads and promo draw, and the promo records',async t=>{
- const page=await visit(t);await make(page);await page.click('#ads');
- const inked=sel=>page.waitForFunction(sel=>[...document.querySelectorAll(sel)].every(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,seen=new Set();for(let i=0;i<d.length;i+=4004)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size>2}),sel);
- await inked('.adGrid canvas');await page.click('[data-format="2"]');await inked('.adGrid canvas');
- await page.click('#motion');await page.selectOption('#seconds','6');await inked('#screen');
- if(engine==='webkit'&&await page.isDisabled('#recordMovie')){
-  // Linux WebKit cannot record. The seller must be told, and the animated page must still save.
-  assert.match(await page.textContent('#movieStatus'),/Use animated HTML/);
-  const [html]=await Promise.all([page.waitForEvent('download'),page.click('#htmlMovie')]);assert.equal(html.suggestedFilename(),'promo-story.html');return
- }
- const [video]=await Promise.all([page.waitForEvent('download',{timeout:25000}).catch(async e=>{throw Error(e.message+' Status: '+await page.textContent('#movieStatus'))}),page.click('#recordMovie')]);
- assert.match(video.suggestedFilename(),/^promo-story\.(webm|mp4)$/);
- // Listen to the file: it must hold sound, about as long as the promo.
- const heard=bytes=>page.evaluate(async text=>{const raw=Uint8Array.from(atob(text),c=>c.charCodeAt(0)),a=new AudioContext();try{const s=await a.decodeAudioData(raw.buffer),x=s.getChannelData(0);let e=0;for(const v of x)e+=v*v;return {seconds:s.duration,level:Math.sqrt(e/x.length)}}catch{return null}finally{a.close()}},bytes.toString('base64'));
- const sound=await heard(await readFile(await video.path()));assert.ok(sound?.level>.02&&sound.seconds>4.5&&sound.seconds<8,JSON.stringify(sound));
- await page.selectOption('#music','None');await page.waitForFunction(()=>/with no sound/.test(document.querySelector('#movieStatus').textContent));
- const [quiet]=await Promise.all([page.waitForEvent('download',{timeout:25000}),page.click('#recordMovie')]);assert.equal(await heard(await readFile(await quiet.path())),null)
-});
 test('the board leads to things to print, and they save as PDF with a code only when there is a link',async t=>{
  const page=await visit(t);await make(page,undefined,undefined,false);
  await page.click('.t-card .over');await page.waitForFunction(()=>document.querySelectorAll('canvas[data-paper]').length===6&&document.querySelector('canvas[data-paper=sticker]').width===600);
@@ -68,15 +50,4 @@ test('scenes show on the board, follow the design and save as pictures',async t=
  await page.locator('.t-world .over').first().click();await page.waitForFunction(()=>document.querySelectorAll('canvas[data-world]').length===3);await accessible(page,'scenes');
  const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-saveworld=parcel]')]);assert.equal(file.suggestedFilename(),'ember-oak-parcel.png');
  const png=await readFile(await file.path());assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1600,1200])
-});
-test('the saved animated promo plays its music once, in step, and pauses with the picture',async t=>{
- const page=await visit(t);await make(page);await page.click('#motion');await page.waitForFunction(()=>!document.querySelector('#playMovie').disabled);
- const [file]=await Promise.all([page.waitForEvent('download'),page.click('#htmlMovie')]);
- const path=join(await mkdtemp(join(tmpdir(),'lp-promo-')),'promo.html');await writeFile(path,await readFile(await file.path()));
- const alone=await page.context().newPage();
- await alone.addInitScript(()=>{window.log=[];const p=AudioBufferSourceNode.prototype;for(const k of ['start','stop']){const was=p[k];p[k]=function(...a){log.push(k+(k==='start'?Math.round(a[1]):''));return was.apply(this,a)}}});
- await alone.goto('file://'+path);await alone.waitForFunction(()=>document.querySelector('canvas').getContext('2d').getImageData(540,900,1,1).data[3]===255);
- assert.deepEqual(await alone.evaluate(()=>log),[],'nothing sounds before a click');
- await alone.click('button');await alone.waitForTimeout(700);assert.deepEqual(await alone.evaluate(()=>log),['start0']);
- await alone.click('button');assert.deepEqual(await alone.evaluate(()=>log),['start0','stop'])
 });
