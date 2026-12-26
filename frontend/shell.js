@@ -32,8 +32,16 @@ function putFrame(frame,html,wire){
  if(frame.live)return patchFrame(frame,html);
  if(frame.started)return;
  frame.started=true;
- frame.onload=()=>{if(!frame.contentDocument?.body)return;frame.live=true;wire?.(frame.contentDocument);if(frame.shown!==html)patchFrame(frame,frame.shown)};
+ frame.onload=()=>{if(!frame.contentDocument?.body)return;
+ if(wire===wirePage&&!frame.sandbox.contains('allow-scripts')&&deaf(frame.contentDocument)){frame.sandbox.add('allow-scripts');html=frame.shown;frame.srcdoc=html;return}
+ frame.live=true;wire?.(frame.contentDocument);if(frame.shown!==html)patchFrame(frame,frame.shown)};
  frame.srcdoc=html
+}
+// Safari runs no listeners, not even ours, in a frame without 'allow-scripts'. Only then is it added.
+// The frame still inherits this page's security policy, which blocks every inline script, and all user text is escaped.
+function deaf(doc){
+ let heard=false;const hear=()=>{heard=true};
+ doc.addEventListener('lp-probe',hear);doc.dispatchEvent(new Event('lp-probe'));doc.removeEventListener('lp-probe',hear);return !heard
 }
 function wirePage(doc){
  const style=doc.createElement('style');style.dataset.tool='1';

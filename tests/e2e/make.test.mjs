@@ -64,3 +64,9 @@ test('a photo gives the first look its colors, and the button gives them to any 
  await page.click('[data-look=Nocturne]');assert.notEqual(await page.inputValue('#scheme'),'Custom');
  await page.click('#photoColors');await page.getByText('Colors taken from your photo').waitFor();assert.ok(await green());assert.equal(await page.inputValue('#scheme'),'Custom')
 });
+test('the preview runs no script, even in a frame that allows them',async t=>{
+ // Each blocked script is reported in the console, which is the point here.
+ const page=await visit(t,{allow:/Content.Security.Policy|content security policy|blocked|Refused/i});await make(page);
+ const ran=await page.evaluate(()=>new Promise(done=>{const f=document.createElement('iframe');f.sandbox='allow-same-origin allow-scripts';f.srcdoc='<body><script>parent.hacked=1</script><img src="data:," onerror="parent.hacked=1">';f.onload=()=>setTimeout(()=>done(window.hacked),300);document.body.append(f)}));
+ assert.equal(ran,undefined)
+});

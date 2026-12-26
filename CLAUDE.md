@@ -40,7 +40,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - `drawPromo`, `drawStudio`, `drawMovie`, `loadFonts` and `loadFrames` are copied into exported HTML with `toString()`. They must not use outside variables.
 - The page has a Content Security Policy. Inline scripts and outside hosts are blocked.
 - In saved browser text a photo is a `local:<id>` reference to IndexedDB. Write that text with `snapshot()` only, after `keepPhotos()`. References must never reach `projects` in use, backups or exports.
-- Moving parts of drawings have `lp` classes, animated in `pageCss`. The preview allows no scripts, so browser tests cannot retry clicks inside it: wait for animations first.
+- Moving parts of drawings have `lp` classes, animated in `pageCss`. The preview allows no scripts (Safari needs the permission for clicks, and the page's security policy still blocks them), so browser tests cannot retry clicks inside it: wait for animations first.
 - `data-edit` attributes are for the preview only and must not reach exports.
 - Custom photos are data URLs in memory and in backups, but `cloud:<sha-256>` references in the cloud JSON. `cloud.js` swaps them on save and load. References must never reach `projects`, backups or exports.
 - Each cloud save clears unused photos older than a day. A client must send again any photo the current cloud copy does not use, or cleanup could remove it.
