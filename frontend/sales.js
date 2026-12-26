@@ -132,7 +132,7 @@ $('formBody').addEventListener('input',e=>{
 });
 $('newOrder').onclick=()=>{
  const d=fields(),today=dayText(new Date());
- modal('Record order','<p>One payment or invoice. Never enter card or bank details.</p>'+(basketItems(d).length?'<label>Paste an order email <span class=opt>optional</span><textarea id=pasted rows=3 placeholder="I would like to order: …"></textarea></label><small id=pastedNote role=status></small>':'')+orderFields({name:'',email:'',item:d.item,amount:d.price,currency:d.currency,ref:nextRef(ordersForProject()),day:today}),'Save as pending',rows=>{
+ modal('Record order','<p>One payment or invoice. Never enter card or bank details.</p>'+(basketItems(d).length?'<label>Paste an order email <span class=opt>optional</span><textarea id=pasted rows=3 placeholder="I would like to order: …"></textarea></label><small id=pastedNote role=status></small>':'')+orderFields({name:'',email:'',item:d.item,amount:onSale(d)?d.sale:d.price,currency:d.currency,ref:nextRef(ordersForProject()),day:today}),'Save as pending',rows=>{
  const {day,...o}=readOrder(rows),t=day&&day!==today?new Date(day+'T12:00'):new Date();
  return [{...o,date:t.toLocaleString(),at:t.toISOString(),changed:stamp(),brand:d.brand,url:'',state:'Pending',currency:d.currency},...rows]
  })

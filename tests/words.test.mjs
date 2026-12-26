@@ -11,7 +11,7 @@ test('every phrase has all seven languages, the same blanks, and no em dash',()=
  const rows=get("phrases.split('\\n').map(l=>l.split('|'))");assert.ok(rows.length>140);assert.equal(new Set(rows.map(r=>r[0])).size,rows.length,'no phrase twice');
  for(const r of rows){assert.equal(r.length,7,r[0]);for(const x of r){assert.ok(x.trim(),r[0]);assert.ok(!/[\u2014<>&"]/.test(x),x);assert.equal(x.split('{}').length,r[0].split('{}').length,x)}}
  // Each phrase the code asks for is in the list, or a page would show English in the middle.
- const code=['app','design','templates','basket','ads','print','season','week','writer'].map(n=>readFileSync('frontend/'+n+'.js','utf8')).join('\n'),asked=[...code.matchAll(/(?:\bt\(|tell\(d,)'([^']+)'/g)].map(m=>m[1]);
+ const code=['app','design','templates','basket','ads','print','season','week','writer','sale'].map(n=>readFileSync('frontend/'+n+'.js','utf8')).join('\n'),asked=[...code.matchAll(/(?:\bt\(|tell\(d,)'([^']+)'/g)].map(m=>m[1]);
  const known=new Set(rows.map(r=>r[0]));for(const x of [...asked,...get('Object.values(sectionWords).flat()'),...get('seasons.flatMap(s=>[s[3],s[4]])'),...get('photoList')])assert.ok(known.has(x),x)
 });
 test('a Spanish page is Spanish throughout, with prices written the local way',()=>{

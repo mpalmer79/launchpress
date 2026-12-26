@@ -37,6 +37,10 @@ Orders opening soon|Pedidos muy pronto|Commandes bientôt ouvertes|Bald bestellb
 Order now|Pedir ahora|Commander|Jetzt bestellen|Ordina ora|Encomendar|Nu bestellen
 Request yours|Pide el tuyo|Faire une demande|Jetzt anfragen|Richiedilo|Fazer pedido|Vraag aan
 Ready when you are.|Cuando quieras.|Quand vous voulez.|Bereit, wenn du es bist.|Quando vuoi.|Quando quiser.|Klaar als jij het bent.
+Sale|Oferta|Promo|Angebot|Offerta|Promoção|Actie
+Until {}|Hasta el {}|Jusqu’au {}|Bis {}|Fino al {}|Até {}|Tot en met {}
+Normal price:|Precio normal:|Prix normal :|Normalpreis:|Prezzo normale:|Preço normal:|Normale prijs:
+{} instead of {}|{} en vez de {}|{} au lieu de {}|{} statt {}|{} invece di {}|{} em vez de {}|{} in plaats van {}
 Also available|También disponible|Également disponible|Auch erhältlich|Disponibili anche|Também disponível|Ook verkrijgbaar
 Kind words|Palabras amables|Mots gentils|Nette Worte|Parole gentili|Palavras gentis|Lieve woorden
 Order|Pedir|Commander|Bestellen|Ordina|Encomendar|Bestel
