@@ -173,7 +173,7 @@ function paintShell(d){
  for(const [id,name] of [['board','board'],['web','web'],['ads','ads'],['motion','motion'],['plan','plan'],['manage','sales']])$(id).setAttribute('aria-current',tab===name?'page':'false');
  $('wide').setAttribute('aria-pressed',!mobile);$('phone').setAttribute('aria-pressed',mobile);
  $('board').hidden=$('surprise').hidden=!wide;$('photoColors').hidden=!photoSource(d);$('logoNow').hidden=$('logoColors').hidden=!ownLogo(d);if(ownLogo(d)){$('logoPic').src=ownLogo(d);$('logoPic').style.background=logoPlate(d,'#e6e3ee')}
- $('studioControls').hidden=!wide;$('classicControls').hidden=wide;$('unitLabel').hidden=d.term!=='One time';
+ paintShots(d);$('studioControls').hidden=!wide;$('classicControls').hidden=wide;$('unitLabel').hidden=d.term!=='One time';
  for(const el of document.querySelectorAll('.studioOnly'))el.hidden=!wide;
  $('customColors').hidden=wide?d.scheme!=='Custom':d.palette!=='Custom';$('accentLabel').hidden=!wide;
  const names=[...Object.keys(designs),...(wide?[]:['Classic'])];

@@ -46,7 +46,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - Moving parts of drawings have `lp` classes, animated in `pageCss`. The preview allows no scripts (Safari needs the permission for clicks, and the page's security policy still blocks them), so browser tests cannot retry clicks inside it: wait for animations first.
 - `data-edit` attributes are for the preview only and must not reach exports.
 - Custom photos are data URLs in memory and in backups, but `cloud:<sha-256>` references in the cloud JSON. `cloud.js` swaps them on save and load. References must never reach `projects`, backups or exports.
-- Pictures are WebP, or JPEG and PNG from Safari. The fields that hold one are `imageKeys` in `media.js` and `photoRefs` in `worker/photos.mjs`. Keep both lists the same, or cleanup deletes pictures in use.
+- Pictures are WebP, or JPEG and PNG from Safari. A product photo (`shotA` to `shotF`) belongs to the name on the same line of `shotNames`. The fields that hold a picture are `imageKeys` in `media.js` and `photoRefs` in `worker/photos.mjs`. Keep both lists the same, or cleanup deletes pictures in use.
 - Each cloud save clears unused photos older than a day. A client must send again any photo the current cloud copy does not use, or cleanup could remove it.
 
 ## Rules that must not break
