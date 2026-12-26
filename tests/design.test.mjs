@@ -133,7 +133,7 @@ test('an ad about another product uses its own name, price, photo and link',()=>
 test('the order form appears only for shops that sell several things by email',()=>{
  const b=browser(),d=more=>'{...'+made+",basket:'On',others:'Bowls: 30\\nPlates: 18 each\\nVases: €9\\nCourse: 20 per month\\nPrints: 5 https://example.org/p',..."+JSON.stringify(more)+'}',items=more=>get(b,'basketItems('+d(more)+')'),html=(more,preview=false)=>b.run('page('+d(more)+','+preview+')');
  assert.deepEqual(items({}).map(x=>[x.name,x.amount]),[['Mugs',24],['Bowls',30],['Plates',18],['Vases',null],['Course',null]]);
- assert.equal(items({price:''})[0].amount,null);assert.equal(items({term:'Monthly'})[0].amount,null);assert.equal(items({unit:'each'})[0].amount,24);assert.equal(items({unit:'per hour'})[0].amount,null);
+ assert.equal(items({price:''})[0].amount,null);assert.equal(items({term:'Monthly'})[0].amount,null);assert.equal(items({unit:'each'})[0].amount,24);assert.equal(items({unit:'per loaf'})[0].amount,24);assert.equal(items({unit:'per hour and up'})[0].amount,null);
  for(const none of [{basket:'None'},{others:''},{others:'Prints: 5 https://example.org/p'},{email:''},{pay:'https://example.org/p'}]){assert.deepEqual(items(none),[]);assert.ok(!html(none).includes('id=order'))}
  // Bad text cannot leave the script, and the preview has none.
  const out=html({others:"</script><img src=x>: 3\n'+alert(1)+': 4",brand:'</script>'});assert.equal(out.match(/<\/script>/g).length,1);assert.ok(!out.includes('<img src=x>'));new vm.Script(out.split('<script>')[1].split('</script>')[0]);assert.ok(!html({},true).includes('<script'));
@@ -153,6 +153,17 @@ test('order papers show the right customer and amount, and the packing slip has 
  const receipt=drawn('receipt',order),slip=drawn('slip',order);for(const x of ['INV-7','Ana Ferreira','ana@example.org','Two bowls','£84.00','Within 14 days.'])assert.ok(receipt.includes(x),x);
  assert.ok(slip.includes('Two bowls')&&!slip.includes('84'));assert.ok(drawn('thanks',order).includes('Thank you, Ana'));assert.ok(!drawn('thanks').includes('Ana'));
  assert.ok(!get(b,'printsFor('+made+')').some(p=>['receipt','slip'].includes(p[0])))
+});
+test('an email or link in the sentence becomes the way to order, not a feature',()=>{
+ const b=browser(),read=text=>{const p=get(b,'parse('+JSON.stringify(text)+')');return [p.item,p.price,p.unit,p.features,p.others,p.email,p.pay,p.social||'']};
+ for(const [text,...want] of [
+ ['I bake sourdough bread in Leeds, £6 a loaf, focaccia £5 and cinnamon buns £3 each. Email orders to Jo@risecrust.example','Sourdough bread in Leeds','6','per loaf','','Focaccia: 5\nCinnamon buns: 3 each','jo@risecrust.example','',''],
+ ['To order email jo@x.example. I sell honey for $12 a jar called Bee Good','Honey','12','per jar','','','jo@x.example','',''],
+ ['Handmade mugs for $24. See instagram.com/slowkiln and email hi@kiln.example to order','Handmade mugs','24','','','','hi@kiln.example','','instagram.com/slowkiln'],
+ ['Prints for $15, pay at https://buy.stripe.com/abc123.','Prints','15','','','','','https://buy.stripe.com/abc123',''],
+ ['I design email newsletters for $200','Email newsletters','200','','','','','',''],['Order planners for $20 called Neat','Order planners','20','','','','','','']
+ ])assert.deepEqual(read(text),want,text);
+ const d="{...defaults,...starter('Mugs for £24 and bowls for £30. Email hi@kiln.example')}";assert.ok(b.run('page('+d+')').includes('id=order'),'a sentence with an email makes a page people can order from')
 });
 test('lists split where a person would split them',()=>{
  const b=browser(),list=s=>get(b,'listOf('+JSON.stringify(s)+')');

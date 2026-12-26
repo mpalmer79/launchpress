@@ -32,7 +32,7 @@ test('ads can be about any product, and a season dresses page, ads and the expor
 test('buyers put several things in one email order, and the page still works without scripts',async t=>{
  const page=await visit(t);await page.fill('#wIdea','Handmade mugs for £24, bowls for £30 and plates for £18 called Slow Kiln');await page.click('#wGo');await page.locator('#wLooks button').first().click();await page.click('#web');
  await page.click('.ptabs [data-panel=selling]');await page.fill('#email','hi@kiln.example');await page.click('.ptabs [data-panel=words]');await page.fill('#quotes','Best mug I own. - Ana');await page.fill('#social','https://instagram.com/slowkiln');
- await page.frameLocator('#stage iframe').getByText('Kind words').waitFor();await accessible(page,'preview with an order form');
+ await page.frameLocator('#stage iframe').getByText('Kind words').waitFor();assert.equal(await page.frameLocator('#stage iframe').locator('.hero .copy').evaluate(e=>getComputedStyle(e).textDecorationLine),'none');await accessible(page,'preview with an order form');
  const html=await page.evaluate(()=>window.page(fields())),browser=page.context().browser(),open=async options=>{const c=await browser.newContext({offline:true,viewport:{width:390,height:800},...options}),p=await c.newPage();await p.setContent(html);return p};
  const shop=await open({}),errors=[];shop.on('pageerror',e=>errors.push(e.message));
  await shop.getByRole('link',{name:'Add Bowls to your order'}).click();await shop.getByRole('button',{name:'One more: Bowls'}).click();await shop.getByRole('button',{name:'One more: Handmade mugs'}).click();await shop.getByRole('button',{name:'One more: Plates'}).click();await shop.getByRole('button',{name:'One less: Plates'}).click();

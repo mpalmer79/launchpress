@@ -13,6 +13,8 @@ function listOf(text){
 const lowerFirst=s=>/^[A-Z][a-z]*(\s|$)/.test(s)&&!/^(I|A4|A5)\b/.test(s)?s.charAt(0).toLowerCase()+s.slice(1):s;
 const sentence=items=>items.length<2?items.map(lowerFirst).join(''):items.slice(0,-1).map(lowerFirst).join(', ')+' and '+lowerFirst(items.at(-1));
 const pairs=text=>String(text||'').split('\n').map(line=>line.trim()).filter(Boolean).map(line=>{const at=line.search(/:\s/);return at>0&&at<60?[line.slice(0,at).trim(),line.slice(at+1).trim()]:[line,'']});
+// "each", "per loaf" and "an hour" can be multiplied. "per month" and "and up" cannot.
+const countable=unit=>RegExp('^((each|apiece)|(per |an? )('+units+'))?$','i').test(String(unit||'').trim());
 // "Bowls: 30 each https://…", one per line. A price with its own sign keeps it. One without follows the page.
 function offers(d){
  return String(d.others||'').split('\n').slice(0,12).map(line=>{
@@ -22,7 +24,7 @@ function offers(d){
  if(!url&&!d.pay&&link(d))url='mailto:'+d.email+'?subject='+encodeURIComponent('Order inquiry: '+name);
  return {name:capital(name),price:m?amountText(m[2].replaceAll(',',''),code)+(m[3]?' '+m[3].trim():''):'',url,
  // A plain number that can be added up, when the price is for one and in the page's currency.
- amount:m&&code===d.currency&&/^(each|apiece)?$/i.test((m[3]||'').trim())?+m[2].replaceAll(',',''):null}
+ amount:m&&code===d.currency&&countable(m[3])?+m[2].replaceAll(',',''):null}
  }).filter(o=>o.name)
 }
 function content(d){

@@ -11,6 +11,7 @@
 - Seasons: a garland and a greeting for eight holidays and seasons, on the page, ads and promo, in your own colors. One click takes it off.
 - Ads and promos about any of your products, and a new ad that shows everything for sale. The launch kit has a post and a story for each product.
 - An order form for shops that take orders by email: buyers pick amounts of each product, see the total and send one email. New shops have it on. Existing pages change only if you turn it on.
+- Put your email, a payment link or your Instagram in the first sentence and it lands in the right place. Prices such as "£6 a loaf" are understood.
 - Kind words from your customers and links to your other pages.
 - Print papers for a paid order: a receipt, a packing slip with no price and a thank you card with the customer's name.
 - Files for a print shop: tick one box and the PDFs carry color past the cut line, with the cut size marked. The launch kit has both kinds.
