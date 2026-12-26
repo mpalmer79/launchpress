@@ -11,6 +11,13 @@ for(const [name,type,safari] of [['a browser that makes WebP','webp',false],['Sa
  const img=frame.locator('header .brand img.own');assert.ok((await img.getAttribute('src')).startsWith('data:image/'+type));
  assert.equal(await frame.locator('header .brand').textContent(),'','a wide logo replaces the name');assert.equal(await img.getAttribute('alt'),'Ember & Oak');
  const [w,h]=await img.evaluate(i=>[i.naturalWidth,i.naturalHeight]);assert.ok(Math.abs(w/h-800/120)<.1,'empty edges are cut away');await accessible(page,'logo');
+ // Every ad picture, and the animated file, carry it too. Hiding the logo takes it out again.
+ const ads=await page.evaluate(async()=>{
+ const shot=async(d,scene)=>{const m=adModel(d,0),c=document.createElement('canvas');c.width=m.w;c.height=m.h;drawStudio(c,m,await readyModel(m),scene);return c.toDataURL()},on=fields(),off={...on,logo:'None'},same=[];
+ for(const s of ['photo','split','headline','list','offer'])if(await shot(on,s)===await shot(off,s))same.push(s);
+ return {same,file:studioMovie(adModel(on),on).includes(on.logoImage),hidden:JSON.stringify(adModel(off)).includes(on.logoImage)}
+ });
+ assert.deepEqual(ads,{same:[],file:true,hidden:false});
  if(safari){await page.setInputFiles('#uploadPhoto',file);await page.waitForFunction(()=>$('picture').value.startsWith('data:image/jpeg'))}
  await page.waitForFunction(()=>!localStorage.press2.includes('data:image')&&localStorage.press2.includes('local:'));await page.reload();
  assert.ok((await img.getAttribute('src')).startsWith('data:image/'+type));

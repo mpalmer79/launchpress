@@ -207,6 +207,17 @@ test('an own logo replaces the drawn mark, gets a plate where it would vanish, a
  assert.match(out({logoImage:logo,logoTone:'#111111',logo:'Only'}),/<img class=own alt="A &quot;B&quot;" src="[^"]+"><\/span>/);
  for(const bad of [{logoImage:'https://example.org/x.png'},{logoImage:'data:image/svg+xml;base64,AAAA'},{logoImage:'local:1'},{logoTone:'red;x'},{logo:'Big'}])assert.throws(()=>b.run('parseProjects({projects:[{...projects[0],...'+JSON.stringify(bad)+'}]})'),JSON.stringify(bad))
 });
+test('ads carry the seller\'s own logo, sized to its space, and never without one',()=>{
+ const b=browser(),logo='data:image/png;base64,iVBORw0KGgo=',d=more=>'{...fields(),template:"Nocturne",scheme:"",brand:"Moss",logoTone:"#101010",...'+JSON.stringify(more)+'}',model=more=>get(b,'adModel('+d(more)+',0)');
+ assert.equal(model({}).logo,undefined);assert.equal(model({logoImage:logo,logo:'None'}).logo,undefined);assert.ok(!model({logoImage:logo,logo:'None'}).images.includes(logo));
+ for(const kind of ['Show','Only'])for(const [iw,ih] of [[1600,90],[90,1600],[500,500]]){
+ const m=model({logoImage:logo,logo:kind});assert.equal(m.images.at(-1),logo);assert.equal(m.logo.plates[m.k.bg],'#ffffff','a dark logo on a dark page gets a plate');
+ const marks=[],words=[],noop=()=>{},ctx=new Proxy({},{get:(o,k)=>k==='measureText'?t=>({width:t.length*20}):k==='drawImage'?(img,x,y,w,h)=>{if(img.own)marks.push([x,y,w,h])}:k==='fillText'?t=>words.push(t):k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop:noop}):o[k]??noop,set:(o,k,v)=>(o[k]=v,true)});
+ const box={m,canvas:{getContext:()=>ctx},images:[{naturalWidth:10,naturalHeight:10},{naturalWidth:iw,naturalHeight:ih,own:true}]};vm.createContext(box);
+ for(const scene of ['photo','split','headline','list','offer']){marks.length=words.length=0;vm.runInContext(b.run('String(drawStudio)')+';drawStudio(canvas,m,images,'+JSON.stringify(scene)+')',box);
+ assert.equal(marks.length,1,scene);const [x,y,w,h]=marks[0];assert.ok(x>0&&y>0&&x+w<m.w&&h<=112&&w>0,kind+scene+marks[0]);assert.ok(Math.abs(w/h-iw/ih)<.01*iw/ih);assert.equal(words.includes('Moss'),kind==='Show',kind+scene)}
+ }
+});
 test('prices show in their own currency everywhere, and older pages stay in dollars',()=>{
  const b=browser(),price=(currency,p='24',more={})=>b.run('cost('+JSON.stringify({price:p,term:'One time',currency,...more})+')');
  assert.equal(price('USD'),'$24');assert.equal(price(undefined),'$24');assert.equal(price('GBP','24.5'),'£24.50');assert.equal(price('EUR','1200',{unit:'each'}),'€1,200 each');

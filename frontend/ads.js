@@ -62,9 +62,20 @@ function drawStudio(canvas,m,images,scene,s=99){
  box(left,y-bh,bw,bh,name==='Grid'||name==='Poster'?0:name==='Fieldbook'?12*u:bh/2,color);
  c.fillStyle=ink;c.textAlign='left';c.textBaseline='middle';c.fillText(text,left+34*u,y-bh/2+2*u);return bw
  }
+ // The shop's name, with its own logo when there is one. The logo is the last picture, and gets a plate where it would be hard to see.
+ const head0=m.logo?m.logo.only?134*u:112*u:86*u;
+ function brand(x,y,bw,color,on,center){
+ const o={size:(m.caps?48:42)*u,head:true,color,lh:1,max:1};
+ if(!m.logo)return write(m.brand,x,y,bw,50*u,{...o,center});
+ const img=images[images.length-1],plate=m.logo.plates[on],edge=plate?10*u:0,bh=(m.logo.only?96:76)*u,r=Math.min((bh-edge*2)/img.naturalHeight,(m.logo.only?bw:bw*.4)/img.naturalWidth-edge*2/img.naturalWidth),iw=img.naturalWidth*r,ih=img.naturalHeight*r,gap=20*u;
+ const room=bw-iw-edge*2-gap,f=m.logo.only?null:fit(m.brand,room,50*u,o),tw=f?gap+measure(f.lines[0],f.size,o):0,left=center?x+(bw-iw-edge*2-tw)/2:x,py=y+(bh-ih)/2;
+ if(plate)box(left,py-edge,iw+edge*2,ih+edge*2,edge,plate);
+ c.drawImage(img,left+edge,py,iw,ih);
+ if(f)write(m.brand,left+iw+edge*2+gap,y,room,bh,{...o,mid:true})
+ }
  // Brand on top, title in the middle, price and button below.
  function words(x,y,bw,bh,color,o){
- o={title:m.title,eyebrow:m.eyebrow,size:150,button:k.accent,buttonInk:k.onAccent,...o};
+ o={title:m.title,eyebrow:m.eyebrow,size:150,on:k.bg,button:k.accent,buttonInk:k.onAccent,...o};
  const foot=y+bh;let bar=0;
  enter(3,()=>{
  const size=46*u,cta=m.cta,tw=measure(m.price,size,{}),pw=cta?measure(cta,32*u,{})+68*u:0,stack=tw+pw+34*u>bw&&cta;
@@ -74,8 +85,8 @@ function drawStudio(canvas,m,images,scene,s=99){
  bar=stack?1:0
  });
  const stacked=m.cta&&measure(m.price,46*u,{})+measure(m.cta,32*u,{})+102*u>bw,footer=(stacked?215:m.cta?122:96)*u;
- if(!o.quiet)enter(0,()=>write(m.brand,x,y,bw,50*u,{size:(m.caps?48:42)*u,head:true,color,lh:1,max:1,center:o.center}));
- const head=o.quiet?0:86*u,room=bh-head-footer-34*u,eye=o.eyebrow&&room>200*u?84*u:0;
+ if(!o.quiet)enter(0,()=>brand(x,y,bw,color,o.on,o.center));
+ const head=o.quiet?0:head0,room=bh-head-footer-34*u,eye=o.eyebrow&&room>200*u?84*u:0;
  const f=fit(o.title,bw,room-eye,{size:o.size*u,head:true,lh:m.lh});
  write(o.title,x,foot-footer-34*u,bw,room-eye,{rise:true,size:o.size*u,head:true,color:o.titleColor||color,lh:m.lh,up:true,center:o.center});
  if(eye)enter(2,()=>write(o.eyebrow,x,foot-footer-34*u-f.total-34*u,bw,eye-24*u,{size:33*u,color:o.soft||color,up:true,lh:1.25,max:2,center:o.center}))
@@ -85,7 +96,7 @@ function drawStudio(canvas,m,images,scene,s=99){
  const loud=name==='Poster',ink=loud?k.onAccent:k.ink;
  if(loud){c.fillStyle=k.accent;c.fillRect(0,0,w,h)}
  if(name==='Nocturne')glow(wide?w*.75:w/2,wide?h/2:h*.25,Math.max(w,h)*.62,'88');
- const opts={titleColor:name==='Atelier'||name==='Market'?k.link:ink,button:loud?k.onAccent:k.accent,buttonInk:loud?k.accent:k.onAccent};
+ const opts={on:loud?k.accent:k.bg,titleColor:name==='Atelier'||name==='Market'?k.link:ink,button:loud?k.onAccent:k.accent,buttonInk:loud?k.accent:k.onAccent};
  if(wide){
  const inset=['Atelier','Nocturne','Market'].includes(name)?pad:0;
  words(pad,top,w*.5-pad*1.8,h-top-low,ink,opts);
@@ -116,7 +127,7 @@ function drawStudio(canvas,m,images,scene,s=99){
  words(pad,y,wide?w*.44:w-2*pad,ch-pad*.4,k.ink,{size:128})
  }else if(name==='Poster'){
  const sy=wide?0:h-ch-(tall?low*.6:0);c.fillStyle=k.accent;c.fillRect(0,sy,wide?w*.48:w,h-sy);
- words(pad,sy+pad*.8,(wide?w*.48:w)-2*pad,h-sy-pad*.8-(tall?low*.8:pad*.8),k.onAccent,{size:170,button:k.onAccent,buttonInk:k.accent})
+ words(pad,sy+pad*.8,(wide?w*.48:w)-2*pad,h-sy-pad*.8-(tall?low*.8:pad*.8),k.onAccent,{size:170,on:k.accent,button:k.onAccent,buttonInk:k.accent})
  }else{
  enter(0,()=>{box(x,y,cw,ch,name==='Market'?64*u:name==='Atelier'?6*u:name==='Fieldbook'?16*u:0,k.bg);if(name==='Fieldbook')frame(x+14*u,y+14*u,cw-28*u,ch-28*u,k.ink)});
  const p=54*u;words(x+p,y+p,cw-2*p,ch-2*p,k.ink,{size:116,titleColor:name==='Atelier'||name==='Market'?k.link:k.ink})
@@ -131,14 +142,14 @@ function drawStudio(canvas,m,images,scene,s=99){
  if(name==='Grid'){c.strokeStyle=k.onAccent;c.globalAlpha=.3;c.lineWidth=2*u;for(let i=1;i<4;i++){c.beginPath();c.moveTo(w*i/4,0);c.lineTo(w*i/4,h*(1-move));c.stroke()}c.globalAlpha=1}
  if(name==='Fieldbook')frame(30*u,30*u,w-60*u,h-60*u,k.onAccent);
  const offer=scene==='offer';
- words(pad*1.15,top*1.1,w-2.3*pad,h-(top+low)*1.1,ink,{size:(light||dark?200:250)*(wide?1.3:1),title:offer?m.item:m.title,eyebrow:offer?m.who:m.eyebrow,titleColor:light?k.link:ink,button:dark||light?k.accent:k.onAccent,buttonInk:dark||light?k.onAccent:k.accent})
+ words(pad*1.15,top*1.1,w-2.3*pad,h-(top+low)*1.1,ink,{on:back,size:(light||dark?200:250)*(wide?1.3:1),title:offer?m.item:m.title,eyebrow:offer?m.who:m.eyebrow,titleColor:light?k.link:ink,button:dark||light?k.accent:k.onAccent,buttonInk:dark||light?k.onAccent:k.accent})
  }
  if(scene==='list'){
  const deep=name==='Fieldbook',back=deep?k.accent:name==='Atelier'||name==='Market'?k.soft:k.bg,ink=deep?k.onAccent:k.ink;
  c.fillStyle=back;c.fillRect(0,0,w,h);if(name==='Nocturne')glow(w*.5,0,Math.max(w,h)*.6,'77');
- const items=m.items.slice(0,wide?4:6),lw=wide?w*.36:w-2*pad,hh=wide?h-top-low:(tall?250:190)*u;
- enter(0,()=>write(m.brand,pad,top,lw,50*u,{size:(m.caps?48:42)*u,head:true,color:ink,lh:1,max:1}));
- write(m.included,pad,top+88*u,lw,hh-88*u,{rise:true,size:(wide?130:120)*u,head:true,color:name==='Market'?k.link:ink,lh:m.lh});
+ const items=m.items.slice(0,wide?4:6),lw=wide?w*.36:w-2*pad,hh=wide?h-top-low:(tall?250:190)*u+head0-86*u;
+ enter(0,()=>brand(pad,top,lw,ink,back));
+ write(m.included,pad,top+head0+2*u,lw,hh-head0-2*u,{rise:true,size:(wide?130:120)*u,head:true,color:name==='Market'?k.link:ink,lh:m.lh});
  const x=wide?w*.46:pad,y=wide?top:top+hh+(tall?60:26)*u,bw=wide?w-x-pad:w-2*pad,foot=(wide?0:104)*u,room=h-y-low-foot,rh=Math.min(room/items.length,(tall?250:176)*u),gap=name==='Market'?16*u:0,start=y+(wide?(room-rh*items.length)/2:0);
  items.forEach((item,i)=>enter(2+i,()=>{
  const ry=start+i*rh;
@@ -171,10 +182,11 @@ function adModel(d,index=formatIndex){
  const [format,w,h]=formats[index],l=look(d),items=listOf(d.features),title=d.headline||d.item||'Your offer',list=frames(d);
  const {bg,ink,accent,soft,pop,onAccent,link:tint}=l,url=link(d);
  const scenes=[{Photo:'photo',Split:'split',Headline:'headline'}[d.opening]||'photo',...(items.length?['list']:[]),'offer'];
- return {name:l.name,drawn:!list.length,floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
+ const own=d.logo==='None'?'':ownLogo(d),shown=list.length?list:['data:image/svg+xml;charset=utf-8,'+encodeURIComponent(illustration(d,1000,1000))];
+ return {name:l.name,drawn:!list.length,...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
  brand:d.brand||'Your brand',item:d.item||title,who:d.who?'For '+d.who:'',title,eyebrow:title===d.item?(d.who?'For '+d.who:''):d.item,price:cost(d),cta:url?d.callout||(d.pay?'Order now':'Request yours'):'',items,included:(sectionWords[l.name]||sectionWords.Atelier)[0],
  duration:Number(d.seconds)||9,transition:d.transition,music:d.music==='On',scenes,
- images:list.length?list:['data:image/svg+xml;charset=utf-8,'+encodeURIComponent(illustration(d,1000,1000))]}
+ images:own?[...shown,own]:shown}
 }
 function studioMovie(m,d){
  const encoded=JSON.stringify(m).replaceAll('<','\\u003c');
