@@ -7,14 +7,30 @@ raw=raw.replace(/^(?:hi|hello|hey)\b(?:\s+there)?[\s!,.]*/i,'').replace(/^(?:my 
 let named;
 const shop=raw.match(/^(?:(?:[Mm]y|[Oo]ur)\s+(?:small\s+)?(?:business|shop|store|company|brand|studio|bakery),?\s+(?:is\s+called\s+)?)?([A-Z][\w&'’.-]*(?:\s+(?:[A-Z&][\w&'’.-]*|of|and|the))*),?\s+(?:sells|offers|makes|teaches|bakes|provides|and (?:i|we) sell)\s+/);
 if(shop&&!/^(I|We|He|She|They|It)$/i.test(shop[1])){named=shop[1];raw='Sell '+raw.slice(shop[0].length)}
+const amount='\\$\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:\\s*(?:to|-|–)\\s*\\$\\s*[\\d,.]*\\d)?\\s*(?:(?:per |\\/|an? )?(?:month|year|mo|yr)(?:ly)?\\b|annually\\b|(each|apiece)\\b|(?:per |\\/ ?|an? )('+units+')\\b)?',lead='(?:(?:(?:prices?|rates?|they|it)\\s+)?start(?:s|ing)?\\s+(?:at|from)|(?:for|at)?\\s*(?:it[\'’]?s|it is|they[\'’]re|they are|each is|prices? (?:is|are)|only|just)|for|at|from|priced at|costs?)\\s*';
+// "Mugs for $24, bowls for $30 and plates for $18" is three products. The first leads the page and the rest are listed.
+const others=[],prices=[...raw.matchAll(RegExp(amount,'gi'))];
+if(prices.length>1&&/[a-z]{3}/i.test(raw.slice(0,prices[0].index))){
+ let end=prices[0].index+prices[0][0].trimEnd().length;const from=end;
+ for(const p of prices.slice(1)){
+ const lead=raw.slice(end,p.index),label=lead.replace(/^\s*(?:[,;.&+]\s*)*(?:(?:and|or|plus|also)\b\s*)*(?:(?:i|we)\s+(?:also\s+)?(?:sell|make|offer|bake|do)\s+)?(?:a|an|the|my|our|some)?\b\s*/i,'').replace(/[\s,:-]*(?:\b(?:for|at|from|are|is|cost|costs|priced at|start at|starting at|starts at))?\s*$/i,'');
+ if(!/[a-z]{3}/i.test(label)||label.split(/\s+/).length>6||/[.!?;:$]/.test(label)||/^(?:for|or|with|to|per|each)\b/i.test(label)||/\b(?:shipping|delivery|postage|deposit|tax|tip|fees?|was|were|normally|usually|regularly|instead|off|save|over|under|above|more|extra|discount|sale|orders?|called|named|includ\w+|it|they|them|each|which|that|get|comes?)\b/i.test(label))break;
+ const low=/\b(?:from|start\w*(?: at)?)\s*$/i.test(lead)||/\$.*\$/.test(p[0]),unit=[p[2]?'each':p[3]?'per '+p[3].toLowerCase().replace(/^hr$/,'hour'):/month|\bmo\b/i.test(p[0])?'per month':/year|\byr\b|annually/i.test(p[0])?'per year':'',low?'and up':''].filter(Boolean).join(' ');
+ others.push(capital(label)+': '+p[1].replaceAll(',','')+(unit?' '+unit:''));end=p.index+p[0].trimEnd().length
+ }
+ raw=raw.slice(0,from)+raw.slice(end)
+}
 const cut=raw.match(/\s*(?:[.,]\s*|\b(?:and|that|which|they|it|each one)\s+)*\b(?:includes?|including|with:|comes? with|you(?:['’]ll| will)? get|featuring)\s+/i);
 let head=cut?raw.slice(0,cut.index):raw,details=cut?raw.slice(cut.index+cut[0].length):'';
 const nameRule=/\b(?:called|named|brand:)\s+(?:["“]([^"”]+)["”]|([^.,$"“”]+?)(?=\s+(?:for|at|priced|with|and sell|that)\b|[.,$]|\s*$))/i;
-const amount='\\$\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:\\s*(?:to|-|–)\\s*\\$\\s*[\\d,.]*\\d)?\\s*(?:(?:per |\\/|an? )?(?:month|year|mo|yr)(?:ly)?\\b|annually\\b|(each|apiece)\\b|(?:per |\\/ ?|an? )('+units+')\\b)?',lead='(?:(?:(?:prices?|rates?|they|it)\\s+)?start(?:s|ing)?\\s+(?:at|from)|(?:for|at)?\\s*(?:it[\'’]?s|it is|they[\'’]re|they are|each is|prices? (?:is|are)|only|just)|for|at|from|priced at|costs?)\\s*';
 const billing=head;
 let name=head.match(nameRule);if(name)head=head.replace(name[0],' ');
 let price=head.match(RegExp('(?:'+lead+')?'+amount,'i'));
-if(price)head=head.replace(price[0],' ');
+if(price){
+const after=(/,\s*$/.test(price[0])?',':'')+head.slice(price.index+price[0].length),aside=/^\s*,\s*([^.$]*\$[^.]*)\.?\s*$/.exec(after);
+// ", free delivery over $50" is a detail, not part of the name.
+if(aside&&!details){details=aside[1];head=head.slice(0,price.index)}else head=head.replace(price[0],' ')
+}
 else{
 // The price may follow the contents, as in "a guide including maps for $20 called Foo".
 price=details.match(RegExp('\\b'+lead+amount,'i'));
@@ -55,7 +71,7 @@ if(/^\d+\s*(?:minutes?|mins?|hours?|days?|weeks?)\b/i.test(who)){details=details
 if(teaching&&item&&!/lessons?|class|course|workshop|coaching|tutoring/i.test(item))item+=' lessons';
 const plain=item.replace(/,/g,'').split(' ').slice(0,3);while(plain.length>1&&/^(?:and|or|in|of|for|with|about|the|a|an|to|by|on)$/i.test(plain.at(-1)))plain.pop();
 const brand=(name?.[1]||name?.[2]||named)?.trim();
-return {brand:brand||plain.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '),item:item.charAt(0).toUpperCase()+item.slice(1),who,price:price?.[1].replaceAll(',','')||'',term,unit,currency:money.currency,features:tidy(details).replace(/^[\s,;:]+/,''),theme:$('theme').options[/hike|hiking|travel|outdoor|trail/i.test(raw)?0:/food|meal|art |cook|recipe/i.test(raw)?2:1].value,pay:'',email:''}}
+return {brand:brand||plain.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '),item:item.charAt(0).toUpperCase()+item.slice(1),who,price:price?.[1].replaceAll(',','')||'',term,unit,currency:money.currency,others:others.slice(0,12).join('\n'),features:tidy(details).replace(/^[\s,;:]+/,''),theme:$('theme').options[/hike|hiking|travel|outdoor|trail/i.test(raw)?0:/food|meal|art |cook|recipe/i.test(raw)?2:1].value,pay:'',email:''}}
 // Headline choices. The first is a short mood line for the kind of product, with no claim in it.
 function headlines(d){
  const items=listOf(d.features),kind=kindOf(d),item=d.item||'',brand=(d.brand||'').trim(),own=brand&&!item.toLowerCase().startsWith(brand.toLowerCase());
@@ -70,14 +86,14 @@ function starter(raw){
  return {...full,headline:headlines(full)[0]||''}
 }
 function copy(d){
- const items=listOf(d.features),url=link(d),bullets=items.map(x=>'• '+x).join('\n'),hook=d.headline||d.item;
+ const items=listOf(d.features),url=link(d),also=offers(d).map(o=>'• '+o.name+(o.price&&', '+o.price)).join('\n'),bullets=items.map(x=>'• '+x).join('\n'),hook=d.headline||d.item;
  const action=d.pay&&url?'Order here: '+url:url?'Email '+d.email+' to order.':'Orders opening soon.';
  const name=d.item+(d.who?' for '+d.who:''),join=(...parts)=>parts.filter(Boolean).join('\n\n');
  return [
  ['Social post',join(hook,hook===d.item&&!d.who?'':name+(d.brand?', from '+d.brand:'')+'.',bullets,cost(d)+'. '+action)],
  ['Short ad',d.brand+': '+d.item+'. '+(items[0]?items.slice(0,2).join('. ')+'. ':'')+cost(d)+'. '+action],
- ['Launch email',join('Subject: '+(d.brand?d.brand+': ':'')+d.item,'Hi,','I have something new to share: '+lowerFirst(d.item)+(d.who?' for '+d.who:'')+'.',items.length?'Here is what is included:\n'+bullets:'',cost(d)+'. '+action,'Thank you for reading,\n'+(d.aboutName||d.brand))],
+ ['Launch email',join('Subject: '+(d.brand?d.brand+': ':'')+d.item,'Hi,','I have something new to share: '+lowerFirst(d.item)+(d.who?' for '+d.who:'')+'.',items.length?'Here is what is included:\n'+bullets:'',cost(d)+'. '+action,also&&'I also sell:\n'+also,'Thank you for reading,\n'+(d.aboutName||d.brand))],
  ['Message to a friend','Hi! I just put up a page for '+lowerFirst(d.item)+(d.who?', made for '+d.who:'')+'. '+(d.price===''?'':'It is '+cost(d)+'. ')+(d.pay&&url?'Here is the link: '+url:url?'You can reach me at '+d.email+'.':'I will send you the link when orders open.')+' If you know someone who would like it, please pass it on.'],
- ['Marketplace listing',join('Title: '+name,d.subhead||'',items.length?'Included:\n'+bullets:'',d.about,'Price: '+cost(d),d.delivery&&'Delivery: '+d.delivery,d.policy&&'Refunds: '+d.policy)]
+ ['Marketplace listing',join('Title: '+name,d.subhead||'',items.length?'Included:\n'+bullets:'',d.about,'Price: '+cost(d),also&&'Also available:\n'+also,d.delivery&&'Delivery: '+d.delivery,d.policy&&'Refunds: '+d.policy)]
  ]
 }

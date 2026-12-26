@@ -96,7 +96,7 @@ test('orders can be recorded, edited, totalled and removed',async t=>{
 });
 test('a price in pounds stays in pounds, and changing the currency never relabels old orders',async t=>{
  const page=await visit(t),frame=await make(page,'Handmade mugs for £24 each called Slow Kiln');
- await frame.getByText('£24 each').first().waitFor();await page.click('.ptabs [data-panel=words]');assert.equal(await page.inputValue('#currency'),'GBP');
+ await frame.getByText('£24 each').first().waitFor();await page.click('.ptabs [data-panel=words]');assert.equal(await page.inputValue('#currency'),'GBP');assert.doesNotMatch(await page.textContent('#status'),/US dollars/);
  const add=async ref=>{await page.click('#manage');await page.click('#newOrder');await page.fill('#buyer','Kim');await page.fill('#address','kim@example.org');await page.fill('#reference',ref);const label=await page.textContent('#formBody label:has(#amount)');await page.click('#commitOrder');await page.locator('[data-action=paid]').first().click();await page.check('#formBody input');await page.click('#commitOrder');await page.click('#listOrders');return label};
  assert.match(await add('A1'),/GBP/);await page.waitForFunction(()=>$('collected').textContent==='£24.00');
  await page.click('#web');await page.selectOption('#currency','EUR');await frame.getByText('€24 each').first().waitFor();

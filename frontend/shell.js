@@ -259,7 +259,6 @@ $('wPhotos').onchange=async e=>{
 $('wGo').onclick=()=>{
  const text=$('wIdea').value.trim(),d=draft(text);
  if(!d.item||text.length<4){$('wError').textContent='Tell us what you sell, for example “I make soy candles and sell them for $24”.';$('wIdea').focus();return}
- if(/[£€¥]\s*\d/.test(text))$('status').textContent='Prices are in US dollars for now. Add yours in the editor.';
  const set=newColors?.[+isDark(d.template)];if(set)Object.assign(d,set,{scheme:'Custom'});
  looksFor=d;const order=[d.template,...Object.keys(designs).filter(n=>n!==d.template)];
  $('stepOne').hidden=true;$('stepTwo').hidden=false;$('looksTitle').textContent=d.brand&&d.brand.length<26?'Pick a look for '+d.brand:'Pick a look';
