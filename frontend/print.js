@@ -85,8 +85,8 @@ function drawPrint(canvas,id,d,m,images,mark){
  if(id==='flyer'){
  const strip=430,part=document.createElement('canvas');part.width=w;part.height=h-strip;
  drawStudio(part,{...m,w,h:h-strip,cta:''},images,'photo');c.drawImage(part,0,0);c.fillStyle=l.ink;c.fillRect(0,h-strip,w,strip);
- const right=code?strip-60:0;text(code?ask:name,110,h-strip+70,w-260-right,130,{head:true,size:120,color:l.bg,max:1});
- text(code?(d.email||name):(d.email||''),110,h-strip+225,w-260-right,130,{size:52,weight:400,color:l.bg,max:2});if(code)qr(w-right-60,h-strip+30,right)
+ const right=code?strip-80:0;text(code?ask:name,110,h-strip+70,w-260-right,130,{head:true,size:120,color:l.bg,max:1});
+ text(code?(d.email||name):(d.email||''),110,h-strip+225,w-260-right,130,{size:52,weight:400,color:l.bg,max:2});if(code)qr(w-right-60,h-strip+40,right)
  }
  if(id==='sign'){
  fill(l.accent);const q=code?560:0;const used=logo(pad*1.4,pad*1.3,only?w-pad*2.8:420,190,l.accent,true)+40;if(!only)text(name,pad*1.4+used,pad*1.3,w-pad*3-used,190,{head:true,size:92,color:l.onAccent,mid:true,max:1});
@@ -112,9 +112,9 @@ function drawPrint(canvas,id,d,m,images,mark){
 function pdf(pages){
  const encode=s=>Uint8Array.from(s,ch=>ch.charCodeAt(0)),parts=[],at=[];let size=0;const add=x=>{const b=typeof x==='string'?encode(x):x;parts.push(b);size+=b.length},object=(n,...body)=>{at[n]=size;add(n+' 0 obj\n');body.forEach(add);add('\nendobj\n')};
  add('%PDF-1.4\n');object(1,'<</Type/Catalog/Pages 2 0 R>>');object(2,'<</Type/Pages/Count '+pages.length+'/Kids['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']>>');
- pages.forEach(({jpeg,w,h,mmw,mmh},i)=>{
- const n=3+i*3,pw=(mmw/25.4*72).toFixed(2),ph=(mmh/25.4*72).toFixed(2),draw='q '+pw+' 0 0 '+ph+' 0 0 cm /P Do Q';
- object(n,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+pw+' '+ph+']/Resources<</XObject<</P '+(n+1)+' 0 R>>>>/Contents '+(n+2)+' 0 R>>');
+ pages.forEach(({jpeg,w,h,mmw,mmh,edge=0},i)=>{
+ const n=3+i*3,pw=(mmw/25.4*72).toFixed(2),ph=(mmh/25.4*72).toFixed(2),cut=edge/25.4*72,draw='q '+pw+' 0 0 '+ph+' 0 0 cm /P Do Q';
+ object(n,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+pw+' '+ph+']'+(edge?'/BleedBox[0 0 '+pw+' '+ph+']/TrimBox['+[cut,cut,pw-cut,ph-cut].map(v=>v.toFixed(2)).join(' ')+']':'')+'/Resources<</XObject<</P '+(n+1)+' 0 R>>>>/Contents '+(n+2)+' 0 R>>');
  object(n+1,'<</Type/XObject/Subtype/Image/Width '+w+'/Height '+h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jpeg.length+'>>\nstream\n',jpeg,'\nendstream');
  object(n+2,'<</Length '+draw.length+'>>\nstream\n'+draw+'\nendstream')
  });
@@ -123,15 +123,26 @@ function pdf(pages){
  const out=new Uint8Array(size);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out
 }
 async function printTools(d){const m=adModel(d,1),[images,mark]=await Promise.all([readyModel(m),loadPicture(logoSrc(d,600))]);return (canvas,id)=>drawPrint(canvas,id,d,m,images,mark)}
-async function printPdf(d,ids){
+// Print shops trim a stack at once and need color past the cut line. An eighth of an inch suits both 3 mm and US shops.
+const bleed=38;let forShop=false;
+function withBleed(c,id,d){
+ const out=document.createElement('canvas'),x=out.getContext('2d'),{width:w,height:h}=c;out.width=w+bleed*2;out.height=h+bleed*2;
+ // The sticker is cut as a circle, so its color runs on. Everything else carries its outermost line of color outward, so nothing near the edge shows twice.
+ if(id==='sticker'){x.fillStyle=look(d).accent;x.fillRect(0,0,out.width,out.height);x.beginPath();x.arc(out.width/2,out.height/2,w/2-1,0,7);x.clip();x.drawImage(c,bleed,bleed);return out}
+ x.imageSmoothingEnabled=false;const part=size=>[[0,1,0,bleed],[0,size,bleed,size],[size-1,1,bleed+size,bleed]];
+ for(const [sx,sw,dx,dw] of part(w))for(const [sy,sh,dy,dh] of part(h))x.drawImage(c,sx,sy,sw,sh,dx,dy,dw,dh);
+ return out
+}
+async function printPdf(d,ids,shop=false){
  const draw=await printTools(d),pages=[];
- for(const id of ids){const c=document.createElement('canvas'),[,,,w,h,mmw,mmh]=prints.find(p=>p[0]===id);draw(c,id);pages.push({jpeg:new Uint8Array(await (await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('No image')),'image/jpeg',.94))).arrayBuffer()),w,h,mmw,mmh})}
+ for(const id of ids){let c=document.createElement('canvas'),[,,,,,mmw,mmh]=prints.find(p=>p[0]===id),edge=shop?bleed/300*25.4:0;draw(c,id);if(shop)c=withBleed(c,id,d);pages.push({jpeg:new Uint8Array(await (await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('No image')),'image/jpeg',.94))).arrayBuffer()),w:c.width,h:c.height,mmw:mmw+edge*2,mmh:mmh+edge*2,edge})}
  return pdf(pages)
 }
-const printHtml=d=>'<div class=printHead><div><h2>To print</h2><p>'+(link(d)?'The code opens your '+(d.pay?'checkout page':'email address')+'. Scan it with your phone before you print a stack.':'Add a checkout link or email and a scannable code appears on these.')+'</p></div><button type=button data-print=all>Save all as PDF</button></div><div class=printGrid>'+prints.map(([id,label,size])=>'<figure class=p-'+id+'><div><canvas data-paper='+id+' role=img aria-label="'+label+'"></canvas></div><figcaption><b>'+label+'<small>'+size+'</small></b><button type=button data-print='+id+' aria-label="Save '+label+' as PDF">Save PDF</button></figcaption></figure>').join('')+'</div>';
+const printHtml=d=>'<div class=printHead><div><h2>To print</h2><p>'+(link(d)?'The code opens your '+(d.pay?'checkout page':'email address')+'. Scan it with your phone before you print a stack.':'Add a checkout link or email and a scannable code appears on these.')+'</p></div><label class=shop><input type=checkbox id=forShop'+(forShop?' checked':'')+'><span>For a print shop</span><small>Adds color past the cut line</small></label><button type=button data-print=all>Save all as PDF</button></div><div class=printGrid>'+prints.map(([id,label,size])=>'<figure class=p-'+id+'><div><canvas data-paper='+id+' role=img aria-label="'+label+'"></canvas></div><figcaption><b>'+label+'<small>'+size+'</small></b><button type=button data-print='+id+' aria-label="Save '+label+' as PDF">Save PDF</button></figcaption></figure>').join('')+'</div>';
+$('stage').addEventListener('change',e=>{if(e.target.id==='forShop')forShop=e.target.checked});
 $('stage').addEventListener('click',async e=>{
  const b=e.target.closest('[data-print]');if(!b)return;
  const d=fields(),id=b.dataset.print;b.disabled=true;
- try{download(slug(d.brand)+'-'+(id==='all'?'print':id)+'.pdf',await printPdf(d,id==='all'?prints.map(p=>p[0]):[id]),'application/pdf')}
+ try{download(slug(d.brand)+'-'+(id==='all'?'print':id)+(forShop?'-shop':'')+'.pdf',await printPdf(d,id==='all'?prints.map(p=>p[0]):[id],forShop),'application/pdf')}
  catch{$('status').textContent='That could not be made. Try again, or choose another photo.'}finally{b.disabled=false}
 });

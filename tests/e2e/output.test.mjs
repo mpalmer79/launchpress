@@ -23,7 +23,7 @@ test('downloads: the page works offline alone, and the kit holds everything',asy
  const [kit,zip]=await save('#kitAll');assert.equal(kit,'ember-oak-launch-kit.zip');
  const names=[];let at=zip.readUInt32LE(zip.length-6);
  for(let i=0;i<zip.readUInt16LE(zip.length-12);i++){const n=zip.readUInt16LE(at+28);names.push(zip.subarray(at+46,at+46+n).toString());at+=46+n}
- assert.equal(names.filter(n=>/^ads\/.*\.png$/.test(n)).length,16);for(const n of ['index.html','words.txt','promo.html','board.png','print.pdf','scenes/street.png','scenes/stall.png','scenes/parcel.png','logo/logo.png','logo/mark.svg'])assert.ok(names.includes(n),n)
+ assert.equal(names.filter(n=>/^ads\/.*\.png$/.test(n)).length,16);for(const n of ['index.html','words.txt','promo.html','board.png','print.pdf','print-shop.pdf','scenes/street.png','scenes/stall.png','scenes/parcel.png','logo/logo.png','logo/mark.svg'])assert.ok(names.includes(n),n)
 });
 test('the board leads to things to print, and they save as PDF with a code only when there is a link',async t=>{
  const page=await visit(t);await make(page,undefined,undefined,false);
@@ -37,8 +37,25 @@ test('the board leads to things to print, and they save as PDF with a code only 
  await accessible(page,'print');
  for(const [id,name,pages] of [['card','ember-oak-card.pdf',1],['all','ember-oak-print.pdf',6]]){
   const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-print='+id+']')]);assert.equal(file.suggestedFilename(),name);
-  const text=(await readFile(await file.path())).toString('latin1');assert.ok(text.startsWith('%PDF'));assert.ok(text.includes('/Count '+pages+'/'))
+  const text=(await readFile(await file.path())).toString('latin1');assert.ok(text.startsWith('%PDF'));assert.ok(text.includes('/Count '+pages+'/'));assert.ok(!text.includes('TrimBox'))
  }
+ await page.check('#forShop');const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-print=card]')]);assert.equal(file.suggestedFilename(),'ember-oak-card-shop.pdf');
+ assert.match((await readFile(await file.path())).toString('latin1'),/MediaBox\[0 0 270\.24 162\.24\]\/BleedBox\[0 0 270\.24 162\.24\]\/TrimBox\[9\.12 9\.12 261\.12 153\.12\]/);
+ // Every piece keeps its middle exactly and has color right up to the new edge.
+ const bad=await page.evaluate(async()=>{
+ const d=fields(),draw=await printTools(d),bad=[];
+ for(const [id,,,w,h] of prints){
+ const c=document.createElement('canvas');draw(c,id);const o=withBleed(c,id,d),x=o.getContext('2d'),mid=(k,l,t)=>k.getContext('2d').getImageData(l,t,w>>1,h>>1).data.join();
+ if(o.width!==w+76||o.height!==h+76||mid(c,w>>2,h>>2)!==mid(o,(w>>2)+38,(h>>2)+38))bad.push(id+' size');
+ const all=x.getImageData(0,0,o.width,o.height).data;for(let i=3;i<all.length;i+=4)if(all[i]!==255){bad.push(id+' empty');break}
+ const at=(X,Y)=>[...x.getImageData(X,Y,1,1).data].join(),y=h>>1;if(id!=='sticker'&&(at(37,y)!==at(38,y)||at(w+38,y)!==at(w+37,y)))bad.push(id+' seam');
+ 
+ if(id!=='sticker'){const below=[...x.getImageData(0,h+38,w+76,38).data],edge=[...x.getImageData(0,h+37,w+76,1).data];if(below.some((v,i)=>v!==edge[i%edge.length]))bad.push(id+' repeats something near its edge')}
+ if(id==='sticker'&&at(0,0)!==at(40+w/2|0,45))bad.push('sticker corner')
+ }
+ return bad
+ });
+ assert.deepEqual(bad,[]);
 });
 test('scenes show on the board, follow the design and save as pictures',async t=>{
  const page=await visit(t);await make(page,undefined,undefined,false);
