@@ -105,18 +105,18 @@ function starter(raw){
 // How to buy, in one line: the page once it is online, else the checkout link, else email.
 function orderLine(d){
  const url=link(d),site=siteLink(d);
- return site?(url?'Order here: ':'See it here: ')+site:d.pay&&url?'Order here: '+url:url?'Email '+d.email+' to order.':'Orders opening soon.'
+ return site?tell(d,url?'Order here: {}':'See it here: {}',site):d.pay&&url?tell(d,'Order here: {}',url):url?tell(d,'Email {} to order.',d.email):tell(d,'Orders opening soon.')
 }
 function copy(d){
- d={...d,language:'en'};
+ const t=(...x)=>tell(d,...x),en=languageOf(d)==='en',low=inline(d,d.item),whole=d.who?t('{} for {}',low,d.who):low;
  const items=listOf(d.features),url=link(d),also=offers(d).map(o=>'• '+o.name+(o.price&&', '+o.price)).join('\n'),bullets=items.map(x=>'• '+x).join('\n'),hook=d.headline||d.item;
  const site=siteLink(d),action=orderLine(d);
- const name=d.item+(d.who?' for '+d.who:''),join=(...parts)=>parts.filter(Boolean).join('\n\n');
+ const name=d.who?t('{} for {}',d.item,d.who):d.item,join=(...parts)=>parts.filter(Boolean).join('\n\n');
  return [
- ['Social post',join(hook,hook===d.item&&!d.who?'':name+(d.brand?', from '+d.brand:'')+'.',bullets,cost(d)+'. '+action)],
+ ['Social post',join(hook,hook===d.item&&!d.who?'':d.brand?t('{}, from {}.',name,d.brand):name+'.',bullets,cost(d)+'. '+action)],
  ['Short ad',d.brand+': '+d.item+'. '+(items[0]?items.slice(0,2).join('. ')+'. ':'')+cost(d)+'. '+action],
- ['Launch email',join('Subject: '+(d.brand?d.brand+': ':'')+d.item,'Hi,','I have something new to share: '+lowerFirst(d.item)+(d.who?' for '+d.who:'')+'.',items.length?'Here is what is included:\n'+bullets:'',cost(d)+'. '+action,also&&'I also sell:\n'+also,'Thank you for reading,\n'+(d.aboutName||d.brand))],
- ['Message to a friend','Hi! I just put up a page for '+lowerFirst(d.item)+(d.who?', made for '+d.who:'')+'. '+(d.price===''?'':'It is '+cost(d)+'. ')+(site||d.pay&&url?'Here is the link: '+(site||url):url?'You can reach me at '+d.email+'.':'I will send you the link when orders open.')+' If you know someone who would like it, please pass it on.'],
- ['Marketplace listing',join('Title: '+name,d.subhead||'',items.length?'Included:\n'+bullets:'',d.about,'Price: '+cost(d),also&&'Also available:\n'+also,d.delivery&&'Delivery: '+d.delivery,d.policy&&'Refunds: '+d.policy)]
+ ['Launch email',join(t('Subject: {}',(d.brand?d.brand+': ':'')+d.item),t('Hi,'),t('I have something new to share: {}.',whole),items.length?t('Here is what is included:')+'\n'+bullets:'',cost(d)+'. '+action,also&&t('I also sell:')+'\n'+also,t('Thank you for reading,')+'\n'+(d.aboutName||d.brand))],
+ ['Message to a friend',(en?'Hi! I just put up a page for '+low+(d.who?', made for '+d.who:'')+'.':t('Hi! I just put up a page for this: {}.',whole))+' '+(d.price===''?'':(en?'It is '+cost(d)+'.':t('Price: {}.',cost(d)))+' ')+(site||d.pay&&url?t('Here is the link: {}',site||url):url?t('You can reach me at {}.',d.email):t('I will send you the link when orders open.'))+' '+t('If you know someone who would like it, please pass it on.')],
+ ['Marketplace listing',join(t('Title: {}',name),d.subhead||'',items.length?t('Included:')+'\n'+bullets:'',d.about,t('Price: {}',cost(d)),also&&t('Also available:')+'\n'+also,d.delivery&&t('Delivery: {}',d.delivery),d.policy&&t('Refunds: {}',d.policy))]
  ]
 }

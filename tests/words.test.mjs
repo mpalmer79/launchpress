@@ -11,7 +11,7 @@ test('every phrase has all seven languages, the same blanks, and no em dash',()=
  const rows=get("phrases.split('\\n').map(l=>l.split('|'))");assert.ok(rows.length>140);assert.equal(new Set(rows.map(r=>r[0])).size,rows.length,'no phrase twice');
  for(const r of rows){assert.equal(r.length,7,r[0]);for(const x of r){assert.ok(x.trim(),r[0]);assert.ok(!/[\u2014<>&"]/.test(x),x);assert.equal(x.split('{}').length,r[0].split('{}').length,x)}}
  // Each phrase the code asks for is in the list, or a page would show English in the middle.
- const code=['app','design','templates','basket','ads','print','season'].map(n=>readFileSync('frontend/'+n+'.js','utf8')).join('\n'),asked=[...code.matchAll(/(?:\bt\(|tell\(d,)'([^']+)'/g)].map(m=>m[1]);
+ const code=['app','design','templates','basket','ads','print','season','week','writer'].map(n=>readFileSync('frontend/'+n+'.js','utf8')).join('\n'),asked=[...code.matchAll(/(?:\bt\(|tell\(d,)'([^']+)'/g)].map(m=>m[1]);
  const known=new Set(rows.map(r=>r[0]));for(const x of [...asked,...get('Object.values(sectionWords).flat()'),...get('seasons.flatMap(s=>[s[3],s[4]])'),...get('photoList')])assert.ok(known.has(x),x)
 });
 test('a Spanish page is Spanish throughout, with prices written the local way',()=>{
@@ -24,9 +24,8 @@ test('each language opens, and its own number style is used',()=>{
  assert.equal(get("cost({...defaults,template:'Grid',language:'de',price:'89',currency:'EUR',term:'Monthly'})"),'89\u00a0€ / Monat');assert.equal(get("cost({...defaults,template:'Grid',language:'pt',price:'89.9',currency:'BRL',term:'One time',unit:'per widget'})"),'R$\u00a089,90 per widget');
  const m=get('adModel({...defaults,...'+JSON.stringify({...shop,language:'fr'})+'},0)');assert.deepEqual([m.cta,m.included,m.rangeTitle,m.who],['Faire une demande','Ce qui est inclus','Tout est à vendre','Pour amantes del café'])
 });
-test('Classic pages and posts stay in English, and unknown languages are refused',()=>{
+test('Classic pages stay in English, and unknown languages are refused',()=>{
  const classic={...shop,template:'Classic'};assert.equal(page(classic),page({...classic,language:'en'}));
- assert.ok(get('weekPlan({...defaults,...'+JSON.stringify(shop)+'}).map(p=>p.text).join()').includes('€24 each'));
  const old=JSON.parse(readFileSync('tests/fixtures/workspace-1.7.json','utf8'));const load=language=>'parseProjects({projects:[{...'+JSON.stringify(old.workspace.projects[0])+(language?',language:'+JSON.stringify(language):'')+'}]})[0].language';
  assert.equal(get(load()),'en');assert.equal(get(load('nl')),'nl');assert.throws(()=>b.run(load('xx')))
 });
@@ -43,4 +42,15 @@ test('a shop name between two products is not lost, and amounts in the contents 
  ['I sell mugs for $24 called "Slow Kiln", bowls for $30 and plates for $18',['Slow Kiln','Mugs','24','Bowls: 30\nPlates: 18','']],
  ['Mugs for £24 called Slow Kiln. Include a box, free delivery over £50',['Slow Kiln','Mugs','24','','A box\nFree delivery over £50']]
  ])assert.deepEqual(read(t),want,t)
+});
+test('posts and captions follow the page language, in every shape they can take',()=>{
+ const english=/\b(the|you|your|this|here|with|from|someone|please|would|order|thank|price|know|behind|included|shop)\b/i,bare={quotes:'',others:'',delivery:'',policy:'',features:'',season:'',brand:'Kiln'};
+ // Dutch and German share a few short words with English, so those two are checked by what must be there.
+ for(const language of ['es','fr','it','pt','de','nl'])for(const x of [{},bare,{...bare,who:'',email:''},{...bare,item:'',brand:''},{benefits:'Fuerte: x',quotes:'',pay:'https://p.example/x',site:'https://s.example/'}]){
+ const d=JSON.stringify({...shop,language,...x}),all=[...get('weekPlan({...defaults,...'+d+'}).flatMap(p=>[p.text,p.over?.title||"",p.over?.eyebrow||""])'),...get('copy({...defaults,...'+d+'}).map(c=>c[1])')].join('\n').replace(/https?:\S+/g,'');
+ assert.ok(!/\{\}|undefined/.test(all),all);if(!['de','nl'].includes(language))assert.ok(!english.test(all),language+': '+all.match(english)?.[0]+' in '+all)
+ }
+ const text=(language,i)=>get('weekPlan({...defaults,...'+JSON.stringify({...shop,language})+'})')[i].text;
+ assert.match(text('de',6),/^Falls du es diese Woche verpasst hast: Tazas hechas a mano für amantes del café, von Horno Lento\.\n\n24\u00a0€ pro Stück\. Zum Bestellen schreib an hola@horno\.example\.$/);assert.match(text('nl',4),/^Alles wat er nu in de winkel ligt:/);
+ assert.match(text('es',6),/tazas hechas a mano para amantes del café, de Horno Lento\./)
 });

@@ -139,6 +139,49 @@ Refunds: {}|Reembolsos: {}|Remboursements : {}|Erstattung: {}|Rimborsi: {}|Reemb
 Something missing or damaged? Write to {} and say your order number.|¿Falta algo o llegó dañado? Escribe a {} e indica tu número de pedido.|Il manque quelque chose ou un article est abîmé ? Écrivez à {} avec votre numéro de commande.|Fehlt etwas oder ist etwas beschädigt? Schreib an {} und nenne deine Bestellnummer.|Manca qualcosa o è arrivato danneggiato? Scrivi a {} e indica il numero d’ordine.|Falta algo ou chegou danificado? Escreva para {} e indique o número do pedido.|Ontbreekt er iets of is er iets kapot? Mail naar {} en noem je bestelnummer.
 Something missing or damaged? Tell us your order number and we will help.|¿Falta algo o llegó dañado? Dinos tu número de pedido y te ayudaremos.|Il manque quelque chose ou un article est abîmé ? Donnez-nous votre numéro de commande et nous vous aiderons.|Fehlt etwas oder ist etwas beschädigt? Nenne uns deine Bestellnummer, dann helfen wir dir.|Manca qualcosa o è arrivato danneggiato? Dicci il numero d’ordine e ti aiuteremo.|Falta algo ou chegou danificado? Diga-nos o número do pedido e nós ajudamos.|Ontbreekt er iets of is er iets kapot? Geef je bestelnummer door, dan helpen we je.
 Price list|Lista de precios|Tarifs|Preisliste|Listino prezzi|Lista de preços|Prijslijst
+Say hello to {}.|Te presento {}.|Je vous présente {}.|Darf ich vorstellen: {}.|Ti presento {}.|Apresento {}.|Maak kennis met {}.
+First up: {}.|Para empezar: {}.|Pour commencer : {}.|Den Anfang macht: {}.|Per cominciare: {}.|Para começar: {}.|Om te beginnen: {}.
+Here is what you get with {}:|Esto es lo que recibes. {}:|Voici ce que vous recevez. {} :|Das bekommst du. {}:|Ecco cosa ricevi. {}:|Isto é o que recebe. {}:|Dit krijg je. {}:
+A closer look at {}.|Más de cerca: {}.|De plus près : {}.|Aus der Nähe: {}.|Più da vicino: {}.|Mais de perto: {}.|Van dichtbij: {}.
+Behind {}|Detrás de {}|Derrière {}|Hinter {}|Dietro {}|Por trás de {}|Achter {}
+Questions? Ask me here.|¿Preguntas? Escríbeme aquí.|Des questions ? Posez-les ici.|Fragen? Stell sie mir hier.|Domande? Scrivimi qui.|Perguntas? Escreva-me aqui.|Vragen? Stel ze hier.
+Ask me anything.|Pregúntame lo que quieras.|Posez-moi vos questions.|Frag mich, was du willst.|Chiedimi quello che vuoi.|Pergunte o que quiser.|Vraag me wat je wilt.
+Hi, I run {}. If you have a question about {}, ask me here and I will answer.|Hola, llevo {}. Si tienes alguna pregunta sobre esto, escríbeme aquí y te respondo: {}.|Bonjour, je m’occupe de {}. Une question à ce sujet ? Posez-la ici et je vous réponds : {}.|Hallo, ich führe {}. Hast du dazu eine Frage? Stell sie hier und ich antworte dir: {}.|Ciao, gestisco {}. Se hai una domanda su questo, scrivimi qui e ti rispondo: {}.|Olá, sou responsável por {}. Se tiver alguma pergunta sobre isto, escreva aqui e eu respondo: {}.|Hallo, ik run {}. Heb je hier een vraag over? Stel hem hier en ik antwoord: {}.
+Thank you for the kind words.|Gracias por tus palabras.|Merci pour ces mots gentils.|Danke für die netten Worte.|Grazie per le belle parole.|Obrigado pelas palavras gentis.|Bedankt voor de lieve woorden.
+For {}.|Para {}.|Pour {}.|Für {}.|Per {}.|Para {}.|Voor {}.
+Are you one of these, or do you know someone who is? {}. I made this page with you in mind.|¿Eres una de estas personas o conoces a alguien que lo sea? {}. Hice esta página pensando en ti.|Vous reconnaissez-vous, ou connaissez-vous quelqu’un ? {}. J’ai fait cette page en pensant à vous.|Gehörst du dazu, oder kennst du jemanden? {}. Diese Seite habe ich für dich gemacht.|Ti riconosci, o conosci qualcuno? {}. Ho fatto questa pagina pensando a te.|É uma destas pessoas, ou conhece alguém que seja? {}. Fiz esta página a pensar em si.|Hoor jij hierbij, of ken je iemand? {}. Ik maakte deze pagina met jou in gedachten.
+Everything in the shop right now:|Todo lo que hay ahora en la tienda:|Tout ce qu’il y a en boutique en ce moment :|Alles, was es gerade im Shop gibt:|Tutto quello che c’è ora in negozio:|Tudo o que há agora na loja:|Alles wat er nu in de winkel ligt:
+Who would you give this to?|¿A quién se lo regalarías?|À qui l’offririez-vous ?|Wem würdest du das schenken?|A chi lo regaleresti?|A quem ofereceria isto?|Aan wie zou jij dit geven?
+Who would you give {} to? Tell me below.|¿A quién se lo regalarías? Cuéntame abajo. {}.|À qui l’offririez-vous ? Dites-le-moi en commentaire. {}.|Wem würdest du das schenken? Schreib es unten. {}.|A chi lo regaleresti? Scrivilo qui sotto. {}.|A quem ofereceria isto? Diga-me abaixo. {}.|Aan wie zou jij dit geven? Vertel het hieronder. {}.
+How you get it|Cómo lo recibes|Comment vous le recevez|So bekommst du es|Come lo ricevi|Como o recebe|Hoe je het krijgt
+How it works after you order:|Qué pasa después de tu pedido:|Après votre commande :|So geht es nach deiner Bestellung weiter:|Cosa succede dopo l’ordine:|O que acontece depois do pedido:|Zo gaat het na je bestelling:
+Know someone who would like this?|¿Conoces a alguien a quien le gustaría?|Vous connaissez quelqu’un à qui cela plairait ?|Kennst du jemanden, dem das gefällt?|Conosci qualcuno a cui piacerebbe?|Conhece alguém que gostaria disto?|Ken je iemand die dit leuk vindt?
+If you know someone who would like {}, please send this to them. It helps a small shop more than you think.|Si conoces a alguien a quien le gustaría, envíale esto: {}. A una tienda pequeña le ayuda más de lo que crees.|Si vous connaissez quelqu’un à qui cela plairait, envoyez-lui ceci : {}. Cela aide une petite boutique plus que vous ne le pensez.|Kennst du jemanden, dem das gefällt? Dann schick es weiter: {}. Einem kleinen Shop hilft das mehr, als du denkst.|Se conosci qualcuno a cui piacerebbe, mandagli questo: {}. A un piccolo negozio aiuta più di quanto pensi.|Se conhece alguém que gostaria disto, envie-lhe: {}. Ajuda uma loja pequena mais do que imagina.|Ken je iemand die dit leuk vindt? Stuur het door: {}. Het helpt een kleine winkel meer dan je denkt.
+In case you missed it this week: {}, from {}.|Por si te lo perdiste esta semana: {}, de {}.|Si vous l’avez manqué cette semaine : {}, de {}.|Falls du es diese Woche verpasst hast: {}, von {}.|Se te lo sei perso questa settimana: {}, da {}.|Caso não tenha visto esta semana: {}, de {}.|Voor als je het deze week gemist hebt: {}, van {}.
+my product|mi producto|mon produit|mein Produkt|il mio prodotto|o meu produto|mijn product
+my shop|mi tienda|ma boutique|meinen Shop|il mio negozio|a minha loja|mijn winkel
+Order here: {}|Pide aquí: {}|Commandez ici : {}|Hier bestellen: {}|Ordina qui: {}|Encomende aqui: {}|Bestel hier: {}
+See it here: {}|Míralo aquí: {}|À voir ici : {}|Hier ansehen: {}|Guardalo qui: {}|Veja aqui: {}|Bekijk het hier: {}
+Email {} to order.|Para pedir, escribe a {}.|Pour commander, écrivez à {}.|Zum Bestellen schreib an {}.|Per ordinare scrivi a {}.|Para encomendar, escreva para {}.|Mail {} om te bestellen.
+Orders opening soon.|Pedidos muy pronto.|Commandes bientôt ouvertes.|Bald bestellbar.|Ordini presto aperti.|Encomendas em breve.|Binnenkort te bestellen.
+{}, from {}.|{}, de {}.|{}, de {}.|{}, von {}.|{}, da {}.|{}, de {}.|{}, van {}.
+Subject: {}|Asunto: {}|Objet : {}|Betreff: {}|Oggetto: {}|Assunto: {}|Onderwerp: {}
+Hi,|Hola:|Bonjour,|Hallo,|Ciao,|Olá,|Hallo,
+I have something new to share: {}.|Tengo algo nuevo que contarte: {}.|J’ai une nouveauté à partager : {}.|Es gibt etwas Neues von mir: {}.|Ho una novità da condividere: {}.|Tenho uma novidade para partilhar: {}.|Ik heb iets nieuws te delen: {}.
+Here is what is included:|Esto es lo que incluye:|Voici ce qui est inclus :|Das ist dabei:|Ecco cosa include:|Isto é o que inclui:|Dit krijg je erbij:
+I also sell:|También vendo:|Je vends aussi :|Außerdem verkaufe ich:|Vendo anche:|Também vendo:|Ik verkoop ook:
+Thank you for reading,|Gracias por leerme,|Merci de m’avoir lu,|Danke fürs Lesen,|Grazie per aver letto,|Obrigado pela leitura,|Bedankt voor het lezen,
+Hi! I just put up a page for this: {}.|¡Hola! Acabo de crear una página para esto: {}.|Bonjour ! Je viens de créer une page pour ceci : {}.|Hallo! Ich habe gerade eine Seite dafür gemacht: {}.|Ciao! Ho appena creato una pagina per questo: {}.|Olá! Acabei de criar uma página para isto: {}.|Hoi! Ik heb hier net een pagina voor gemaakt: {}.
+Price: {}.|Precio: {}.|Prix : {}.|Preis: {}.|Prezzo: {}.|Preço: {}.|Prijs: {}.
+Here is the link: {}|Aquí está el enlace: {}|Voici le lien : {}|Hier ist der Link: {}|Ecco il link: {}|Aqui está o link: {}|Hier is de link: {}
+You can reach me at {}.|Puedes escribirme a {}.|Vous pouvez m’écrire à {}.|Du erreichst mich unter {}.|Puoi scrivermi a {}.|Pode escrever-me para {}.|Je kunt me mailen op {}.
+I will send you the link when orders open.|Te enviaré el enlace cuando abra los pedidos.|Je vous enverrai le lien à l’ouverture des commandes.|Ich schicke dir den Link, sobald man bestellen kann.|Ti manderò il link quando si potrà ordinare.|Envio o link quando abrir as encomendas.|Ik stuur je de link zodra je kunt bestellen.
+If you know someone who would like it, please pass it on.|Si conoces a alguien a quien le gustaría, compártelo.|Si vous connaissez quelqu’un à qui cela plairait, faites passer.|Wenn du jemanden kennst, dem das gefällt, sag es gern weiter.|Se conosci qualcuno a cui piacerebbe, passaparola.|Se conhece alguém que gostaria, partilhe.|Ken je iemand die dit leuk vindt? Stuur het gerust door.
+Title: {}|Título: {}|Titre : {}|Titel: {}|Titolo: {}|Título: {}|Titel: {}
+Included:|Incluye:|Inclus :|Enthalten:|Include:|Inclui:|Inbegrepen:
+Price: {}|Precio: {}|Prix : {}|Preis: {}|Prezzo: {}|Preço: {}|Prijs: {}
+Also available:|También disponible:|Également disponible :|Auch erhältlich:|Disponibili anche:|Também disponível:|Ook verkrijgbaar:
+Delivery: {}|Entrega: {}|Livraison : {}|Lieferung: {}|Consegna: {}|Entrega: {}|Levering: {}
 Sunrise hike|Caminata al amanecer|Randonnée au lever du soleil|Wanderung bei Sonnenaufgang|Escursione all’alba|Caminhada ao nascer do sol|Wandeling bij zonsopgang
 Studio desk|Escritorio de estudio|Bureau d’atelier|Schreibtisch im Studio|Scrivania in studio|Mesa de estúdio|Bureau in de studio
 Meal prep|Preparación de comidas|Préparation de repas|Vorbereitete Mahlzeiten|Preparazione dei pasti|Preparação de refeições|Maaltijden voorbereiden
@@ -159,7 +202,7 @@ function tell(d,text,...values){
 // "a, b and c" with the page's own "and". Spanish changes it before an i sound. German keeps its capitals.
 function listing(d,items){
  const lang=languageOf(d);if(lang==='en')return sentence(items);
- const low=lang==='de'?x=>x:lowerFirst,last=items.length>1?low(items.at(-1)):'',and={es:/^h?i(?![aeou])/i.test(last)?'e':'y',fr:'et',de:'und',it:'e',pt:'e',nl:'en'}[lang];
+ const low=x=>inline(d,x),last=items.length>1?low(items.at(-1)):'',and={es:/^h?i(?![aeou])/i.test(last)?'e':'y',fr:'et',de:'und',it:'e',pt:'e',nl:'en'}[lang];
  return items.length<2?items.map(low).join(''):items.slice(0,-1).map(low).join(', ')+' '+and+' '+last
 }
 // How numbers and dates are written: "24 €" in German, "$24.00" for Mexico.
@@ -178,4 +221,6 @@ function perUnit(d,price,unit){
  if(languageOf(d)==='en')return price+(u?' '+u:'');
  const full=price+(each?' '+(dictionary.has(known)?tell(d,known):each):'');return from?tell(d,'{} and up',full):full
 }
+// How a product reads inside a sentence. German keeps its capitals.
+const inline=(d,s)=>languageOf(d)==='de'?s:lowerFirst(s);
 $('language').replaceChildren(...languages.map(([id,name])=>new Option(name,id)));

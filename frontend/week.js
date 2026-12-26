@@ -1,19 +1,17 @@
 // The launch week: seven days of posts, each with a picture and words made only from what the seller typed.
 const firstLine=(s,most=90)=>{s=String(s||'').trim().split(/(?<=[.!?])\s|\n/)[0];return s.length>most?s.slice(0,most).replace(/\s+\S*$/,'')+'…':s};
 function weekPlan(d){
- // Posts are written in English for now, so their prices and pictures are too.
- d={...d,language:'en'};
  const items=listOf(d.features),more=offers(d),act=orderLine(d),reasons=pairs(d.benefits),said=kindWords(d)[0],faq=[[d.question,d.answer],[d.questionB,d.answerB],[d.questionC,d.answerC]].find(([q,a])=>q&&a);
- const item=d.item||'my product',low=lowerFirst(item),shop=d.brand||'my shop',priced=d.price===''?'':cost(d)+'. ',join=(...x)=>x.filter(Boolean).join('\n\n'),hook=d.headline&&d.headline!==d.item?d.headline:'';
+ const t=(...x)=>tell(d,...x),item=d.item||t('my product'),low=inline(d,item),whole=d.who?t('{} for {}',low,d.who):low,shop=d.brand||t('my shop'),priced=d.price===''?'':cost(d)+'. ',join=(...x)=>x.filter(Boolean).join('\n\n'),hook=d.headline&&d.headline!==d.item?d.headline:'';
  // The same picture never comes twice in a row, and a day without its facts gets a plainer post, never an invented one.
  return [
- {name:'Say hello',scene:'split',text:join(hook,'Say hello to '+shop+'. '+(d.item===d.brand||!d.item?'':'First up: '+low+(d.who?' for '+d.who:'')+'.'),priced+act)},
- items.length?{name:'Show what they get',scene:'list',text:join('Here is what you get with '+low+':',items.map(x=>'• '+x).join('\n'),priced+act)}:{name:'Show it up close',scene:'photo',text:join('A closer look at '+low+'.',d.subhead,priced+act)},
- d.about?{name:'Introduce yourself',scene:'headline',over:{title:firstLine(d.about),eyebrow:d.aboutName||'Behind '+shop},text:join(d.about,d.aboutName,'Questions? Ask me here.')}:{name:'Introduce yourself',scene:'headline',over:{title:'Ask me anything.',eyebrow:'Behind '+shop},text:join('Hi, I run '+shop+'. If you have a question about '+low+', ask me here and I will answer.')},
- said?{name:'Share a kind word',scene:'quote',text:join('“'+said.says+'”'+(said.who?'\n'+said.who:''),'Thank you for the kind words.',priced+act)}:reasons.length?{name:'Give a reason',scene:'photo',over:{title:reasons[0][0],eyebrow:item},text:join(reasons[0][0]+(reasons[0][1]?'. '+reasons[0][1]:''),priced+act)}:{name:d.who?'Speak to the right people':'Show the picture',scene:'photo',over:d.who?{title:'For '+d.who+'.',eyebrow:item}:{},text:join(d.who?'Are you one of these, or do you know someone who is? '+capital(d.who)+'. I made this page with you in mind.':hook||capital(low)+'.',priced+act)},
- more.length?{name:'Show everything',scene:'range',text:join('Everything in the shop right now:','• '+item+(d.price===''?'':', '+cost(d))+'\n'+more.map(o=>'• '+o.name+(o.price&&', '+o.price)).join('\n'),act)}:faq?{name:'Answer a question',scene:'headline',over:{title:faq[0],eyebrow:'Good to know'},text:join(faq[0],faq[1],act)}:{name:'Start a chat',scene:'headline',over:{title:'Who would you give this to?',eyebrow:item},text:join('Who would you give '+low+' to? Tell me below.',act)},
- d.delivery?{name:'Explain how it arrives',scene:'split',over:{title:firstLine(d.delivery),eyebrow:'How you get it'},text:join('How it works after you order:',d.delivery,d.policy&&'Refunds: '+d.policy,act)}:{name:'Ask for a share',scene:'split',over:{title:'Know someone who would like this?',eyebrow:item},text:join('If you know someone who would like '+low+', please send this to them. It helps a small shop more than you think.',act)},
- {name:'Remind them',scene:'headline',text:join('In case you missed it this week: '+low+(d.who?' for '+d.who:'')+', from '+shop+'.',priced+act)}
+ {name:'Say hello',scene:'split',text:join(hook,t('Say hello to {}.',shop)+' '+(d.item===d.brand||!d.item?'':t('First up: {}.',whole)),priced+act)},
+ items.length?{name:'Show what they get',scene:'list',text:join(t('Here is what you get with {}:',languageOf(d)==='en'?low:item),items.map(x=>'• '+x).join('\n'),priced+act)}:{name:'Show it up close',scene:'photo',text:join(t('A closer look at {}.',low),d.subhead,priced+act)},
+ d.about?{name:'Introduce yourself',scene:'headline',over:{title:firstLine(d.about),eyebrow:d.aboutName||t('Behind {}',shop)},text:join(d.about,d.aboutName,t('Questions? Ask me here.'))}:{name:'Introduce yourself',scene:'headline',over:{title:t('Ask me anything.'),eyebrow:t('Behind {}',shop)},text:join(t('Hi, I run {}. If you have a question about {}, ask me here and I will answer.',shop,low))},
+ said?{name:'Share a kind word',scene:'quote',text:join('“'+said.says+'”'+(said.who?'\n'+said.who:''),t('Thank you for the kind words.'),priced+act)}:reasons.length?{name:'Give a reason',scene:'photo',over:{title:reasons[0][0],eyebrow:item},text:join(reasons[0][0]+(reasons[0][1]?'. '+reasons[0][1]:''),priced+act)}:{name:d.who?'Speak to the right people':'Show the picture',scene:'photo',over:d.who?{title:t('For {}.',d.who),eyebrow:item}:{},text:join(d.who?t('Are you one of these, or do you know someone who is? {}. I made this page with you in mind.',capital(d.who)):hook||capital(low)+'.',priced+act)},
+ more.length?{name:'Show everything',scene:'range',text:join(t('Everything in the shop right now:'),'• '+item+(d.price===''?'':', '+cost(d))+'\n'+more.map(o=>'• '+o.name+(o.price&&', '+o.price)).join('\n'),act)}:faq?{name:'Answer a question',scene:'headline',over:{title:faq[0],eyebrow:t('Good to know')},text:join(faq[0],faq[1],act)}:{name:'Start a chat',scene:'headline',over:{title:t('Who would you give this to?'),eyebrow:item},text:join(t('Who would you give {} to? Tell me below.',languageOf(d)==='en'?low:item),act)},
+ d.delivery?{name:'Explain how it arrives',scene:'split',over:{title:firstLine(d.delivery),eyebrow:t('How you get it')},text:join(t('How it works after you order:'),d.delivery,d.policy&&t('Refunds: {}',d.policy),act)}:{name:'Ask for a share',scene:'split',over:{title:t('Know someone who would like this?'),eyebrow:item},text:join(t('If you know someone who would like {}, please send this to them. It helps a small shop more than you think.',low),act)},
+ {name:'Remind them',scene:'headline',text:join(t('In case you missed it this week: {}, from {}.',whole,shop),priced+act)}
  ]
 }
 const isDay=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T12:00:00Z'));
@@ -31,7 +29,7 @@ function weekCalendar(d,dates=weekDates(d),now=new Date()){
  const stamp=now.toISOString().replace(/[-:]|\.\d+/g,''),id=slug(d.brand||'shop');
  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Launchpress//Launch week//EN',...weekPlan(d).flatMap((p,i)=>{const day=isoDay(dates[i]).replaceAll('-','');return ['BEGIN:VEVENT','UID:'+id+'-'+day+'-'+(i+1)+'@launchpress','DTSTAMP:'+stamp,'DTSTART:'+day+'T090000','DTEND:'+day+'T091500','SUMMARY:'+safe('Post: '+p.name+(d.brand?', '+d.brand:'')),'DESCRIPTION:'+safe(p.text),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+safe('Post: '+p.name),'TRIGGER:PT0M','END:VALARM','END:VEVENT']}),'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n'
 }
-const weekModel=(d,p,size)=>({...adModel({...d,language:'en'},size),...p.over});
+const weekModel=(d,p,size)=>({...adModel(d,size),...p.over});
 const canShare=()=>{try{return Boolean(navigator.canShare?.({files:[new File([''],'a.png',{type:'image/png'})]}))}catch{return false}};
 let weekKey='';
 function paintWeek(d){
