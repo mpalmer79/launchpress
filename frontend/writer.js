@@ -93,12 +93,17 @@ return {brand:brand||plain.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '
 function headlines(d){
  const items=listOf(d.features),kind=kindOf(d),item=d.item||'',brand=(d.brand||'').trim(),own=brand&&!item.toLowerCase().startsWith(brand.toLowerCase());
  const short=items.filter(x=>x.length<=34);
- return [...new Set([kind&&kind[2],d.who&&item+', made for '+d.who+'.',short.length>1&&short.slice(0,2).join('. ')+'.',own&&'Meet '+brand+'.',short[2]&&short[2]+', and more inside.',d.who&&'For '+d.who+'.',item])].filter(s=>s&&s.length<=90)
+ return [...new Set([kind&&tell(d,kind[2]),d.who&&tell(d,'{}, made for {}.',item,d.who),short.length>1&&short.slice(0,2).join('. ')+'.',own&&tell(d,'Meet {}.',brand),short[2]&&tell(d,'{}, and more inside.',short[2]),d.who&&tell(d,'For {}.',d.who),item])].filter(s=>s&&s.length<=90)
 }
 // A complete new project from one sentence.
 function starter(raw){
- const d=parse(raw),kind=kindOf(d);
- const items=listOf(d.features);
+ const abroad=readAbroad(raw),d={...parse(abroad?abroad.text:raw),language:abroad?abroad.lang:'en'};
+ let items=listOf(d.features);
+ if(abroad){
+ const back=s=>unbridge(s,abroad.lang);if(!/\b(?:called|sells)\b/.test(abroad.text))d.brand=plainBrand(d.brand,abroad.lang);
+ for(const k of ['brand','item','who'])d[k]=back(d[k]);items=items.map(back);d.others=d.others.split('\n').map(line=>{const at=line.lastIndexOf(': ');return at<0?line:back(line.slice(0,at))+line.slice(at)}).join('\n')
+ }
+ const kind=kindOf({...d,features:items.join('\n')});
  const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On',basket:'On'};
  return {...full,headline:headlines(full)[0]||''}
 }

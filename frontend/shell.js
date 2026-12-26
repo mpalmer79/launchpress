@@ -156,6 +156,10 @@ $('editor').addEventListener('click',e=>{
 });
 $('openSheet').onclick=()=>{openPanel(panel);$('closeSheet').focus()};
 $('closeSheet').onclick=()=>{document.body.classList.remove('sheet');later(fitPage);$('openSheet').focus()};
+// A headline Launchpress wrote follows the language. One the seller wrote stays.
+$('language').addEventListener('change',()=>{
+ const d=fields(),was=headlines({...d,language:projects[active]?.language||'en'}),now=headlines(d),i=was.indexOf(d.headline);if(i>=0&&now.length===was.length)setField('headline',now[i])
+});
 $('shuffle').onclick=()=>{const list=headlines(fields());if(list.length)setField('headline',list[(list.indexOf($('headline').value)+1)%list.length])};
 for(const key of ['paper','typeInk','accent'])$(key).addEventListener('input',()=>{if(studio(fields()))$('scheme').value='Custom';else $('palette').value='Custom';refresh()});
 

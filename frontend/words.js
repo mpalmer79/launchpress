@@ -182,6 +182,32 @@ Included:|Incluye:|Inclus :|Enthalten:|Include:|Inclui:|Inbegrepen:
 Price: {}|Precio: {}|Prix : {}|Preis: {}|Prezzo: {}|Preço: {}|Prijs: {}
 Also available:|También disponible:|Également disponible :|Auch erhältlich:|Disponibili anche:|Também disponível:|Ook verkrijgbaar:
 Delivery: {}|Entrega: {}|Livraison : {}|Lieferung: {}|Consegna: {}|Entrega: {}|Levering: {}
+For the one with four legs.|Para quien tiene cuatro patas.|Pour celui qui a quatre pattes.|Für alle mit vier Pfoten.|Per chi ha quattro zampe.|Para quem tem quatro patas.|Voor wie vier poten heeft.
+Light one and stay in.|Enciende una y quédate en casa.|Allumez-en une et restez chez vous.|Anzünden und daheim bleiben.|Accendine una e resta a casa.|Acenda uma e fique em casa.|Steek er een aan en blijf thuis.
+A small everyday luxury.|Un pequeño lujo diario.|Un petit luxe au quotidien.|Ein kleiner Luxus für jeden Tag.|Un piccolo lusso quotidiano.|Um pequeno luxo diário.|Een kleine luxe voor elke dag.
+Pass the butter.|Pásame la mantequilla.|Passez-moi le beurre.|Reich mir die Butter.|Passami il burro.|Passe a manteiga.|Geef de boter eens door.
+Save the last slice.|Guarda el último trozo.|Gardez la dernière part.|Heb das letzte Stück auf.|Tieni l’ultima fetta.|Guarde a última fatia.|Bewaar het laatste stuk.
+Take the long way.|Toma el camino largo.|Prenez le chemin le plus long.|Nimm den langen Weg.|Prendi la strada più lunga.|Vá pelo caminho mais longo.|Neem de lange weg.
+Slow down to one cup.|Baja el ritmo, taza en mano.|Ralentissez, une tasse à la main.|Eine Tasse lang langsamer.|Rallenta, tazza in mano.|Abrande, de caneca na mão.|Even rustig, met een kop.
+Come hungry.|Ven con hambre.|Venez avec la faim.|Komm hungrig.|Vieni affamato.|Venha com fome.|Kom met honger.
+Let something grow.|Deja que algo crezca.|Laissez pousser.|Lass etwas wachsen.|Lascia crescere qualcosa.|Deixe algo crescer.|Laat iets groeien.
+Small things, worn daily.|Pequeñas cosas de cada día.|Petites choses de tous les jours.|Kleine Dinge für jeden Tag.|Piccole cose di ogni giorno.|Pequenas coisas de todos os dias.|Kleine dingen voor elke dag.
+Wear it in.|Hazlo tuyo.|Faites-le vôtre.|Trag es ein.|Fallo tuo.|Vista e faça seu.|Draag het in.
+Turn it up.|Sube el volumen.|Montez le son.|Dreh auf.|Alza il volume.|Aumente o som.|Zet het harder.
+Look a little longer.|Mira un poco más.|Regardez un peu plus longtemps.|Schau etwas länger hin.|Guarda un po’ più a lungo.|Olhe um pouco mais.|Kijk iets langer.
+Show up. Start here.|Preséntate. Empieza aquí.|Venez. Commencez ici.|Komm vorbei. Fang hier an.|Presentati. Inizia da qui.|Apareça. Comece aqui.|Kom langs. Begin hier.
+Come home to this.|Vuelve a casa a esto.|Rentrez retrouver ça.|Dafür kommt man gern heim.|Torna a casa da questo.|Volte para casa para isto.|Hier kom je voor thuis.
+Open to page one.|Abre por la primera página.|Ouvrez à la première page.|Schlag die erste Seite auf.|Apri alla prima pagina.|Abra na primeira página.|Sla de eerste pagina open.
+Start where you are.|Empieza donde estás.|Commencez là où vous en êtes.|Fang da an, wo du stehst.|Parti da dove sei.|Comece onde está.|Begin waar je bent.
+Say it better.|Dilo mejor.|Dites-le mieux.|Sag es besser.|Dillo meglio.|Diga melhor.|Zeg het beter.
+Close the books.|Cierra las cuentas.|Bouclez les comptes.|Schließ die Bücher ab.|Chiudi i conti.|Feche as contas.|Sluit de boeken.
+Start with a clean page.|Empieza con una página en blanco.|Partez d’une page blanche.|Fang mit einer leeren Seite an.|Parti da una pagina bianca.|Comece com uma página em branco.|Begin met een schone pagina.
+Give the wall something to say.|Dale algo que decir a la pared.|Donnez la parole au mur.|Gib der Wand etwas zu sagen.|Dai qualcosa da dire alla parete.|Dê à parede algo para dizer.|Geef de muur iets te zeggen.
+Playtime starts here.|Aquí empieza el juego.|Ici, on joue.|Hier beginnt das Spielen.|Qui si comincia a giocare.|A brincadeira começa aqui.|Hier begint het spelen.
+Open it up.|Ábrelo.|Ouvrez-le.|Mach es auf.|Aprilo.|Abra.|Maak het open.
+{}, made for {}.|{}, para {}.|{}, pour {}.|{}, gemacht für {}.|{}, per {}.|{}, para {}.|{}, gemaakt voor {}.
+Meet {}.|Conoce {}.|Découvrez {}.|Das ist {}.|Scopri {}.|Conheça {}.|Dit is {}.
+{}, and more inside.|{} y más dentro.|{}, et plus encore.|{} und noch mehr.|{} e altro ancora.|{} e mais.|{}, en nog meer.
 Sunrise hike|Caminata al amanecer|Randonnée au lever du soleil|Wanderung bei Sonnenaufgang|Escursione all’alba|Caminhada ao nascer do sol|Wandeling bij zonsopgang
 Studio desk|Escritorio de estudio|Bureau d’atelier|Schreibtisch im Studio|Scrivania in studio|Mesa de estúdio|Bureau in de studio
 Meal prep|Preparación de comidas|Préparation de repas|Vorbereitete Mahlzeiten|Preparazione dei pasti|Preparação de refeições|Maaltijden voorbereiden

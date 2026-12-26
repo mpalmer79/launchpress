@@ -54,3 +54,19 @@ test('posts and captions follow the page language, in every shape they can take'
  assert.match(text('de',6),/^Falls du es diese Woche verpasst hast: Tazas hechas a mano für amantes del café, von Horno Lento\.\n\n24\u00a0€ pro Stück\. Zum Bestellen schreib an hola@horno\.example\.$/);assert.match(text('nl',4),/^Alles wat er nu in de winkel ligt:/);
  assert.match(text('es',6),/tazas hechas a mano para amantes del café, de Horno Lento\./)
 });
+test('a first sentence in another language gives the same facts as in English',()=>{
+ const read=t=>{const d=get('starter('+JSON.stringify(t)+')');return [d.language,d.brand,d.item,d.who,d.price,d.currency,d.unit,d.others,d.features,d.headline]};
+ for(const [t,want] of [
+ ['Vendo velas de soja por 24 € cada una, llamadas Casa Lumbre. Incluyen tres aromas, una caja y una tarjeta.',['es','Casa Lumbre','Velas de soja','','24','EUR','each','','Tres aromas\nUna caja\nUna tarjeta','Enciende una y quédate en casa.']],
+ ['Hago tazas de cerámica y las vendo a 30 €, cuencos por 18,50 €. Escríbeme a hola@lumbre.example',['es','Tazas de Cerámica','Tazas de cerámica','','30','EUR','','Cuencos: 18.50','','Baja el ritmo, taza en mano.']],
+ ['Je donne des cours de piano pour débutants à 35 € de l’heure',['fr','Cours de Piano','Cours de piano','débutants','35','EUR','per hour','','','Montez le son.']],
+ ['Je vends des bougies à 24 € pièce, appelées Maison Lueur. Elles comprennent trois parfums et une boîte.',['fr','Maison Lueur','Bougies','','24','EUR','each','','Trois parfums\nUne boîte','Allumez-en une et restez chez vous.']],
+ ['Ich mache Schmuck und verkaufe ihn ab 45 €. Bestellungen an hallo@schmuck.example',['de','Schmuck','Schmuck','','45','EUR','and up','','','Kleine Dinge für jeden Tag.']],
+ ['Vendo candele di soia a 24 € l’una, chiamate Casa Lume. Includono tre profumi e un biglietto.',['it','Casa Lume','Candele di soia','','24','EUR','each','','Tre profumi\nUn biglietto','Accendine una e resta a casa.']],
+ ['Vendo sabonetes artesanais por R$ 24,90 cada, chamados Flor de Sal. Incluem três aromas e uma caixa.',['pt','Flor de Sal','Sabonetes artesanais','','24.90','BRL','each','','Três aromas\nUma caixa','Um pequeno luxo diário.']],
+ ['Ik geef pianolessen voor beginners voor € 30 per uur',['nl','Pianolessen','Pianolessen','beginners','30','EUR','per hour','','','Zet het harder.']],
+ // The seller's own "y" and "en" come back as they were typed.
+ ['Ik verkoop mokken voor € 24 per stuk, genaamd Klei en Vuur',['nl','Klei en Vuur','Mokken','','24','EUR','each','','','Even rustig, met een kop.']]
+ ])assert.deepEqual(read(t),want,t);
+ for(const t of ['Café mugs for the office, $20','I sell pan de sal for $5','Sell La Vie en Rose prints for $30','Vegan empanadas and pan con tomate for parties, $40','Per diem bookkeeping for $89 per month'])assert.equal(read(t)[0],'en',t)
+});
