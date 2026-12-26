@@ -91,7 +91,7 @@ async function retouch(key,how,button){
  const url=await (how==='lift'?liftOff:brightPhoto)(src,small);if(active!==at||$(key).value!==src)return;
  if(!url){$('status').textContent=how==='lift'?'The background is not plain enough. Try a photo on a plain table or wall, with space around the product.':'This photo already has good light.';return}
  await keepPhotos([{[key]:url}]);if(active!==at||$(key).value!==src)return;
- if(how==='lift')markCut([key],true);setField(key,url);$('status').textContent=how==='lift'?'Your product now stands on your shop’s color. Undo brings the old photo back.':'Light and color improved. Undo brings the old photo back.'
+ if(how==='lift')markCut([key],true);setField(key,url);paintRetouch(fields());$('status').textContent=how==='lift'?'Your product now stands on your shop’s color. Undo brings the old photo back.':'Light and color improved. Undo brings the old photo back.'
  }catch{$('status').textContent='This photo could not be changed.'}finally{button.disabled=false}
 }
 const mainPhotoKey=d=>d.media==='custom'?photoKeys.find(k=>d[k]&&d[k]===photoSource(d)):'';

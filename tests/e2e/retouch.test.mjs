@@ -10,7 +10,9 @@ test('a product is lifted off a plain background and stands on the shop color, a
  const page=await visit(t);await make(page);await page.getByRole('button',{name:'Photos',exact:true}).first().click();assert.equal(await page.isVisible('#photoStudio'),false,'nothing to improve yet');
  await page.setInputFiles('#uploadPhoto',await photo(page));await page.locator('#photoLift').waitFor();const before=await page.inputValue('#picture');await accessible(page,'photo studio');
  await page.click('#photoLight');await page.getByText('Light and color improved').waitFor();assert.notEqual(await page.inputValue('#picture'),before);await page.click('#undo');await page.waitForFunction(v=>$('picture').value===v,before);
- await page.click('#photoLift');await page.getByText('Your product now stands on').waitFor();assert.equal(await page.isVisible('#photoLift'),false);
+ // The button is gone by the time the message shows, not a frame later.
+ await page.evaluate(()=>new MutationObserver(()=>{if($('status').textContent.startsWith('Your product now'))window.goneInTime??=$('photoLift').hidden}).observe($('status'),{childList:true,characterData:true,subtree:true}));
+ await page.click('#photoLift');await page.getByText('Your product now stands on').waitFor();assert.equal(await page.evaluate(()=>window.goneInTime),true);assert.equal(await page.isVisible('#photoLift'),false);
  assert.deepEqual(await page.evaluate(async()=>{const img=await loadPicture($('picture').value),c=document.createElement('canvas');c.width=c.height=100;const x=c.getContext('2d');x.drawImage(img,0,0,100,100);return [[3,3],[50,50]].map(([a,b])=>x.getImageData(a,b,1,1).data[3])}),[0,255]);
  assert.match(await page.evaluate(()=>page(fields())),/<img class=cut/);
  await page.click('#undo');await page.waitForFunction(v=>$('picture').value===v&&!$('cutouts').value,before);
