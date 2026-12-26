@@ -7,9 +7,15 @@ const lastWord=s=>s.replace(/ \+.*$/,'').toLowerCase().split(/\s+/).at(-1);
 const toneOf=(name,label)=>dyeOf(name,label)||(/scent|flavou?r|fragrance/i.test(name)?tones[lastWord(label)]:'')||'';
 // The product alone, without the scene behind it. The colors decide what it sits on.
 const objectArt=(d,colors)=>'<g transform="translate(500 510) scale(1.06)">'+kindArt[kindOf(d)?.[0]||'shape'](colors)+'</g>';
-// The seller's own photos and drawings do not mix, so a shop with photos keeps the plain buttons.
-const drawnChoice=(d,c)=>hasExtras(d)&&!frames(d).length&&c.values.length<=8&&c.values.every(v=>toneOf(c.name,v.label));
+// Names that can have a photo of their own: the other products, and each color, scent or style, but not sizes.
+const plainLabel=s=>s.replace(/ \+.*$/,'');
+const picksOf=d=>hasExtras(d)?choicesOf(d).filter(c=>!/size|length/i.test(c.name)&&c.values.length<=6):[];
+const photoNames=d=>[...offers(d).map(o=>o.name),...picksOf(d).flatMap(c=>c.values.map(v=>plainLabel(v.label)))].filter((n,i,all)=>all.findIndex(x=>sameName(x,n))===i);
+const photoChoice=(d,c)=>picksOf(d).some(p=>p.name===c.name)&&c.values.every(v=>shotOf(d,plainLabel(v.label)));
+// The seller's own photos and drawings do not mix. A shop with photos has plain buttons until every choice has its photo.
+const drawnChoice=(d,c)=>photoChoice(d,c)||hasExtras(d)&&!frames(d).length&&c.values.length<=8&&c.values.every(v=>toneOf(c.name,v.label));
 function choiceArt(d,name,label){
+ const own=picksOf(d).filter(c=>c.name===name&&photoChoice(d,c)).length&&shotOf(d,plainLabel(label));if(own)return '<img alt=""'+(isCut(d,own)?' class=cut':'')+' loading=lazy src="'+own+'">';
  const c=look(d),dark=contrast(c.bg,'#000000')<4,tone=toneOf(name,label),real=Boolean(dyeOf(name,label)),o=dark?{...c,ink:mix(c.accent,c.bg,.5),bg:c.ink}:c;
  // A real color is drawn as it is. A scent colors the whole scene.
  const stands=(x,least)=>contrast(x,tone)>=least,stage=real?[0,.26,.45,.62,.8].map(t=>mix(c.soft,c.ink,t)).find(x=>stands(x,1.45)):mix(c.bg,tone,stands(mix(c.bg,tone,.45),1.45)?.45:.2);
@@ -28,16 +34,17 @@ const howHtml=(d,c)=>hasExtras(d)&&c.url.startsWith('mailto:')?'<section class=h
 // The product looks over the edge of the last section, in colors that show on it.
 function peekHtml(d){
  if(!hasExtras(d))return '';
- const photo=frames(d)[0];if(photo)return isCut(d,photo)?'<div class=peek aria-hidden="true"><img alt="" loading=lazy src="'+photo+'"></div>':'';
+ const photo=frames(d)[0];if(photo)return '<div class="peek'+(isCut(d,photo)?'':' pic')+'" aria-hidden="true"><img alt="" loading=lazy src="'+photo+'"></div>';
  const c=look(d),dark=contrast(c.bg,'#000000')<4,on={Grid:'accent',Market:'accent',Poster:'pop'}[c.name],o=dark?{...c,ink:mix(c.accent,c.bg,.5),bg:c.ink}:on==='accent'?{...c,accent:c.soft,bg:c.accent,ink:mix(c.accent,c.onAccent==='#ffffff'||contrast(c.accent,'#ffffff')>4?'#000000':'#ffffff',.45)}:on==='pop'?{...c,pop:c.bg,bg:c.pop}:c;
  return '<div class=peek aria-hidden="true"><svg viewBox="180 '+(kindOf(d)?.[0]==='shoe'?400:215)+' 640 440" preserveAspectRatio="xMidYMin meet">'+objectArt(d,o)+'</svg></div>'
 }
 function extrasCss(l){
  const {bg,ink,accent,soft,onAccent}=l,line=mix(bg,ink,.18),loud=l.name==='Poster',round={Atelier:'999px 999px 0 0',Market:'36px',Nocturne:'22px',Fieldbook:'12px'}[l.name]||'0',grid=l.name==='Grid';
  return `.band{overflow:hidden;background:${loud?ink:soft};color:${loud?bg:ink};padding:clamp(16px,1.9vw,28px) 0}.band p{display:flex;width:max-content;font:${l.design.weight} clamp(24px,3vw,46px)/1.2 "${l.design.head}",serif;white-space:nowrap${l.design.caps?';text-transform:uppercase':''}}.band span:after{content:"";display:inline-block;width:.34em;height:.34em;margin:0 .7em .12em;border-radius:${grid||loud?0:'50%'};background:${loud?l.pop:accent}}
-.opts.drawn{${grid?'':'display:block!important'}}.opts .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(42%,210px),1fr));gap:clamp(18px,2vw,30px) clamp(14px,1.6vw,24px)}.opts .tiles li{display:block;border:0;padding:0;border-radius:0;font-size:19px}.opts .tiles svg{display:block;width:100%;aspect-ratio:${l.name==='Atelier'?'4/5':1};border-radius:${round};margin-bottom:14px;transition:transform .45s cubic-bezier(.2,.7,.2,1)}.opts .tiles li:hover svg{transform:translateY(-6px)}
+.opts.drawn{${grid?'':'display:block!important'}}.opts .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(42%,210px),1fr));gap:clamp(18px,2vw,30px) clamp(14px,1.6vw,24px)}.opts .tiles li{display:block;border:0;padding:0;border-radius:0;font-size:19px}.opts .tiles svg,.opts .tiles img{display:block;width:100%;aspect-ratio:${l.name==='Atelier'?'4/5':1};border-radius:${round};margin-bottom:14px;transition:transform .45s cubic-bezier(.2,.7,.2,1)}.opts .tiles li:hover>:first-child{transform:translateY(-6px)}
 .how h2{margin-bottom:clamp(20px,2.6vw,40px)}.how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:24px clamp(16px,2.4vw,40px)}.how li{border-top:${loud?4:1}px solid ${loud?ink:line};padding-top:22px;display:flex;align-items:center;gap:16px}.how svg{width:52px;height:52px;flex:none;padding:13px;border-radius:${grid||loud?0:'50%'};background:${accent};color:${onAccent}}.how h3{margin:0;font-size:20px;line-height:1.3}
-main>.close{padding-bottom:0!important}.peek{height:clamp(190px,24vw,350px);margin-top:clamp(36px,5vw,72px);${grid?'grid-column:1/-1;':l.name==='Fieldbook'?'margin-bottom:10px;':''}}.peek svg,.peek img{display:block;width:100%;height:100%}.peek img{object-fit:cover;object-position:50% 0;background:none!important;max-width:560px;margin:auto}
+main>.close{padding-bottom:0!important}.peek{height:clamp(190px,24vw,350px);margin-top:clamp(36px,5vw,72px);${grid?'grid-column:1/-1;':l.name==='Fieldbook'?'margin-bottom:10px;':''}}.peek svg,.peek img{display:block;width:100%;height:100%}.peek img{object-fit:cover;object-position:50% 0;background:none!important;max-width:560px;margin:auto}.peek.pic{height:auto}.peek.pic img{object-position:50% 50%;border-radius:${round};${l.name==='Atelier'?'max-width:620px;aspect-ratio:1':'max-width:'+(grid||loud?'none':'920px')+';aspect-ratio:16/9'}}
+.opts.drawn+.gal{padding-top:clamp(28px,4vw,64px)!important}.gal figure{aspect-ratio:${l.name==='Atelier'?'4/5':1}!important;border-radius:${l.name==='Atelier'?0:round}!important}${l.name==='Atelier'?'@media(min-width:761px){.gal figure:nth-child(even){margin-top:clamp(40px,6vw,96px)}}':''}
 @media(prefers-reduced-motion:no-preference){@supports(animation-timeline:view()){@media screen{.band p{animation:band linear both;animation-timeline:view()}@keyframes band{from{transform:none}to{transform:translateX(-22%)}}}}}
-@media(max-width:760px){.how li{padding-top:18px}.how ol{gap:18px}}`
+@media(max-width:760px){.peek.pic img{aspect-ratio:1}.how li{padding-top:18px}.how ol{gap:18px}}`
 }
