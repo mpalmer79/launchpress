@@ -61,7 +61,7 @@ test('deleting an account cancels its plan first, even one nobody has seen yet, 
 });
 test('live keys are refused, and the payment page allows Paddle only there',async t=>{
  for(const more of [{PADDLE_KEY:'pdl_live_key'},{PADDLE_TOKEN:'live_token'},{PADDLE_KEY:undefined}]){const {s,ana,pay}=await shop(t,{...keys,...more});assert.equal((await ana.call('buy')).status,503);assert.equal(pay.calls.length,0);assert.ok(!(await (await s.fetch('/checkout')).text()).includes('paddle'))}
- const {s}=await shop(t),out=await s.fetch('/checkout?_ptxn=txn_1'),text=await out.text();assert.match(text,/content="test_token"/);assert.match(text,/No real money moves/);assert.ok(!text.includes('pdl_'));assert.match(out.headers.get('content-security-policy'),/script-src 'self' https:\/\/\*\.paddle\.com;/);
+ const {s}=await shop(t),out=await s.fetch('/checkout?_ptxn=txn_1'),text=await out.text();assert.match(text,/content="test_token"/);assert.match(text,/No real money moves/);assert.ok(!text.includes('pdl_'));assert.match(out.headers.get('content-security-policy'),/script-src 'self' https:\/\/\*\.paddle\.com;.* img-src 'self' /);
  assert.ok(!(await s.fetch('/')).headers.get('content-security-policy').includes('paddle'));const js=await (await s.fetch('/checkout.js')).text();assert.match(js,/Environment\.set\('sandbox'\)/);new Function(js);
  assert.ok(readFileSync('frontend/index.html','utf8').includes('<meta name=plan content="">'))
 });

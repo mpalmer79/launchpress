@@ -40,7 +40,8 @@ test('buyers put several things in one email order, and the page still works wit
  await shop.getByRole('link',{name:'Add Bowls to your order'}).click();await shop.getByRole('button',{name:'One more: Bowls'}).click();await shop.getByRole('button',{name:'One more: Handmade mugs'}).click();await shop.getByRole('button',{name:'One more: Plates'}).click();await shop.getByRole('button',{name:'One less: Plates'}).click();
  await shop.getByText('Total before delivery: £84').waitFor();await shop.getByLabel('Your name').fill('Ana & Co');await shop.getByLabel('Anything we should know?').fill('Blue, please');
  const mail=new URL(await shop.getByRole('link',{name:'Email this order'}).getAttribute('href'));assert.equal(mail.pathname,'hi@kiln.example');assert.equal(mail.searchParams.get('body').replaceAll('\r',''),'Hello,\n\nI would like to order:\n1 x Handmade mugs, £24\n2 x Bowls, £30\n\nTotal before delivery: £84\n\nName: Ana & Co\nNote: Blue, please');
- await accessible(shop,'order form');assert.deepEqual(errors,[]);await shop.context().close();
+ // Sections that fade in with the scroll are measured as they look once in view, wherever the page happened to stop.
+ await shop.emulateMedia({reducedMotion:'reduce'});await accessible(shop,'order form');assert.deepEqual(errors,[]);await shop.context().close();
  // The seller pastes that email and has the order.
  await page.click('#manage');await page.click('#newOrder');await page.fill('#pasted','From: ana@example.org\n'+mail.searchParams.get('body'));await page.getByText('Check it before you save.').waitFor();await accessible(page,'a pasted order');
  assert.deepEqual(await page.evaluate(()=>['buyer','address','product','amount'].map(k=>$(k).value)),['Ana & Co','ana@example.org','1 x Handmade mugs, 2 x Bowls','84']);
