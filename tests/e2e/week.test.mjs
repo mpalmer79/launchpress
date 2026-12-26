@@ -29,3 +29,22 @@ test('ads can be about any product, and a season dresses page, ads and the expor
  const html=await page.evaluate(()=>studioMovie(adModel(fields()),fields())),alone=await page.context().browser().newContext({offline:true}),promo=await alone.newPage(),errors=[];promo.on('pageerror',e=>errors.push(e.message));await promo.setContent(html);await promo.waitForFunction(()=>document.querySelector('canvas').getContext('2d').getImageData(500,500,1,1).data[3]===255);assert.deepEqual(errors,[]);await alone.close();
  await page.selectOption('#season','');await frame.getByText('Happy Valentine’s Day').waitFor({state:'detached'})
 });
+test('buyers put several things in one email order, and the page still works without scripts',async t=>{
+ const page=await visit(t);await page.fill('#wIdea','Handmade mugs for £24, bowls for £30 and plates for £18 called Slow Kiln');await page.click('#wGo');await page.locator('#wLooks button').first().click();await page.click('#web');
+ await page.click('.ptabs [data-panel=selling]');await page.fill('#email','hi@kiln.example');await page.click('.ptabs [data-panel=words]');await page.fill('#quotes','Best mug I own. - Ana');await page.fill('#social','https://instagram.com/slowkiln');
+ await page.frameLocator('#stage iframe').getByText('Kind words').waitFor();await accessible(page,'preview with an order form');
+ const html=await page.evaluate(()=>window.page(fields())),browser=page.context().browser(),open=async options=>{const c=await browser.newContext({offline:true,viewport:{width:390,height:800},...options}),p=await c.newPage();await p.setContent(html);return p};
+ const shop=await open({}),errors=[];shop.on('pageerror',e=>errors.push(e.message));
+ await shop.getByRole('link',{name:'Add Bowls to your order'}).click();await shop.getByRole('button',{name:'One more: Bowls'}).click();await shop.getByRole('button',{name:'One more: Handmade mugs'}).click();await shop.getByRole('button',{name:'One more: Plates'}).click();await shop.getByRole('button',{name:'One less: Plates'}).click();
+ await shop.getByText('Total before delivery: £84').waitFor();await shop.getByLabel('Your name').fill('Ana & Co');await shop.getByLabel('Anything we should know?').fill('Blue, please');
+ const mail=new URL(await shop.getByRole('link',{name:'Email this order'}).getAttribute('href'));assert.equal(mail.pathname,'hi@kiln.example');assert.equal(mail.searchParams.get('body').replaceAll('\r',''),'Hello,\n\nI would like to order:\n1 x Handmade mugs, £24\n2 x Bowls, £30\n\nTotal before delivery: £84\n\nName: Ana & Co\nNote: Blue, please');
+ await accessible(shop,'order form');assert.deepEqual(errors,[]);await shop.context().close();
+ const plain=await open({javaScriptEnabled:false});assert.equal(await plain.locator('#order').isVisible(),false);assert.match(await plain.getByRole('link',{name:'Ask about Bowls'}).getAttribute('href'),/^mailto:hi@kiln\.example/);await plain.context().close()
+});
+test('a paid order prints a receipt, a packing slip and a thank you card',async t=>{
+ const page=await visit(t);await make(page);await page.click('#manage');await page.click('#newOrder');
+ await page.fill('#buyer','Ana Ferreira');await page.fill('#address','ana@example.org');await page.fill('#reference','INV-7');await page.click('#commitOrder');assert.equal(await page.getByRole('button',{name:'Print papers'}).count(),0);
+ await page.getByRole('button',{name:'Mark paid'}).click();await page.locator('#formBody input[type=checkbox]').check();await page.click('#commitOrder');
+ const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Print papers'}).click()]);assert.equal(file.suggestedFilename(),'order-inv-7.pdf');
+ const chunks=[];for await(const x of await file.createReadStream())chunks.push(x);const pdf=Buffer.concat(chunks).toString('latin1');assert.ok(pdf.startsWith('%PDF')&&pdf.includes('/Count 3'));await accessible(page,'orders with papers')
+});

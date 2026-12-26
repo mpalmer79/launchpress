@@ -130,6 +130,30 @@ test('an ad about another product uses its own name, price, photo and link',()=>
  assert.deepEqual([bowls.title,bowls.price,bowls.cta,bowls.items.length,bowls.tiles],['Bowls','$30 each','Order now',0,undefined]);assert.deepEqual([plates.title,plates.price,plates.cta,plates.images[0],plates.drawn],['Plates','$18','Request yours',shot,false]);assert.equal(vases.price,'Ask for a price');assert.equal(vases.drawn,true);
  const main=get(b,'adModel('+d+')');assert.deepEqual(main.tiles.map(t=>[t.name,t.price,t.at]),[['Mugs','$24',0],['Bowls','$30 each',-1],['Plates','$18',1],['Vases','',-1]]);assert.equal(main.images[1],shot);assert.ok(main.scenes.includes('range')&&!get(b,'adModel('+made+')').scenes.includes('range'))
 });
+test('the order form appears only for shops that sell several things by email',()=>{
+ const b=browser(),d=more=>'{...'+made+",basket:'On',others:'Bowls: 30\\nPlates: 18 each\\nVases: €9\\nCourse: 20 per month\\nPrints: 5 https://example.org/p',..."+JSON.stringify(more)+'}',items=more=>get(b,'basketItems('+d(more)+')'),html=(more,preview=false)=>b.run('page('+d(more)+','+preview+')');
+ assert.deepEqual(items({}).map(x=>[x.name,x.amount]),[['Mugs',24],['Bowls',30],['Plates',18],['Vases',null],['Course',null]]);
+ assert.equal(items({price:''})[0].amount,null);assert.equal(items({term:'Monthly'})[0].amount,null);assert.equal(items({unit:'each'})[0].amount,24);assert.equal(items({unit:'per hour'})[0].amount,null);
+ for(const none of [{basket:'None'},{others:''},{others:'Prints: 5 https://example.org/p'},{email:''},{pay:'https://example.org/p'}]){assert.deepEqual(items(none),[]);assert.ok(!html(none).includes('id=order'))}
+ // Bad text cannot leave the script, and the preview has none.
+ const out=html({others:"</script><img src=x>: 3\n'+alert(1)+': 4",brand:'</script>'});assert.equal(out.match(/<\/script>/g).length,1);assert.ok(!out.includes('<img src=x>'));new vm.Script(out.split('<script>')[1].split('</script>')[0]);assert.ok(!html({},true).includes('<script'));
+ const old=get(b,'projects[0]');for(const k of ['basket','quotes','social'])delete old[k];const back=get(b,'parseProjects({projects:['+JSON.stringify(old)+']})[0]');assert.deepEqual([back.basket,back.quotes,back.social],['None','','']);
+ assert.throws(()=>b.run("parseProjects({projects:[{...projects[0],basket:'x'}]})"),/Invalid design setting/)
+});
+test('customer words and links come out as typed, and only safe links are shown',()=>{
+ const b=browser(),words=quotes=>get(b,'kindWords({quotes:'+JSON.stringify(quotes)+'})').map(q=>[q.says,q.who]);
+ assert.deepEqual(words('“Best mug I own.” - Ana\nA well-made thing\n\nLovely - truly - Tom R.\n"Quick" \u2014 Jo'),[['Best mug I own.','Ana'],['A well-made thing',''],['Lovely - truly','Tom R.'],['Quick','Jo']]);
+ assert.deepEqual(get(b,"socialLinks({social:'https://www.instagram.com/kiln\\nkiln.etsy.com javascript:alert(1) http://x.com/a https://u:p@x.com https://notinstagram.com/a @kiln'})"),[['Instagram','https://www.instagram.com/kiln'],['Etsy','https://kiln.etsy.com/'],['notinstagram.com','https://notinstagram.com/a']]);
+ const html=b.run('page({...'+made+",quotes:'<b>Nice</b> - <i>A</i>',social:'instagram.com/<x>'})");assert.ok(html.includes('&lt;b&gt;Nice')&&!html.includes('<b>Nice')&&!html.includes('<x>'));assert.ok(!b.run('page('+made+')').includes('Kind words'));
+ assert.equal(get(b,'weekPlan({...'+made+",quotes:'Best mug. - Ana'})")[3].over.title,'“Best mug.”')
+});
+test('order papers show the right customer and amount, and the packing slip has no price',()=>{
+ const b=browser(),order={ref:'INV-7',name:'Ana Ferreira',email:'ana@example.org',item:'Two bowls',cents:8400,currency:'GBP',date:'',at:'2027-01-04T12:00:00Z'};
+ const drawn=(id,o)=>{const out=[],c=new Proxy({measureText:t=>({width:t.length*10}),fillText:t=>out.push(t)},{get:(t,k)=>t[k]??(()=>{}),set:()=>true});b.run('(c,id,o)=>drawPrint(c,id,{...'+made+",policy:'Within 14 days.'},{},[],{width:1,height:1},o)")({getContext:()=>c},id,o);return out.join(' ')};
+ const receipt=drawn('receipt',order),slip=drawn('slip',order);for(const x of ['INV-7','Ana Ferreira','ana@example.org','Two bowls','£84.00','Within 14 days.'])assert.ok(receipt.includes(x),x);
+ assert.ok(slip.includes('Two bowls')&&!slip.includes('84'));assert.ok(drawn('thanks',order).includes('Thank you, Ana'));assert.ok(!drawn('thanks').includes('Ana'));
+ assert.ok(!get(b,'printsFor('+made+')').some(p=>['receipt','slip'].includes(p[0])))
+});
 test('lists split where a person would split them',()=>{
  const b=browser(),list=s=>get(b,'listOf('+JSON.stringify(s)+')');
  assert.deepEqual(list('12 short hikes, parking tips and printable packing lists.'),['12 short hikes','Parking tips','Printable packing lists']);

@@ -67,7 +67,7 @@ function paintSales(){
  let o=g[0];return !g.some(match)?'':'<div class=record><div class=row><b>'+esc(o.name)+'</b><b>'+cash(totals(g)/100)+'</b></div><small>'+esc(o.email)+' · '+g.length+' order(s)</small>'+actionButton('history',rows.indexOf(o),'View history')+' '+actionButton('forget',rows.indexOf(o),'Delete customer')+'</div>'
  }):rows.map((o,i)=>{
  if(!match(o)||filter!=='All orders'&&filter!==o.state)return '';
- let buttons={Pending:[['paid','Mark paid'],['cancel','Cancel']],Paid:[['file','Attach file'],['deliver','Send link'],['refund','Record refund']],Delivered:[['refund','Record refund']],Refunded:[],Cancelled:[]};
+ let buttons={Pending:[['paid','Mark paid'],['cancel','Cancel']],Paid:[['papers','Print papers'],['file','Attach file'],['deliver','Send link'],['refund','Record refund']],Delivered:[['papers','Print papers'],['refund','Record refund']],Refunded:[],Cancelled:[]};
  return '<div class=record><div class=row><b>'+esc(o.name)+'</b><span class="tag '+o.state+'">'+o.state+'</span></div><small>'+esc(o.email)+'</small><div class=row><span>'+esc(o.item)+'</span><b>'+cash(o.cents/100,orderCurrency(o))+'</b></div><small>'+esc(o.ref)+' · '+esc(o.date)+' · Updated '+esc(o.changed)+'</small><div class=row>'+[...buttons[o.state],['edit','Edit'],['remove','Delete']].map(([a,t])=>actionButton(a,i,t)).join('')+'</div></div>'
  });
  $('records').innerHTML=items.join('')||(rows.length?'<div class="record empty"><h3>No matches</h3><p>Change the search or filter.</p></div>':'<div class="record empty"><h3>No orders yet</h3><p>When someone buys or asks, record it here. You will see who paid, what to deliver next and how each month went.</p></div>')
@@ -125,6 +125,10 @@ $('records').onclick=e=>{
  const {day,...next}=readOrder(rows,i),moved=day&&day!==was?new Date(day+'T12:00'):null;
  return rows.map((row,j)=>j===i?{...row,...next,state:$('orderState').value,changed:stamp(),...(moved?{date:moved.toLocaleString(),at:moved.toISOString()}:{})}:row)
  },false)
+ }
+ if(a==='papers'){
+ btn.disabled=true;$('status').textContent='Making a receipt, a packing slip and a thank you card…';
+ return printPdf(fields(),['receipt','slip','thanks'],false,o).then(file=>{download('order-'+slug(o.ref)+'.pdf',file,'application/pdf');$('status').textContent='The papers for this order are in your downloads. They hold customer details, so keep them private.'}).catch(()=>{$('status').textContent='The papers could not be made. Try again.'}).finally(()=>{btn.disabled=false})
  }
  if(a==='remove')return modal('Delete order record',info+'<p>This removes the record from this browser. It does not refund the customer. Saved cloud copies and backups keep it until you replace them.</p><label><input type=checkbox required> Permanently delete this record</label>','Delete record',rows=>rows.filter((_,j)=>j!==i));
  if(a==='forget'){

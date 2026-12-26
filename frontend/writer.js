@@ -82,7 +82,7 @@ function headlines(d){
 function starter(raw){
  const d=parse(raw),kind=kindOf(d);
  const items=listOf(d.features);
- const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On'};
+ const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On',basket:'On'};
  return {...full,headline:headlines(full)[0]||''}
 }
 // How to buy, in one line: the page once it is online, else the checkout link, else email.
