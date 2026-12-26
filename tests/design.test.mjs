@@ -1,0 +1,118 @@
+import vm from 'node:vm';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync,readdirSync} from 'node:fs';
+import {browser} from './browser.mjs';
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const get=(b,code)=>JSON.parse(b.run('JSON.stringify('+code+')'));
+const old=JSON.parse(readFileSync('tests/fixtures/workspace-1.7.json','utf8'));
+test('projects saved by 1.7 open whole and look exactly the same',()=>{
+ const b=browser(JSON.stringify(old.workspace));
+ old.output.forEach((want,i)=>{
+  b.run('openProject('+i+')');
+  assert.equal(b.el.template.value,'Classic');
+  assert.equal(sha(b.run('page(fields())')),want.page);
+  assert.equal(sha(b.run('poster(fields(),2)')),want.poster);
+  assert.equal(sha(b.run('JSON.stringify(campaign(fields()))')),want.promo)
+ });
+ const now=JSON.parse(b.localStorage.press2).projects;
+ old.workspace.projects.forEach((p,i)=>{for(const k in p)assert.deepEqual(now[i][k],p[k],k)});
+ assert.equal(get(b,'parseProjects('+JSON.stringify(old.workspace)+')').length,2)
+});
+test('ordinary sentences are understood',()=>{
+ const b=browser(),parse=text=>get(b,'parse('+JSON.stringify(text)+')');
+ for(const [text,want] of [
+ ['I make soy candles and sell them for $24',{item:'Soy candles',price:'24',who:''}],
+ ['I teach guitar to nervous beginners for $40 an hour. You get a weekly video call, a practice plan and song sheets.',{item:'Guitar lessons',who:'nervous beginners',price:'40',unit:'per hour',features:'a weekly video call, a practice plan and song sheets.'}],
+ ['Handmade soy candles, $24 each, three scents and gift wrapping',{item:'Handmade soy candles',price:'24',unit:'each',features:'three scents and gift wrapping'}],
+ ['My business Ember & Oak sells soy candles for renters at 24 dollars',{brand:'Ember & Oak',item:'Soy candles',who:'renters',price:'24'}],
+ ['Dog walking for busy apartment owners at $18 per visit called Second Lap. Includes a walk and water.',{brand:'Second Lap',item:'Dog walking',who:'busy apartment owners',unit:'per visit'}],
+ ['Meal plans for people with diabetes at $15/month',{item:'Meal plans',who:'people with diabetes',term:'Monthly',unit:''}],
+ ['Coaching from $80 to $120 per session',{item:'Coaching',price:'80',unit:'per session'}],
+ ['Sell soy candles with wooden wicks for $24',{item:'Soy candles',price:'24',features:'wooden wicks'}],
+ ['A massage at $60 for 90 minutes',{item:'Massage',price:'60',who:'',features:'90 minutes'}],
+ ['Mugs for £24',{item:'Mugs',price:''}]
+ ]){const got=parse(text);for(const k in want)assert.equal(got[k],want[k],text+' -> '+k)}
+});
+test('lists split where a person would split them',()=>{
+ const b=browser(),list=s=>get(b,'listOf('+JSON.stringify(s)+')');
+ assert.deepEqual(list('12 short hikes, parking tips and printable packing lists.'),['12 short hikes','Parking tips','Printable packing lists']);
+ assert.deepEqual(list('salt and pepper'),['Salt and pepper']);
+ assert.deepEqual(list('ten recipes and a grocery list'),['Ten recipes','A grocery list']);
+ assert.deepEqual(list('1,200 stickers, a sheet'),['1,200 stickers','A sheet']);
+ assert.deepEqual(list('- one\n* two, with a comma\n\n'),['One','Two, with a comma']);
+ assert.deepEqual(list(''),[])
+});
+test('wording adds no numbers, and none of the claims a seller must earn',()=>{
+ const b=browser(),idea='I make soy candles and sell them for $24. They come with three scents and gift wrapping.';
+ b.run('var d={...defaults,...starter('+JSON.stringify(idea)+')}');
+ const text=[...get(b,'headlines(d)'),...get(b,'copy(d)').map(x=>x[1]),...get(b,'kinds').map(k=>k[2]),...Object.values(get(b,'sectionWords')).flat()].join('\n');
+ assert.deepEqual([...new Set(text.match(/\d+/g))],['24']);
+ assert.doesNotMatch(text,/best|guarantee|#1|rated|review|trusted|limited|hurry|only \d|customers love|sold|free|proven/i)
+});
+const sample=`{...defaults,...starter('Sell handmade soy candles for renters at $24 called Ember & Oak. Include three scents, a long burn time and gift wrapping.')}`;
+test('every design escapes text, leaves private data out and loads nothing from outside',()=>{
+ const b=browser();
+ b.run('var d={...'+sample+`,brand:'<b>Ember</b>',headline:'</style><script>x</script>',subhead:'"quote"',benefits:'<i>One</i>: <u>two</u>',about:'<img src=x>',aboutName:'<s>',questionB:'<q>',answerB:'</details>',closing:'<h9>',pay:'https://example.org/pay?a=1&b=2',goal:'98765',overhead:'43210',sales:[{email:'secret@example.org',name:'Private Person'}]}`);
+ for(const name of get(b,'Object.keys(designs)')){
+  b.run('d.template='+JSON.stringify(name));
+  const html=b.run('page(d)'),model=b.run('JSON.stringify(adModel(d,0))'),promo=b.run('studioMovie(adModel(d,0),d)');
+  assert.doesNotMatch(html,/<script|<img src=x|<h9|<q>|<u>|<b>Ember|data-edit/,name);
+  assert.match(html,/&lt;img src=x&gt;/);assert.match(html,/pay\?a=1&amp;b=2/);
+  for(const text of [html,model,promo])assert.doesNotMatch(text,/secret@example|Private Person|98765|43210/);
+  assert.doesNotMatch(model,/example\.org/);assert.doesNotMatch(promo,/example\.org\/pay/);
+  assert.equal(promo.match(/<\/script>/g).length,1);new vm.Script(promo.split('<script>')[1].split('</script>')[0]);
+  for(const url of html.match(/(?:src|href)="[^"]*"|url\([^)]{0,40}/g))assert.match(url,/^(src="data:image|href="#|href="https:\/\/example\.org\/pay|url\(data:|url\(#lp)/,url)
+ }
+});
+test('every color set is readable',()=>{
+ const b=browser();
+ const bad=get(b,`Object.entries(designs).flatMap(([template,x])=>[...Object.keys(x.sets),'Custom'].map(scheme=>{const l=look({template,scheme,paper:'#ffe08a',typeInk:'#ffd000',accent:'#ff9900'});return [template+' '+scheme,contrast(l.bg,l.ink),contrast(l.soft,l.ink),contrast(l.accent,l.onAccent),contrast(l.pop,l.onPop),contrast(l.bg,l.link),contrast(l.soft,l.link)]})).filter(x=>x.slice(1).some(n=>n<4.5))`);
+ assert.deepEqual(bad,[])
+});
+test('ads and promos draw in every design, size and layout without outside variables',()=>{
+ const b=browser(),src=b.run('[drawStudio,drawMovie].join(";")');
+ let drawn=[];
+ const ctx2d=new Proxy({},{get:(t,k)=>k==='measureText'?s=>({width:s.length*20}):k==='fillText'?(s,x,y)=>{assert.ok(Number.isFinite(x)&&Number.isFinite(y));drawn.push(s)}:k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k in t?t[k]:()=>{},set:(t,k,v)=>{t[k]=v;return true}});
+ const canvas=()=>({getContext:()=>ctx2d}),box=vm.createContext({document:{createElement:canvas}});vm.runInContext(src,box);
+ for(const name of get(b,'Object.keys(designs)'))for(const size of [0,1,2,3])for(const cta of [true,false]){
+  const m=get(b,'adModel({...'+sample+',template:'+JSON.stringify(name)+(cta?",pay:'https://example.org/a'":'')+'},'+size+')');
+  Object.assign(box,{m,canvas:canvas(),images:[{naturalWidth:400,naturalHeight:300}]});
+  for(const scene of ['photo','split','headline','list','offer']){box.scene=scene;drawn=[];vm.runInContext('drawStudio(canvas,m,images,scene)',box);assert.ok(drawn.length>2,name+scene);assert.ok(drawn.includes('$24'),name+scene+' shows the price')}
+  for(const t of [0,.2,3.1,8.99,9])vm.runInContext('drawMovie(canvas,m,images,'+t+')',box)
+ }
+});
+test('backups with new fields round trip, and bad values are refused',()=>{
+ const b=browser();b.run('var d={...'+sample+',scheme:"Sage",artKind:"candle",about:"Hello"}');
+ const back=get(b,'parseProjects({projects:[d]})')[0];
+ assert.equal(back.template,'Atelier');assert.equal(back.scheme,'Sage');assert.equal(back.about,'Hello');
+ for(const patch of ['template:"constructor"','template:"Nope"','accent:"red"','artKind:"x"','scheme:"<b>"','about:5','opening:"x"'])assert.throws(()=>b.run('parseProjects({projects:[{...d,'+patch+'}]})'),undefined,patch)
+});
+test('undo and redo cover the page but never orders',()=>{
+ const b=browser();b.el.brand.value='First';b.run('render()');b.el.item.value='Second';b.run('render()');
+ b.run("projects[active].sales=[{ref:'A'}]");
+ b.el.undo.onclick();assert.equal(b.el.brand.value,'First');assert.notEqual(b.el.item.value,'Second');
+ b.el.undo.onclick();assert.equal(b.el.brand.value,'Trail Notes');
+ b.el.redo.onclick();b.el.redo.onclick();assert.equal(b.el.item.value,'Second');
+ assert.equal(b.run('projects[active].sales.length'),1)
+});
+test('monthly totals use real dates only',()=>{
+ const b=browser(),now='new Date(2026,2,15)';
+ const row=(at,state,date='')=>({state,cents:1000,at,date});
+ const got=get(b,'months('+JSON.stringify([row('2026-03-02T12:00:00Z','Paid'),row('2026-02-10T12:00:00Z','Delivered'),row('2026-02-11T12:00:00Z','Refunded'),row('2020-01-01T12:00:00Z','Paid'),row(undefined,'Paid','31.12.2025 late')])+','+now+')');
+ assert.deepEqual(got.list.map(m=>m.cents),[0,0,0,0,1000,1000]);assert.equal(got.undated,1);
+ assert.equal(b.run("orderTime({date:new Date(2026,4,6,9,30).toLocaleString()}).getMonth()"),4)
+});
+test('the ZIP can be read back',async()=>{
+ const b=browser();b.run('var Blob=globalThis.Blob');
+ const bytes=Buffer.from(b.run("zip([['a.txt','hello'],['ads/b.txt','é']]).parts.length")?b.run("zip([['a.txt','hello'],['ads/b.txt','é']]).bytes()"):[]);
+ const end=bytes.length-22;assert.equal(bytes.readUInt32LE(end),0x06054b50);assert.equal(bytes.readUInt16LE(end+10),2);
+ let at=bytes.readUInt32LE(end+16);assert.equal(bytes.readUInt32LE(at),0x02014b50);
+ const {crc32}=await import('node:zlib');assert.equal(bytes.readUInt32LE(at+16),crc32('hello'));
+ at=bytes.readUInt32LE(at+42);assert.equal(bytes.readUInt32LE(at),0x04034b50);assert.equal(bytes.subarray(at+35,at+40).toString(),'hello')
+});
+test('no em dashes in the interface or docs',()=>{
+ const files=[...readdirSync('frontend').filter(f=>/\.(js|css|html)$/.test(f)&&!['photos.js','fonts.js'].includes(f)).map(f=>'frontend/'+f),'README.md','CHANGELOG.md','CLAUDE.md','docs/OVERNIGHT_PLAN.md','docs/FONTS.md'];
+ for(const f of files)assert.ok(!readFileSync(f,'utf8').includes('\u2014'),f)
+});

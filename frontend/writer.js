@@ -3,7 +3,7 @@ const units='hour|hr|session|class|lesson|person|week|day|night|dozen|pair|piece
 function parse(raw){
 raw=raw.replace(/\b(\d[\d,]*(?:\.\d{1,2})?)\s*(?:dollars|usd|bucks)\b/gi,'$$$1');
 let named;
-const shop=raw.match(/^(?:(?:my|our)\s+(?:small\s+)?(?:business|shop|store|company|brand|studio|bakery),?\s+(?:is\s+called\s+)?)?([A-Z][\w&'’.-]*(?:\s+(?:[A-Z&][\w&'’.-]*|of|and|the))*),?\s+(?:sells|offers|makes|teaches|bakes|provides|and (?:i|we) sell)\s+/);
+const shop=raw.match(/^(?:(?:[Mm]y|[Oo]ur)\s+(?:small\s+)?(?:business|shop|store|company|brand|studio|bakery),?\s+(?:is\s+called\s+)?)?([A-Z][\w&'’.-]*(?:\s+(?:[A-Z&][\w&'’.-]*|of|and|the))*),?\s+(?:sells|offers|makes|teaches|bakes|provides|and (?:i|we) sell)\s+/);
 if(shop&&!/^(I|We|He|She|They|It)$/i.test(shop[1])){named=shop[1];raw='Sell '+raw.slice(shop[0].length)}
 const cut=raw.match(/\s*(?:[.,]\s*|\b(?:and|that|which|they|it|each one)\s+)*\b(?:includes?|including|with:|comes? with|you(?:['’]ll| will)? get|featuring)\s+/i);
 let head=cut?raw.slice(0,cut.index):raw,details=cut?raw.slice(cut.index+cut[0].length):'';

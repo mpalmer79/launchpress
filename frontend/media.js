@@ -28,9 +28,10 @@ function chooseMedia(value){
 }
 function showMedia(d){
  const items=group(d),cur=photoSource(d);
- $('tiles').innerHTML=photos.slice(0,3).map((src,i)=>'<button title="'+photoList[i]+'" aria-pressed="'+(d.media!=='custom'&&items.includes(src))+'" data-photo="'+i+'"><img src="'+src+'" alt="'+photoList[i]+'"></button>').join('')+'<button data-photo="art" aria-pressed="'+!cur+'">Art</button>'+(d.picture?'<button data-photo="custom" aria-pressed="'+(d.media==='custom')+'">Mine</button>':'');
+ paint($('tiles'),photos.slice(0,3).map((src,i)=>'<button title="'+photoList[i]+'" aria-pressed="'+(d.media!=='custom'&&items.includes(src))+'" data-photo="'+i+'"><img src="'+src+'" alt="'+photoList[i]+'"></button>').join('')+'<button data-photo="art" aria-pressed="'+!cur+'">Drawing</button>'+(d.picture?'<button data-photo="custom" aria-pressed="'+(d.media==='custom')+'">Mine</button>':''));
  $('coverArea').hidden=items.length<2;
- $('covers').innerHTML=items.map((src,i)=>'<button data-index="'+i+'" aria-pressed="'+(src===cur)+'"><img alt="Use photo '+(i+1)+' as cover" src="'+src+'"></button>').join('');
+ paint($('covers'),items.map((src,i)=>'<button data-index="'+i+'" aria-pressed="'+(src===cur)+'"><img alt="Use photo '+(i+1)+' as cover" src="'+src+'"></button>').join(''));
+ $('clearPhoto').hidden=!d.picture
 }
 $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)chooseMedia(b.dataset.photo)};
 $('covers').onclick=e=>{const b=e.target.closest('button');if(b){$('cover').value=b.dataset.index;$('cover').dispatchEvent(new Event('input'))}};
@@ -52,6 +53,7 @@ $('uploadPhoto').onchange=async e=>{
  if(files.length>3)throw Error();
  const pictures=[];e.target.disabled=true;
  for(const file of files)pictures.push(await compressPhoto(file));
+ await keepPhotos([Object.fromEntries(photoKeys.map((k,i)=>[k,pictures[i]]))]);
  if(active!==idx)return;
  photoKeys.forEach((k,i)=>$(k).value=pictures[i]||'');
  $('layout').value='gallery';chooseMedia('custom')
@@ -74,10 +76,14 @@ function adEditor(d){
  const [name,w,h]=formats[formatIndex];
  return '<div class=card><div class=row><h3>Social graphic</h3><button id=graphic>Save PNG</button></div><select id=dimensions aria-label="Ad size">'+formats.map(([label,x,y],i)=>'<option value="'+i+'" '+(i===formatIndex?'selected':'')+'>'+label+' · '+x+' × '+y+'</option>').join('')+'</select>'+poster(d).replace('width="'+w+'" height="'+h+'"','style="height:auto"')+'</div>'
 }
+function classicPng(d,index){
+ return new Promise((resolve,reject)=>{
+ const [,w,h]=formats[index],img=new Image(),c=document.createElement('canvas');c.width=w;c.height=h;
+ img.onload=()=>{c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>b?resolve(b):reject(Error('No image')),'image/png')};img.onerror=reject;
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(poster(d,index))
+ })
+}
 function saveAd(d){
- const [name,w,h]=formats[formatIndex],svg=poster(d),img=new Image(),c=document.createElement('canvas');
- c.width=w;c.height=h;
- img.onload=()=>{c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>{if(b)download('social-'+name+'.png',b,'image/png')},'image/png')};
- img.onerror=()=>download('social-'+name+'.svg',svg,'image/svg+xml');
- img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+ const name=formats[formatIndex][0];
+ classicPng(d,formatIndex).then(b=>download('social-'+name+'.png',b,'image/png'),()=>download('social-'+name+'.svg',poster(d),'image/svg+xml'))
 }

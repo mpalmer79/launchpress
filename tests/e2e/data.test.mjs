@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {make,old,visit} from './helpers.mjs';
+const seed={press2:JSON.stringify(old.workspace),pressRecovery:JSON.stringify({projects:[old.workspace.projects[1]],active:0})};
+const stored=page=>page.evaluate(()=>localStorage.getItem(store('press2')));
+const settled=page=>page.waitForFunction(()=>!localStorage.getItem(store('press2')).includes('data:image'));
+const backup=async page=>{await page.click('#more summary');const [file]=await Promise.all([page.waitForEvent('download'),page.click('#backup')]);return JSON.parse(await readFile(await file.path(),'utf8'))};
+const keep=({brand,item,price,picture,pictureB,cover,sales,pay})=>({brand,item,price,picture,pictureB,cover,sales,pay});
+test('1.7 pages, photos and orders move to the new photo store without loss',async t=>{
+ const page=await visit(t,{seed});
+ await page.locator('body:not(.loading)').waitFor();assert.equal(await page.isVisible('#welcome'),false);
+ await settled(page);
+ assert.match(await stored(page),/"picture":"local:/);
+ await page.waitForFunction(()=>!localStorage.pressRecovery.includes('data:image'));
+ await page.reload();await page.locator('body:not(.loading)').waitFor();
+ const file=await backup(page);
+ assert.deepEqual(file.projects.map(keep),old.workspace.projects.map(keep));assert.ok(!JSON.stringify(file).includes('local:'));
+ await page.selectOption('#project','1');
+ const html=await page.evaluate(()=>page(fields()));assert.ok(html.includes(old.workspace.projects[1].picture));assert.ok(!html.includes('local:'));
+ const recovered=await page.evaluate(async()=>(await findPhotos(JSON.parse(localStorage.pressRecovery).projects)).list[0].picture);
+ assert.equal(recovered,old.workspace.projects[1].picture)
+});
+test('without IndexedDB everything stays in browser storage as before',async t=>{
+ const page=await visit(t,{seed:{}});
+ await page.addInitScript(([k,v])=>{Object.defineProperty(window,'indexedDB',{value:undefined});localStorage.setItem(k,v)},['press2',seed.press2]);
+ await page.reload();await page.locator('body:not(.loading)').waitFor();
+ assert.ok((await stored(page)).includes(old.workspace.projects[1].picture));assert.deepEqual((await backup(page)).projects.map(keep),old.workspace.projects.map(keep))
+});
+test('if photos cannot be opened, nothing is overwritten',async t=>{
+ const page=await visit(t,{seed});await settled(page);const before=await stored(page);
+ await page.addInitScript(()=>{IDBFactory.prototype.open=()=>{throw Error('blocked')}});
+ await page.reload();await page.getByText('Your photos could not be opened').waitFor();
+ await page.click('.ptabs [data-panel=words]');await page.fill('#brand','Changed');await page.waitForTimeout(200);
+ assert.equal(await stored(page),before)
+});
+test('unused photos are cleared after a day, used ones never',async t=>{
+ const page=await visit(t,{seed});await settled(page);
+ const left=await page.evaluate(async()=>{
+  const age=async()=>{const rows=await photoTx('readwrite',s=>{const k=s.getAllKeys(),v=s.getAll();v.onsuccess=()=>k.result.forEach((key,i)=>s.put({...v.result[i],saved:1},key));return k});return rows.result.length};
+  await photoTx('readwrite',s=>{s.put({url:'data:image/webp;base64,AAAA',saved:1},photoRow(crypto.randomUUID()));s.put({url:'data:image/webp;base64,AAAA',saved:Date.now()},photoRow(crypto.randomUUID()));s.put({url:'data:image/webp;base64,AAAA',saved:1},'photo:'+'other-account:'+crypto.randomUUID())});
+  const count=async()=>(await photoTx('readonly',s=>s.getAllKeys())).result.length;
+  const start=await count();await tidyPhotos();const fresh=await count();await age();await tidyPhotos();return [start,fresh,await count()]
+ });
+ assert.deepEqual(left,[5,4,3])
+});
+test('two tabs never overwrite each other',async t=>{
+ const page=await visit(t,{seed});await settled(page);const other=await page.context().newPage();await other.goto('/');await other.locator('body:not(.loading)').waitFor();
+ await page.click('.ptabs [data-panel=words]');await page.fill('#brand','Tab one');await page.waitForFunction(()=>localStorage.press2.includes('Tab one'));
+ await other.click('.ptabs [data-panel=words]');await other.fill('#brand','Tab two');await other.getByText('Another tab changed your pages').waitFor();
+ assert.ok((await stored(page)).includes('Tab one'));assert.ok(!(await stored(page)).includes('Tab two'))
+});
+test('cloud copy moves pages, photos and orders to another device, and accounts stay apart',async t=>{
+ const user='e2e-'+Date.now(),one=await visit(t,{user,allow:/404/,seed});
+ await one.click('#adoptLegacy');await one.waitForFunction(()=>projects.length===2);assert.equal(await one.evaluate(()=>localStorage.press2),undefined);
+ await settled(one);
+ await one.click('#more summary');await one.click('#cloudButton');await one.locator('#uploadCloud:enabled').click();await one.getByText('Saved. Cloud version 1').waitFor();
+ const two=await visit(t,{user});await two.click('#skipWelcome');
+ two.on('dialog',d=>d.accept());await two.click('#more summary');await two.click('#cloudButton');await two.locator('#readCloud:enabled').click();await two.getByText('Loaded. Cloud version 1').waitFor();await two.click('#dismissCloud');
+ assert.ok(!(await stored(two)).includes('data:image'));
+ assert.deepEqual((await backup(two)).projects.map(keep),old.workspace.projects.map(keep));
+ const three=await visit(t,{user:user+'-other'});await three.click('#skipWelcome');await three.click('#more summary');await three.click('#cloudButton');await three.getByText('No cloud copy yet').waitFor()
+});
+test('photos from the first run are kept, and the page uses them',async t=>{
+ const page=await visit(t),url=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=300;c.height=200;c.getContext('2d').fillRect(0,0,99,99);return c.toDataURL('image/png')});
+ await page.setInputFiles('#wPhotos',{name:'a.png',mimeType:'image/png',buffer:Buffer.from(url.split(',')[1],'base64')});await page.getByText('1 photo added').waitFor();
+ const frame=await make(page);assert.match(await frame.locator('.hero img').getAttribute('src'),/^data:image\/webp/);
+ await page.reload();assert.match(await frame.locator('.hero img').getAttribute('src'),/^data:image\/webp/);assert.ok(!(await stored(page)).includes('data:image'));
+ await page.setInputFiles('#restore',{name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{}')});await page.getByText('Choose a valid Launchpress backup').waitFor()
+});
+test('orders can be recorded, edited, totalled and removed',async t=>{
+ const page=await visit(t);await make(page);await page.click('#manage');await page.getByText('No orders yet').waitFor();
+ const add=async(name,ref)=>{await page.click('#newOrder');await page.fill('#buyer',name);await page.fill('#address',ref+'@example.org');await page.fill('#reference',ref);await page.click('#commitOrder')};
+ await add('Rae Moss','A1');await page.getByText('Rae Moss').waitFor();await add('Kim Lo','A2');
+ await page.locator('[data-action=paid]').nth(1).click();await page.check('#formBody input');await page.click('#commitOrder');
+ await page.waitForFunction(()=>$('collected').textContent==='$24.00'&&$('monthTotal').textContent==='$24.00');
+ await page.click('#listOrders');await page.locator('[data-action=edit]').nth(1).click();
+ assert.equal(await page.inputValue('#buyer'),'Rae Moss');await page.fill('#reference','A2');await page.click('#commitOrder');await page.getByText('already used').waitFor();
+ await page.fill('#reference','A9');await page.fill('#amount','30.50');await page.selectOption('#orderState','Delivered');await page.click('#commitOrder');
+ await page.waitForFunction(()=>$('collected').textContent==='$30.50');
+ await page.reload();await page.click('#manage');const row=page.locator('.record',{hasText:'A9'});await row.waitFor();
+ await row.locator('[data-action=remove]').click();await page.check('#formBody input');await page.click('#commitOrder');await row.waitFor({state:'detached'});
+ assert.equal(await page.evaluate(()=>projects[active].sales.length),1);assert.ok(!(await page.evaluate(()=>page(fields()))).includes('Kim Lo'))
+});

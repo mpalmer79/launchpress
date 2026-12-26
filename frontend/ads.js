@@ -63,9 +63,9 @@ function drawStudio(canvas,m,images,scene,s=99){
  if(cta)pill(cta,stack?x:x+bw,foot,o.button,o.buttonInk,!stack);
  bar=stack?1:0
  });
- const stacked=m.cta&&measure(m.price,46*u,{})+measure(m.cta,32*u,{})+102*u>bw,footer=(stacked?205:m.cta?108:78)*u;
+ const stacked=m.cta&&measure(m.price,46*u,{})+measure(m.cta,32*u,{})+102*u>bw,footer=(stacked?215:m.cta?122:96)*u;
  if(!o.quiet)enter(0,()=>write(m.brand,x,y,bw,50*u,{size:(m.caps?48:42)*u,head:true,color,lh:1,max:1,center:o.center}));
- const head=o.quiet?0:86*u,room=bh-head-footer-44*u,eye=o.eyebrow?Math.min(room*.24,84*u):0;
+ const head=o.quiet?0:86*u,room=bh-head-footer-34*u,eye=o.eyebrow&&room>200*u?84*u:0;
  const f=fit(o.title,bw,room-eye,{size:o.size*u,head:true,lh:m.lh});
  enter(1,()=>write(o.title,x,foot-footer-34*u,bw,room-eye,{size:o.size*u,head:true,color:o.titleColor||color,lh:m.lh,up:true,center:o.center}));
  if(eye)enter(2,()=>write(o.eyebrow,x,foot-footer-34*u-f.total-34*u,bw,eye-24*u,{size:33*u,color:o.soft||color,up:true,lh:1.25,max:2,center:o.center}))
@@ -93,8 +93,14 @@ function drawStudio(canvas,m,images,scene,s=99){
  if(name==='Fieldbook')frame(24*u,24*u,w-48*u,h-48*u,k.bg)
  }
  if(scene==='photo'){
- picture(0,0,0,w,h,()=>box(0,0,w,h,0));
- const cw=wide?w*.46:w-2*pad*.7,ch=wide?h-2*pad*.7:Math.min(h*.45,690*u),x=pad*.7,y=wide?pad*.7:h-ch-(tall?low*.75:pad*.7);
+ const cw=wide?w*.46:w-2*pad*.7,ch=wide?h-2*pad*.7:Math.min(h*.5,690*u),x=pad*.7,y=wide?pad*.7:h-ch-(tall?low*.75:pad*.7);
+ // Drawings are centered in the part the panel leaves free. Photos fill the whole picture.
+ if(m.drawn){
+ const fx=wide?x+cw:0,fy=0,fw=w-fx,fh=wide?h:y,side=Math.max(fw,fh)*(name==='Poster'?1.3:1.04),px=fx+(fw-side)/2,py=fy+(fh-side)/2;
+ c.fillStyle=name==='Poster'?k.pop:k.soft;c.fillRect(0,0,w,h);
+ if(name==='Atelier'){c.fillStyle=m.floor;c.fillRect(0,py+side*.76,w,h)}
+ picture(0,px,py,side,side,()=>box(px,py,side,side,0))
+ }else picture(0,0,0,w,h,()=>box(0,0,w,h,0));
  if(name==='Nocturne'){
  const g=wide?c.createLinearGradient(0,0,w*.72,0):c.createLinearGradient(0,h,0,h*.22);g.addColorStop(0,k.bg);g.addColorStop(.55,k.bg+'e6');g.addColorStop(1,k.bg+'00');c.fillStyle=g;c.fillRect(0,0,w,h);
  words(pad,y,wide?w*.44:w-2*pad,ch-pad*.4,k.ink,{size:128})
@@ -115,7 +121,7 @@ function drawStudio(canvas,m,images,scene,s=99){
  if(name==='Grid'){c.strokeStyle=k.onAccent;c.globalAlpha=.3;c.lineWidth=2*u;for(let i=1;i<4;i++){c.beginPath();c.moveTo(w*i/4,0);c.lineTo(w*i/4,h);c.stroke()}c.globalAlpha=1}
  if(name==='Fieldbook')frame(30*u,30*u,w-60*u,h-60*u,k.onAccent);
  const offer=scene==='offer';
- words(pad*1.15,top*1.1,w-2.3*pad,h-(top+low)*1.1,ink,{size:light||dark?200:250,title:offer?m.item:m.title,eyebrow:offer?m.who:m.eyebrow,titleColor:light?k.link:ink,button:dark||light?k.accent:k.onAccent,buttonInk:dark||light?k.onAccent:k.accent})
+ words(pad*1.15,top*1.1,w-2.3*pad,h-(top+low)*1.1,ink,{size:(light||dark?200:250)*(wide?1.3:1),title:offer?m.item:m.title,eyebrow:offer?m.who:m.eyebrow,titleColor:light?k.link:ink,button:dark||light?k.accent:k.onAccent,buttonInk:dark||light?k.onAccent:k.accent})
  }
  if(scene==='list'){
  const deep=name==='Fieldbook',back=deep?k.accent:name==='Atelier'||name==='Market'?k.soft:k.bg,ink=deep?k.onAccent:k.ink;
@@ -123,14 +129,14 @@ function drawStudio(canvas,m,images,scene,s=99){
  const items=m.items.slice(0,wide?4:6),lw=wide?w*.36:w-2*pad,hh=wide?h-top-low:(tall?250:190)*u;
  enter(0,()=>write(m.brand,pad,top,lw,50*u,{size:(m.caps?48:42)*u,head:true,color:ink,lh:1,max:1}));
  enter(1,()=>write(m.included,pad,top+88*u,lw,hh-88*u,{size:(wide?130:120)*u,head:true,color:name==='Market'?k.link:ink,lh:m.lh}));
- const x=wide?w*.46:pad,y=wide?top:top+hh+(tall?60:26)*u,bw=wide?w-x-pad:w-2*pad,foot=(wide?0:104)*u,room=h-y-low-foot,rh=Math.min(room/items.length,(tall?200:176)*u),gap=name==='Market'?16*u:0,start=y+(wide?(room-rh*items.length)/2:0);
+ const x=wide?w*.46:pad,y=wide?top:top+hh+(tall?60:26)*u,bw=wide?w-x-pad:w-2*pad,foot=(wide?0:104)*u,room=h-y-low-foot,rh=Math.min(room/items.length,(tall?250:176)*u),gap=name==='Market'?16*u:0,start=y+(wide?(room-rh*items.length)/2:0);
  items.forEach((item,i)=>enter(2+i,()=>{
  const ry=start+i*rh;
  if(name==='Market')box(pad&&x,ry,bw,rh-gap,34*u,k.bg);else{c.fillStyle=ink;c.globalAlpha*=name==='Poster'?1:.35;c.fillRect(x,ry,bw,(name==='Poster'?7:2)*u);c.globalAlpha=1*ease((s-.13*(2+i))/.75)}
  const cy=ry+(rh-gap)/2,r=Math.min(25*u,rh*.24),nx=x+(name==='Market'?36*u:0);
  c.strokeStyle=name==='Market'?k.link:name==='Nocturne'?k.pop:deep?ink:k.link;c.lineWidth=6*u;c.lineCap=c.lineJoin='round';
  c.beginPath();c.moveTo(nx+r*.1,cy+r*.1);c.lineTo(nx+r*.7,cy+r*.7);c.lineTo(nx+r*1.8,cy-r*.7);c.stroke();
- write(item,nx+78*u,ry+rh*.12,bw-(nx-x)-104*u,rh*.76-gap,{size:Math.min(56*u,rh*.42),head:true,color:name==='Market'?k.ink:ink,lh:m.caps?1.12:1.12,mid:true,max:2})
+ write(item,nx+78*u,ry+rh*.12,bw-(nx-x)-104*u,rh*.76-gap,{size:Math.min((tall?68:56)*u,rh*.42),head:true,color:name==='Market'?k.ink:ink,lh:m.caps?1.12:1.12,mid:true,max:2})
  }));
  if(!wide)enter(3+items.length,()=>write(m.price,pad,h-low-46*u,w-2*pad,60*u,{size:46*u,color:ink,max:1}));
  else enter(3+items.length,()=>write(m.price,pad,h-low-46*u,lw,60*u,{size:46*u,color:ink,max:1}))
@@ -154,7 +160,7 @@ function adModel(d,index=formatIndex){
  const [format,w,h]=formats[index],l=look(d),items=listOf(d.features),title=d.headline||d.item||'Your offer',list=frames(d);
  const {bg,ink,accent,soft,pop,onAccent,link:tint}=l,url=link(d);
  const scenes=[{Photo:'photo',Split:'split',Headline:'headline'}[d.opening]||'photo',...(items.length?['list']:[]),'offer'];
- return {name:l.name,format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
+ return {name:l.name,drawn:!list.length,floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
  brand:d.brand||'Your brand',item:d.item||title,who:d.who?'For '+d.who:'',title,eyebrow:title===d.item?(d.who?'For '+d.who:''):d.item,price:cost(d),cta:url?d.callout||(d.pay?'Order now':'Request yours'):'',items,included:(sectionWords[l.name]||sectionWords.Atelier)[0],
  duration:Number(d.seconds)||9,transition:d.transition,scenes,
  images:list.length?list:['data:image/svg+xml;charset=utf-8,'+encodeURIComponent(illustration(d,1000,1000))]}

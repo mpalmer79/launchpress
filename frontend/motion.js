@@ -25,11 +25,9 @@ function faq(d){
 }
 function stylePanel(d){
  const colors=brandColors(d);
- $('customColors').hidden=d.palette!=='Custom';
  $('swatch').style.backgroundColor=colors[0];$('swatch').style.color=colors[1];
  $('swatch').textContent=d.palette==='Custom'&&colors[1]!==d.typeInk?'Text adjusted for contrast':(d.brand||'Brand preview');
 }
-for(const key of ['paper','typeInk'])$(key).addEventListener('change',()=>{$('palette').value='Custom';render()});
 function campaign(d){
  const [name,w,h]=formats[formatIndex],list=frames(d);
  const title=d.headline||d.item||'Your offer';
@@ -95,23 +93,23 @@ function animatedPage(model){
 }
 let disposeMotion=()=>{};
 function motionPanel(d){
- const model=campaign(d),stage=$('stage');
- $('motion').className='on';$('web').className=$('ads').className='';$('phone').hidden=$('download').hidden=true;
+ const modern=studio(d),model=modern?adModel(d):campaign(d),draw=modern?drawMovie:drawPromo,stage=$('stage'),still=modern?1.6:model.duration/9;
+ const names=modern?model.scenes.map((s,i)=>s==='list'?'Details':i?'Offer':'Intro'):['Intro','Details','Offer'];
+ const size=formats[formatIndex][0].toLowerCase();stage.painted='';
  stage.className='motionView';
- stage.innerHTML='<div class="movie"><canvas id=screen width="'+model.w+'" height="'+model.h+'" aria-label="Promo preview"></canvas></div><div class="movieTools"><b>Promo studio</b><label>Format<select id=movieSize>'+formats.map(([name,w,h],i)=>'<option value="'+i+'" '+(i===formatIndex?'selected':'')+'>'+name+' · '+w+' × '+h+'</option>').join('')+'</select></label><div class=row><button id=playMovie>Play</button><span id=elapsed></span></div><input aria-label="Preview position" type=range min=0 step=.01 max="'+model.duration+'" id=scrub><div class=sceneButtons><button>Intro</button><button>Details</button><button>Offer</button></div><button class=primary id=recordMovie>Save video</button><button id=htmlMovie>Save animated HTML</button><small id=movieStatus role=status>Loading preview…</small></div>';
- $('notice').textContent='Silent promo • Keep this tab visible while recording. Use Brand & layout to change the duration, transitions and colors.';
+ stage.innerHTML='<div class="movie"><canvas id=screen width="'+model.w+'" height="'+model.h+'" role=img aria-label="Promo preview"></canvas></div><div class="movieTools"><label>Size<select id=movieSize>'+formats.map(([name,w,h],i)=>'<option value="'+i+'" '+(i===formatIndex?'selected':'')+'>'+name+' · '+w+' × '+h+'</option>').join('')+'</select></label><div class=row><button id=playMovie>Play</button><span id=elapsed></span></div><input aria-label="Preview position" type=range min=0 step=.01 max="'+model.duration+'" id=scrub><div class=sceneButtons>'+names.map(n=>'<button type=button>'+n+'</button>').join('')+'</div><button class=primary id=recordMovie>Save video</button><button id=htmlMovie>Save animated HTML</button><small id=movieStatus role=status>Loading preview…</small></div>';
  const canvas=$('screen'),play=$('playMovie'),record=$('recordMovie'),status=$('movieStatus'),slider=$('scrub');
- let stopped=false,raf=0,rec,stream,time=model.duration/9,playing=false,images;
+ let stopped=false,raf=0,rec,stream,time=still,playing=false,images;
  function halt(){playing=false;cancelAnimationFrame(raf);play.textContent='Play'}
  function endStream(){stream?.getTracks().forEach(t=>t.stop())}
  disposeMotion=()=>{stopped=true;halt();if(rec?.state==='recording')rec.stop();endStream()};
  $('movieSize').onchange=e=>{formatIndex=Number(e.target.value);render()};
- $('htmlMovie').onclick=()=>download('promo-'+model.name+'.html',animatedPage(model),'text/html');
+ $('htmlMovie').onclick=()=>download('promo-'+size+'.html',modern?studioMovie(model,d):animatedPage(model),'text/html');
  const mime=typeof MediaRecorder==='function'&&canvas.captureStream&&['video/webm;codecs=vp8','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));
  const controls=[play,slider,$('movieSize'),...stage.querySelectorAll('.sceneButtons button')];
  function locked(v){for(const control of controls)control.disabled=v}
  record.disabled=true;locked(true);
- function frame(t){time=t;slider.value=t;$('elapsed').textContent=t.toFixed(1)+' / '+model.duration+' s';drawPromo(canvas,model,images,t)}
+ function frame(t){time=t;slider.value=t;$('elapsed').textContent=t.toFixed(1)+' / '+model.duration+' s';draw(canvas,model,images,t)}
  function start(recording){
  halt();playing=true;play.textContent='Pause';
  const offset=performance.now()-time*1000;
@@ -123,12 +121,12 @@ function motionPanel(d){
  }
  raf=requestAnimationFrame(loop)
  }
- loadFrames(model).then(imgs=>{
+ (modern?readyModel(model):loadFrames(model)).then(imgs=>{
  if(stopped)return;images=imgs;frame(time);locked(false);record.disabled=!mime;
- status.textContent=mime?'Video format • '+(mime.includes('mp4')?'MP4':'WebM'):'Recording unavailable in this browser. Use animated HTML.';
- play.onclick=()=>{if(playing)return halt();if(time>=model.duration||time===model.duration/9)frame(0);start(false)};
+ status.textContent=mime?'Saves as '+(mime.includes('mp4')?'MP4':'WebM')+', with no sound. Keep this tab open while it records.':'Recording unavailable in this browser. Use animated HTML.';
+ play.onclick=()=>{if(playing)return halt();if(time>=model.duration||time===still)frame(0);start(false)};
  slider.oninput=()=>{halt();frame(+slider.value)};
- stage.querySelectorAll('.sceneButtons button').forEach((b,i)=>b.onclick=()=>{halt();frame((i+.5)*model.duration/3)});
+ stage.querySelectorAll('.sceneButtons button').forEach((b,i)=>b.onclick=()=>{halt();frame((i+.5)*model.duration/names.length)});
  record.onclick=()=>{
  if(rec?.state==='recording'){halt();rec.onstop=null;rec.stop();finish('Recording cancelled.');return}
  function finish(msg){endStream();locked(false);status.textContent=msg;record.textContent='Save video'}
@@ -144,7 +142,7 @@ function motionPanel(d){
  const video=document.createElement('video'),url=URL.createObjectURL(blob);
  record.disabled=true;
  const done=ok=>{URL.revokeObjectURL(url);record.disabled=false;if(stopped)return;
- if(ok)download('promo-'+model.name+(mime.includes('mp4')?'.mp4':'.webm'),blob,blob.type);
+ if(ok)download('promo-'+size+(mime.includes('mp4')?'.mp4':'.webm'),blob,blob.type);
  finish(ok?'Video verified and download started.':'Playback check failed. Try animated HTML.')};
  video.onloadeddata=()=>done(video.videoWidth===model.w&&video.videoHeight===model.h);video.onerror=()=>done(false);video.muted=true;video.preload='auto';video.src=url
  };

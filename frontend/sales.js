@@ -12,7 +12,7 @@ function validateSales(rows=[]){
  let keys=['ref','name','email','item','brand','date','url','state','changed'];
  if(keys.some(k=>typeof o[k]!=='string'||o[k].length>1500)||!o.ref.trim()||refs.has(o.ref.toLowerCase())||!states.includes(o.state)||!emailOK(o.email)||!Number.isSafeInteger(o.cents)||o.cents<0||o.cents>999999999||o.url&&!safeURL(o.url))throw Error('An order record is invalid.');
  refs.add(o.ref.toLowerCase());
- return {...Object.fromEntries(keys.map(k=>[k,o[k]])),cents:o.cents}
+ return {...Object.fromEntries(keys.map(k=>[k,o[k]])),cents:o.cents,...(typeof o.at==='string'&&o.at.length<30&&Number.isFinite(Date.parse(o.at))?{at:o.at}:{})}
  })
 }
 function resetSales(){
@@ -25,27 +25,49 @@ function customers(rows){
  return [...map.values()]
 }
 const actionButton=(action,i,title)=>'<button type="button" data-action="'+action+'" data-index="'+i+'">'+title+'</button>';
+// Older records only have local date text. It is used when it reads back exactly the same, so 5/6 is never mistaken for 6/5.
+function orderTime(o){
+ if(o.at)return new Date(o.at);
+ const t=new Date(o.date);return Number.isFinite(+t)&&t.toLocaleString()===o.date?t:null
+}
+const monthKey=t=>t.getFullYear()*12+t.getMonth();
+const monthName=(k,style)=>new Date(Math.floor(k/12),k%12,1).toLocaleDateString('en-US',{month:style});
+function months(rows,now=new Date()){
+ const end=monthKey(now),list=Array.from({length:6},(_,i)=>({key:end-5+i,cents:0,count:0}));let undated=0;
+ for(const o of rows)if(['Paid','Delivered'].includes(o.state)){
+ const t=orderTime(o);if(!t){undated++;continue}
+ const m=list[monthKey(t)-end+5];if(m){m.cents+=o.cents;m.count++}
+ }
+ return {list,undated}
+}
+function paintOverview(rows){
+ const {list,undated}=months(rows),now=list[5],before=list[4],top=Math.max(...list.map(m=>m.cents)),paid=rows.filter(o=>['Paid','Delivered'].includes(o.state)).length;
+ $('collectedNote').textContent=paid?paid+(paid===1?' order, ':' orders, ')+usd(totals(rows)/100/paid)+' average':'No paid orders yet';
+ $('monthTotal').textContent=usd(now.cents/100);
+ $('monthNote').textContent=before.cents?usd(before.cents/100)+' in '+monthName(before.key,'long'):now.count+(now.count===1?' order':' orders');
+ $('chart').hidden=!top;
+ paint($('chart'),'<figcaption>Collected by month</figcaption><div class=bars>'+list.map(m=>'<div><span>'+(m.cents?usd(m.cents/100).replace(/\.00$/,''):'')+'</span><i style="height:'+(m.cents?Math.max(3,Math.round(m.cents/top*96)):0)+'px"></i><small>'+monthName(m.key,'short')+'</small></div>').join('')+'</div>'+(undated?'<small>'+undated+' older order(s) have no readable date. Edit them to add one.</small>':''))
+}
 function paintSales(){
  const rows=ordersForProject(),groups=customers(rows),q=$('queryOrders').value.trim().toLowerCase(),filter=$('filterOrders').value;
- $('storeName').textContent=projects[active].brand||'Untitled';
+ $('storeName').textContent='Orders for '+(projects[active].brand||'this page');
  $('collected').textContent=usd(totals(rows)/100);
  $('ready').textContent=rows.filter(o=>o.state==='Paid').length;
- $('people').textContent=groups.length;
- $('filterOrders').hidden=customerMode;
+ $('people').textContent=groups.length;paintOverview(rows);
+ $('filterOrders').hidden=customerMode;$('salesTools').hidden=!rows.length;$('exportSales').hidden=!rows.length;
  const queued=!customerMode&&filter==='Paid';
- $('queue').textContent='Delivery queue ('+$('ready').textContent+')';
- $('queue').className=queued?'selected':'';
- $('listOrders').className=customerMode||queued?'':'selected';
- $('listCustomers').className=customerMode?'selected':'';
+ $('queue').setAttribute('aria-pressed',queued);
+ $('listOrders').setAttribute('aria-pressed',!(customerMode||queued));
+ $('listCustomers').setAttribute('aria-pressed',customerMode);
  let match=o=>exactEmail?o.email.toLowerCase()===exactEmail:[o.name,o.email,o.item,o.ref].some(s=>s.toLowerCase().includes(q));
  let items=customerMode?groups.map(g=>{
  let o=g[0];return !g.some(match)?'':'<div class=record><div class=row><b>'+esc(o.name)+'</b><b>'+usd(totals(g)/100)+'</b></div><small>'+esc(o.email)+' · '+g.length+' order(s)</small>'+actionButton('history',rows.indexOf(o),'View history')+' '+actionButton('forget',rows.indexOf(o),'Delete customer')+'</div>'
  }):rows.map((o,i)=>{
  if(!match(o)||filter!=='All orders'&&filter!==o.state)return '';
- let buttons={Pending:[['paid','Confirm payment'],['cancel','Cancel order']],Paid:[['file','Attach file'],['deliver','Send link'],['refund','Record refund']],Delivered:[['refund','Record refund']],Refunded:[],Cancelled:[]};
- return '<div class=record><div class=row><b>'+esc(o.name)+'</b><span class="tag '+o.state+'">'+o.state+'</span></div><small>'+esc(o.email)+'</small><div class=row><span>'+esc(o.item)+'</span><b>'+usd(o.cents/100)+'</b></div><small>'+esc(o.ref)+' · '+esc(o.date)+' · Updated '+esc(o.changed)+'</small><div class=row>'+[...buttons[o.state],['remove','Delete']].map(([a,t])=>actionButton(a,i,t)).join('')+'</div></div>'
+ let buttons={Pending:[['paid','Mark paid'],['cancel','Cancel']],Paid:[['file','Attach file'],['deliver','Send link'],['refund','Record refund']],Delivered:[['refund','Record refund']],Refunded:[],Cancelled:[]};
+ return '<div class=record><div class=row><b>'+esc(o.name)+'</b><span class="tag '+o.state+'">'+o.state+'</span></div><small>'+esc(o.email)+'</small><div class=row><span>'+esc(o.item)+'</span><b>'+usd(o.cents/100)+'</b></div><small>'+esc(o.ref)+' · '+esc(o.date)+' · Updated '+esc(o.changed)+'</small><div class=row>'+[...buttons[o.state],['edit','Edit'],['remove','Delete']].map(([a,t])=>actionButton(a,i,t)).join('')+'</div></div>'
  });
- $('records').innerHTML=items.join('')||'<div class=record><h3>'+(rows.length?'No matches':'No orders yet')+'</h3>'+(rows.length?'Change the search or filter.':'Record a sale or inquiry to start tracking payments and deliveries for this project.')+'</div>'
+ $('records').innerHTML=items.join('')||(rows.length?'<div class="record empty"><h3>No matches</h3><p>Change the search or filter.</p></div>':'<div class="record empty"><h3>No orders yet</h3><p>When someone buys or asks, record it here. You will see who paid, what to deliver next and how each month went.</p></div>')
 }
 $('manage').onclick=()=>{tab='sales';render()};
 $('queue').onclick=()=>{resetSales();$('filterOrders').value='Paid';paintSales()};
@@ -53,32 +75,39 @@ $('listOrders').onclick=()=>{resetSales();paintSales()};
 $('listCustomers').onclick=()=>{resetSales();customerMode=true;paintSales()};
 $('queryOrders').oninput=()=>{exactEmail='';paintSales()};$('filterOrders').onchange=paintSales;
 $('closeBox').onclick=()=>$('orderBox').close();
-function modal(title,body,button,run){
+function modal(title,body,button,run,follow=true){
  $('commitOrder').disabled=false;
  $('modalTitle').textContent=title;$('formBody').innerHTML=body;$('commitOrder').textContent=button;$('formError').textContent='';
  $('orderForm').onsubmit=e=>{
  e.preventDefault();
  try{
- if(conflict||revision!==(localStorage.getItem(store('press2'))||''))throw Error('Your projects changed in another tab. Back up before refreshing.');
+ if(conflict||revision!==(localStorage.getItem(store('press2'))||''))throw Error('Your pages changed in another tab. Back up, then reload.');
  const rows=ordersForProject(),next=validateSales(run(rows));
  const updated=projects.map((p,i)=>i===active?{...p,sales:next}:p);
- const data=JSON.stringify({projects:updated,active});
+ const data=snapshot(updated,active);
  localStorage.setItem(store('press2'),data);revision=data;projects=updated;
  $('orderBox').close();resetSales();paintSales();
- const paid=next.findIndex((o,i)=>o.state==='Paid'&&rows[i]?.state==='Pending'&&rows[i].ref===o.ref);
- if(paid>=0){$('queue').click();$('records').querySelector('[data-action="file"][data-index="'+paid+'"]')?.click()}
+ const paid=!follow?-1:next.findIndex((o,i)=>o.state==='Paid'&&rows[i]?.state==='Pending'&&rows[i].ref===o.ref);
+ if(paid>=0&&account){$('queue').click();$('records').querySelector('[data-action="file"][data-index="'+paid+'"]')?.click()}
  }catch(err){$('formError').textContent=err.name==='QuotaExceededError'?'Storage full. Back up your records.':err.message||'Check the entered values.'}
  };
  $('orderBox').showModal()
 }
 const stamp=()=>new Date().toLocaleString();
+const dayText=t=>t?[t.getFullYear(),t.getMonth()+1,t.getDate()].map(n=>String(n).padStart(2,'0')).join('-'):'';
+const orderFields=(o,state)=>'<label>Customer name<input id=buyer required maxlength=90 value="'+esc(o.name)+'"></label><label>Email<input id=address type=email required maxlength=200 value="'+esc(o.email)+'"></label><label>Product or service<input required id=product maxlength=130 value="'+esc(o.item)+'"></label><div class=grid><label>Amount (USD)<input id=amount type=number inputmode=decimal min=0 max=9999999.99 step=.01 required value="'+esc(o.amount)+'"></label><label>Order date<input id=placed type=date value="'+o.day+'" max="'+dayText(new Date())+'"></label></div><label>Order or invoice number<input id=reference maxlength=80 required placeholder="INV-1001" value="'+esc(o.ref)+'"></label>'+(state?'<label>Status<select id=orderState>'+states.map(s=>'<option'+(s===state?' selected':'')+'>'+s+'</option>').join('')+'</select></label>':'');
+// Checks the form. `except` is the row being edited, which may keep its own reference.
+function readOrder(rows,except=-1){
+ const ref=$('reference').value.trim(),email=$('address').value.trim().toLowerCase(),name=$('buyer').value.trim(),item=$('product').value.trim(),cents=Math.round(100*Number($('amount').value)),day=$('placed').value;
+ if(!name||!item||!ref||!emailOK(email))throw Error('Enter a name, product, valid email and order number.');
+ if(rows.some((o,j)=>j!==except&&o.ref.toLowerCase()===ref.toLowerCase()))throw Error('That order number is already used.');
+ return {name,email,item,ref,cents,day}
+}
 $('newOrder').onclick=()=>{
- let d=fields();
- modal('Record order','<p>Enter one payment or invoice. Never enter card or bank details.</p><label>Customer name<input id=buyer required maxlength=90></label><label>Email<input id=address type=email required maxlength=200></label><label>Product or service<input required id=product maxlength=130 value="'+esc(d.item)+'"></label><label>Amount due (USD)<input id=amount type=number min=0 max=9999999.99 step=.01 required value="'+esc(d.price)+'"></label><label>Unique order or invoice reference<input id=reference maxlength=80 required placeholder="INV-1001"></label>','Save pending order',rows=>{
- let ref=$('reference').value.trim(),email=$('address').value.trim().toLowerCase(),name=$('buyer').value.trim(),item=$('product').value.trim(),cents=Math.round(100*Number($('amount').value));
- if(!name||!item||!ref||!emailOK(email))throw Error('Enter a name, item, valid email and reference.');
- if(rows.some(o=>o.ref.toLowerCase()===ref.toLowerCase()))throw Error('That order reference already exists.');
- let date=stamp();return [{name,email,item,ref,cents,date,changed:date,brand:d.brand,url:'',state:'Pending'},...rows]
+ const d=fields(),today=dayText(new Date());
+ modal('Record order','<p>One payment or invoice. Never enter card or bank details.</p>'+orderFields({name:'',email:'',item:d.item,amount:d.price,ref:'',day:today}),'Save as pending',rows=>{
+ const {day,...o}=readOrder(rows),t=day&&day!==today?new Date(day+'T12:00'):new Date();
+ return [{...o,date:t.toLocaleString(),at:t.toISOString(),changed:stamp(),brand:d.brand,url:'',state:'Pending'},...rows]
  })
 };
 $('records').onclick=e=>{
@@ -87,6 +116,13 @@ $('records').onclick=e=>{
  if(a==='history'){resetSales();exactEmail=o.email.toLowerCase();$('queryOrders').value=o.email;paintSales();return}
  let info='<p><b>'+esc(o.name)+'</b><br>'+esc(o.email)+'<br>'+esc(o.ref)+' · '+esc(o.item)+' · '+usd(o.cents/100)+'</p>';
  let update=(state,url='')=>rows=>rows.map((row,j)=>j===i?{...row,state,url,changed:stamp()}:row);
+ if(a==='edit'){
+ const was=dayText(orderTime(o));
+ return modal('Edit order','<p>This changes your record only. It does not charge, refund or email anyone.</p>'+orderFields({...o,amount:(o.cents/100).toFixed(2),day:was},o.state),'Save changes',rows=>{
+ const {day,...next}=readOrder(rows,i),moved=day&&day!==was?new Date(day+'T12:00'):null;
+ return rows.map((row,j)=>j===i?{...row,...next,state:$('orderState').value,changed:stamp(),...(moved?{date:moved.toLocaleString(),at:moved.toISOString()}:{})}:row)
+ },false)
+ }
  if(a==='remove')return modal('Delete order record',info+'<p>This removes the record from this browser. It does not refund the customer. Saved cloud copies and backups keep it until you replace them.</p><label><input type=checkbox required> Permanently delete this record</label>','Delete record',rows=>rows.filter((_,j)=>j!==i));
  if(a==='forget'){
  const key=o.email.toLowerCase(),count=ordersForProject().filter(r=>r.email.toLowerCase()===key).length;

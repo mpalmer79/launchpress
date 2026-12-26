@@ -1,0 +1,113 @@
+{
+ "note": "Made by the 1.7 code. Do not edit. The hashes are of its exact output.",
+ "workspace": {
+  "projects": [
+   {
+    "idea": "Sell a hiking guide for families at $19 called Trail Notes.",
+    "brand": "Trail Notes",
+    "item": "Hiking guide",
+    "price": "19",
+    "term": "One time",
+    "who": "families",
+    "features": "",
+    "theme": "Alpine sunset",
+    "pay": "https://example.org/checkout",
+    "email": "",
+    "palette": "Ocean",
+    "paper": "#f7f4ff",
+    "typeInk": "#291c55",
+    "placement": "Photo left",
+    "lettering": "Editorial",
+    "headline": "",
+    "callout": "Get it",
+    "question": "Is it printable?",
+    "answer": "Yes.",
+    "seconds": "9",
+    "transition": "Dissolve",
+    "media": "auto",
+    "picture": "",
+    "pictureB": "",
+    "pictureC": "",
+    "cover": "0",
+    "layout": "gallery",
+    "delivery": "By email.",
+    "policy": "30 days.",
+    "goal": "5000",
+    "fee": "0",
+    "fixed": "0",
+    "variable": "0",
+    "overhead": "0",
+    "orders": "50",
+    "review": "",
+    "tested": "",
+    "sales": [
+     {
+      "ref": "INV8",
+      "name": "Sample",
+      "email": "buyer@example.org",
+      "item": "Guide",
+      "brand": "Trail Notes",
+      "date": "3/4/2026, 5:06:07 PM",
+      "url": "",
+      "changed": "3/4/2026, 5:06:07 PM",
+      "state": "Paid",
+      "cents": 1900
+     }
+    ]
+   },
+   {
+    "idea": "",
+    "brand": "Kiln & Clay",
+    "item": "Stoneware mug",
+    "price": "32",
+    "term": "One time",
+    "who": "",
+    "features": "one mug, a care card",
+    "theme": "Alpine sunset",
+    "pay": "",
+    "email": "",
+    "palette": "Theme",
+    "paper": "#f7f4ff",
+    "typeInk": "#291c55",
+    "placement": "Photo right",
+    "lettering": "Editorial",
+    "headline": "",
+    "callout": "",
+    "question": "",
+    "answer": "",
+    "seconds": "9",
+    "transition": "Dissolve",
+    "media": "custom",
+    "picture": "data:image/webp;base64,UklGRi4CAABXRUJQVlA4WAoAAAAgAAAALwAALwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggQAAAAHADAJ0BKjAAMAA+bTaYSSQioqEjiACADYlnAHYAADmppz9uAAD+7Qcv/1qZGPoxf//XAf/OA/+cB/RdQIawAAA=",
+    "pictureB": "data:image/webp;base64,UklGRioCAABXRUJQVlA4WAoAAAAgAAAALwAALwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggPAAAAHADAJ0BKjAAMAA+bTaYSKQjIqEjiACADYlnAHYAADmo9UoIAAD+rhf/ugyzhpt//+bA/bz7eeFgAAAAAA==",
+    "pictureC": "",
+    "cover": "1",
+    "layout": "gallery",
+    "delivery": "",
+    "policy": "",
+    "goal": "5000",
+    "fee": "0",
+    "fixed": "0",
+    "variable": "0",
+    "overhead": "0",
+    "orders": "50",
+    "review": "",
+    "tested": "",
+    "sales": []
+   }
+  ],
+  "active": 0
+ },
+ "output": [
+  {
+   "page": "bb4f016814bdb8a36f12567b463c76b83bf14920e60dacd5d9acc458070cd32e",
+   "poster": "f48f6ec78f68dcf6e04724c0a8a28083248f850008bca8bb226fec0dc5f53b8d",
+   "promo": "8d82f7627eb7d33c268c362043bc697cc5572286977afcfe9a7c72a773d83c48"
+  },
+  {
+   "page": "f5c3655dfd9a17fbba6ddbb1314853c825282dacadf9d79069fdf79f9c32edd5",
+   "poster": "3c314d5c22316b17e2c7e41c2e79a5720b2e83233ed557321dacf1a469bee26b",
+   "promo": "7d7546748c943b00b3282a0bbb2fba55705bbc2ee77d59122ae8a94f4a2a5cff"
+  }
+ ]
+}

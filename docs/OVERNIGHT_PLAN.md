@@ -29,15 +29,15 @@ Checked at 1360px and 390px with a candle offer.
 
 | # | Item | Done when | State |
 |---|---|---|---|
-| 1 | Six storefront designs | Each has its own type, layout and four color sets, with included, benefits, about, FAQ and closing sections. Shipped fonts are embedded. Old projects look exactly as before until changed. Works offline and at 390px. | Next |
-| 2 | Wording and parser | Ordinary sentences parse. Headlines are picked from several built only from typed facts. Units such as "per hour" are kept. | |
-| 3 | Guided first run | Sentence, then six live looks of your own page, then the editor. | |
-| 4 | New editor | Preview always visible, phone sheet, undo and redo, click the page to edit, no flicker. | |
-| 5 | Matching ads and promos | Four layouts in four sizes, drawn in the chosen design. Promo uses the same look. One ZIP holds everything. | |
-| 6 | Browser tests in Actions | Real Chromium covers first run, editing, export, phone, storage and cloud. | |
-| 7 | Photos in IndexedDB | 1.7 data moves without loss, and failure falls back to the old way. | |
-| 8 | Orders | Records can be edited, with a monthly overview. | |
-| 9 | Launch help, empty states, accessibility | Checklist items jump to the field. Keyboard and contrast checked. | |
+| 1 | Six storefront designs | Each has its own type, layout and four color sets, with included, benefits, about, FAQ and closing sections. Shipped fonts are embedded. Old projects look exactly as before until changed. Works offline and at 390px. | Done |
+| 2 | Wording and parser | Ordinary sentences parse. Headlines are picked from several built only from typed facts. Units such as "per hour" are kept. | Built, polishing |
+| 3 | Guided first run | Sentence, then six live looks of your own page, then the editor. | Built, polishing |
+| 4 | New editor | Preview always visible, phone sheet, undo and redo, click the page to edit, no flicker. | Built, polishing |
+| 5 | Matching ads and promos | Four layouts in four sizes, drawn in the chosen design. Promo uses the same look. One ZIP holds everything. | Built, polishing |
+| 6 | Browser tests in Actions | Real Chromium covers first run, editing, export, phone, storage and cloud. | Built, polishing |
+| 7 | Photos in IndexedDB | 1.7 data moves without loss, and failure falls back to the old way. | Built, polishing |
+| 8 | Orders | Records can be edited, with a monthly overview. | Built, polishing |
+| 9 | Launch help, empty states, accessibility | Checklist items jump to the field. Keyboard and contrast checked. | Built, polishing |
 
 After items 3, 6 and 9: a fresh walkthrough and a re-rank, logged below.
 
@@ -47,4 +47,14 @@ After items 3, 6 and 9: a fresh walkthrough and a re-rank, logged below.
 - **No hosting of pages.** It needs a decision about domains, abuse and sign-in that belongs to the owner.
 - **No AI service.** Wording comes from local rules, since keys and paid services are off limits.
 
+- **Drawn products instead of more stock photos.** Twenty two drawings, made in code for this project, adapt to every design and color set. No licensing risk, and a candle seller sees a candle.
+- **Mood headlines.** The first headline is a short line for the product type ("Light one and stay in."). It holds no claim. The facts sit right above and below it. "Try another" offers plainer ones.
+- **One canvas painter for ads and promos.** Stills and video cannot drift apart, and text always fits.
+- **Fonts are embedded.** Eight open fonts, about 275 KB in the app. A page carries only the ones its design uses, 30 to 100 KB.
+- **Photo references.** IndexedDB holds photos per account. If it fails, photos stay in browser storage as in 1.7.
+- **Two development packages:** `playwright` for browser tests and `axe-core` for accessibility checks. Neither ships.
+
 ## Log
+
+- Items 1 to 9 have a first complete version. A fixture written by the real 1.7 code proves old pages, ads and promos are byte for byte the same.
+- Browser tests run against the production build with a temporary database.
