@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdtemp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {engine,make,visit} from './helpers.mjs';
+import {engine,idea,make,visit} from './helpers.mjs';
 test('ads and promo draw, and the promo records',async t=>{
  const page=await visit(t);await make(page);await page.click('#ads');
  const inked=sel=>page.waitForFunction(sel=>[...document.querySelectorAll(sel)].every(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,seen=new Set();for(let i=0;i<d.length;i+=4004)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size>2}),sel);
@@ -41,4 +41,10 @@ test('when sound cannot start, the promo still saves, silent, and says so',async
  const [file]=await Promise.all([page.waitForEvent('download',{timeout:25000}),page.click('#recordMovie')]);
  await page.getByText('Saved without music, because sound could not start on this device.').waitFor();
  assert.ok(!(await readFile(await file.path())).includes('A_OPUS'),'no empty sound track')
+});
+test('leaving the promo while its sound is still waking up causes no error',async t=>{
+ const page=await visit(t);await make(page,idea,0,false);await page.click('#motion');await page.waitForFunction(()=>!document.querySelector('#playMovie').disabled);
+ // Firefox does this when the sound is slow to start.
+ await page.evaluate(()=>{const p=AudioContext.prototype,close=p.close;p.resume=function(){return new Promise((_,no)=>{this.refuse=no})};p.close=function(){this.refuse?.(Error('Closed before resume completed'));window.refused=true;return close.call(this)}});
+ await page.click('#playMovie');await page.click('#plan');await page.waitForFunction(()=>window.refused);await page.waitForTimeout(100);
 });

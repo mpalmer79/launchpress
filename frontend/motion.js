@@ -102,10 +102,10 @@ function motionPanel(d){
  const names=modern?model.scenes.map((s,i)=>s==='list'?'Details':s==='range'?'Products':s==='quote'?'Words':i?'Offer':'Intro'):['Intro','Details','Offer'];
  const size=formats[formatIndex][0].toLowerCase();stage.painted='';
  stage.className='motionView';
- stage.innerHTML='<div class="movie"><canvas id=screen width="'+model.w+'" height="'+model.h+'" role=img aria-label="Promo preview"></canvas></div><div class="movieTools">'+(modern?adPicker(d):'')+'<label>Size<select id=movieSize>'+formats.map(([name,w,h],i)=>'<option value="'+i+'" '+(i===formatIndex?'selected':'')+'>'+name+' · '+w+' × '+h+'</option>').join('')+'</select></label><div class=row><button id=playMovie>Play</button><span id=elapsed></span></div><input aria-label="Preview position" type=range min=0 step=.01 max="'+model.duration+'" id=scrub><div class=sceneButtons>'+names.map(n=>'<button type=button>'+n+'</button>').join('')+'</div><button class=primary id=recordMovie>Save video</button><button id=htmlMovie>Save animated HTML</button><small id=movieStatus role=status>Loading preview…</small></div>';
- const canvas=$('screen'),play=$('playMovie'),record=$('recordMovie'),status=$('movieStatus'),slider=$('scrub');
+ stage.innerHTML='<div class="movie going"><canvas id=screen width="'+model.w+'" height="'+model.h+'" role=img aria-label="Promo preview"></canvas><i aria-hidden=true><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></i></div><div class="movieTools">'+(modern?adPicker(d):'')+'<label>Size<select id=movieSize>'+formats.map(([name,w,h],i)=>'<option value="'+i+'" '+(i===formatIndex?'selected':'')+'>'+name+' · '+w+' × '+h+'</option>').join('')+'</select></label><div class=row><button id=playMovie>Play</button><span id=elapsed></span></div><input aria-label="Preview position" type=range min=0 step=.01 max="'+model.duration+'" id=scrub><div class=sceneButtons>'+names.map(n=>'<button type=button>'+n+'</button>').join('')+'</div><button class=primary id=recordMovie>Save video</button><button id=htmlMovie>Save animated HTML</button><small id=movieStatus role=status>Loading preview…</small></div>';
+ const canvas=$('screen'),movie=stage.firstChild,play=$('playMovie'),record=$('recordMovie'),status=$('movieStatus'),slider=$('scrub');
  let stopped=false,raf=0,rec,stream,time=still,playing=false,images;
- function halt(){playing=false;sound?.stop();cancelAnimationFrame(raf);play.textContent='Play'}
+ function halt(){playing=false;sound?.stop();cancelAnimationFrame(raf);play.textContent='Play';movie.classList.remove('going')}
  function endStream(){stream?.getTracks().forEach(t=>t.stop())}
  disposeMotion=()=>{stopped=true;halt();if(rec?.state==='recording')rec.stop();endStream();sound?.close()};
  $('movieSize').onchange=e=>{formatIndex=Number(e.target.value);render()};
@@ -119,7 +119,7 @@ function motionPanel(d){
  function start(recording){
  // A recording has its music running already, so only a preview starts over.
  if(!recording){halt();sound?.start(time)}
- playing=true;play.textContent='Pause';
+ playing=true;play.textContent='Pause';movie.classList.add('going');
  const offset=performance.now()-time*1000;
  function loop(now){
  if(stopped)return;
@@ -130,11 +130,11 @@ function motionPanel(d){
  raf=requestAnimationFrame(loop)
  }
  (modern?readyModel(model):loadFrames(model)).then(imgs=>{
- if(stopped)return;images=imgs;frame(time);locked(false);record.disabled=!mime;
+ if(stopped)return;images=imgs;frame(time);locked(false);movie.classList.remove('going');movie.onclick=()=>play.click();record.disabled=!mime;
  status.textContent=mime?'Saves as '+(mime.includes('mp4')?'MP4':'WebM')+', '+(sound?'with music':'with no sound')+'. Keep this tab open while it records.':'Recording unavailable in this browser. Use animated HTML.';
  play.onclick=()=>{if(playing)return halt();if(time>=model.duration||time===still)frame(0);start(false)};
- slider.oninput=()=>{halt();frame(+slider.value)};
- stage.querySelectorAll('.sceneButtons button').forEach((b,i)=>b.onclick=()=>{halt();frame((i+.5)*model.duration/names.length)});
+ slider.oninput=()=>{halt();movie.classList.add('going');frame(+slider.value)};
+ stage.querySelectorAll('.sceneButtons button').forEach((b,i)=>b.onclick=()=>{halt();movie.classList.add('going');frame((i+.5)*model.duration/names.length)});
  record.onclick=async()=>{
  if(rec?.state==='recording'){halt();rec.onstop=null;rec.stop();finish('Recording cancelled.');return}
  function finish(msg){endStream();locked(false);status.textContent=msg;record.textContent='Save video'}

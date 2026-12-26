@@ -39,6 +39,10 @@
 
 ### Fixed
 
+- Leaving the promo just after pressing Play no longer causes a hidden error in Firefox.
+- On phones, new Atelier, Nocturne and Market pages show the product before the order button, so buyers see it without scrolling. The price and button stay in the bar at the bottom.
+- On phones, the promo comes before its settings, the settings are no longer cut off, and the Edit button no longer covers the page's order button. Tap the promo to play it.
+- The sample phones on the first screen fit beside the sentence instead of running under the button and off the edge.
 - The launch kit has the list ad when you sell several products and list nothing as included.
 - Photos can be added in browsers that cannot make WebP pictures, such as Safari. They are kept as JPEG.
 
