@@ -109,3 +109,9 @@ test('a page in another language works from the switch to the order email',async
  const read=await page.evaluate(t=>readEmail(t),mail.searchParams.get('body'));assert.deepEqual([read.total,read.name,read.items.length],['54','Ana',2]);
  await page.reload();assert.equal(await page.inputValue('#language'),'es')
 });
+test('a Spanish sentence makes a Spanish shop, and switching the language moves our headline but not theirs',async t=>{
+ const page=await visit(t,{width:390,height:844});await fits(page);await page.fill('#wIdea','Vendo velas de soja por 24 \u20ac cada una, llamadas Casa Lumbre. Incluyen tres aromas y una caja.');await page.click('#wGo');
+ await page.frameLocator('#wLooks iframe >> nth=0').getByText('Enciende una y quédate en casa.').first().waitFor({state:'attached'});await page.locator('#wLooks button').first().click();await page.locator('#welcome').waitFor({state:'hidden'});
+ assert.equal(await page.inputValue('#language'),'es');await page.evaluate(()=>openPanel('words'));await page.selectOption('#language','fr');assert.equal(await page.inputValue('#headline'),'Allumez-en une et restez chez vous.');
+ await page.fill('#headline','Mis velas');await page.selectOption('#language','de');assert.equal(await page.inputValue('#headline'),'Mis velas')
+});

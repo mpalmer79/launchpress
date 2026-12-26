@@ -28,6 +28,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `frontend/scenes.js` | Drawn scenes holding the printed pieces |
 | `frontend/season.js` | Garland and greeting for holidays and seasons |
 | `frontend/words.js` | The words Launchpress adds, in seven languages, and how each writes prices |
+| `frontend/tongues.js` | Reads a first sentence typed in Spanish, French, German, Italian, Portuguese or Dutch |
 | `frontend/basket.js` | Email order form on the page, customer quotes, social links |
 | `frontend/retouch.js` | Better light and background removal for photos, on the device |
 | `frontend/week.js` | Seven days of posts, calendar file and week ZIP |
@@ -46,7 +47,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Things that will bite you
 
-- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `templates`, `basket`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `week`, `studio`, `cloud`, `files`, `passkey`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
+- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `tongues`, `templates`, `basket`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `week`, `studio`, `cloud`, `files`, `passkey`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
 - `ids` in `app.js` is extended in `studio.js`. Every id is a saved project field and needs a matching element. New fields need a default so older backups still import, plus an input listener.
 - A project without a `template` is "Classic" and must keep its exact 1.7 output. `tests/fixtures/workspace-1.7.json` proves it. Never edit that file.
 - `drawPromo`, `drawStudio`, `drawMovie`, `loadFonts`, `loadFrames`, `composeSound`, `soundPlayer` and `basketOrder` are copied into exported HTML with `toString()`. They must not use outside variables.
@@ -76,7 +77,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 ## Known limits, in suggested order
 
 1. Launchpress does not host pages. Sellers must put the file online themselves.
-2. The parser reads English only, and prices are written the English way (€1,200.50) in every currency.
+2. The first sentence is read in seven Latin-script languages, best in English. The editor itself is in English only.
 3. The embedded fonts cover Latin letters. Other scripts fall back to system fonts.
 4. On OpenAI Sites there is no total storage cap per user for private files (8 MB per file) or custom photos (500 KB per photo). A site of your own has caps, set in `own-site.json`.
 5. Browsers without H.264 recording save promos as WebM, which some apps do not accept.
