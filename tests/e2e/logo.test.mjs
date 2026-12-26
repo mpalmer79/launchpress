@@ -8,7 +8,7 @@ for(const [name,type,safari] of [['a browser that makes WebP','webp',false],['Sa
  if(safari)await page.evaluate(()=>{const was=HTMLCanvasElement.prototype.toDataURL;HTMLCanvasElement.prototype.toDataURL=function(kind,q){return was.call(this,kind==='image/webp'?'image/png':kind,q)}});
  const file={name:'logo.png',mimeType:'image/png',buffer:await wordmark(page)},frame=await make(page);
  await page.setInputFiles('#uploadLogo',file);await page.getByText('Your logo is on everything now.').waitFor();
- const img=frame.locator('header .brand img');assert.ok((await img.getAttribute('src')).startsWith('data:image/'+type));
+ const img=frame.locator('header .brand img.own');assert.ok((await img.getAttribute('src')).startsWith('data:image/'+type));
  assert.equal(await frame.locator('header .brand').textContent(),'','a wide logo replaces the name');assert.equal(await img.getAttribute('alt'),'Ember & Oak');
  const [w,h]=await img.evaluate(i=>[i.naturalWidth,i.naturalHeight]);assert.ok(Math.abs(w/h-800/120)<.1,'empty edges are cut away');await accessible(page,'logo');
  if(safari){await page.setInputFiles('#uploadPhoto',file);await page.waitForFunction(()=>$('picture').value.startsWith('data:image/jpeg'))}
