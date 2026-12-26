@@ -15,6 +15,8 @@ function decode(text,most=2000){
 const random=size=>encode(crypto.getRandomValues(new Uint8Array(size)));
 const sha=async data=>new Uint8Array(await crypto.subtle.digest('SHA-256',data));
 const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+// How much one account can keep, and how many accounts there can be. own-site.json can change these.
+const limits={FILE_MB:250,PHOTO_MB:100,ACCOUNTS:100};
 class Refused extends Error{constructor(status,message='',code=''){super(message);this.status=status;this.code=code}}
 const cookie=(value,age)=>cookieName+'='+value+'; Path=/; Max-Age='+age+'; HttpOnly; Secure; SameSite=Lax';
 
@@ -102,10 +104,12 @@ async function account(request,env,origin,session){
  // Open to anyone.
  if(['start','create','enter','code'].includes(action)&&env.LIMIT&&!(await env.LIMIT.limit({key:request.headers.get('cf-connecting-ip')||'none'})).success)throw new Refused(429,'Too many tries. Wait a minute, then try again.');
  if(action==='start'&&body.kind==='enter')return reply({challenge:await newChallenge(db,'enter'),site});
- if(action==='start'&&body.kind==='create'){const owner='lp_'+random(18);return reply({challenge:await newChallenge(db,'create',owner),site,user:encode(bytes(owner)),known:[]})}
+ const full=async()=>{if((await db.prepare('SELECT COUNT(*) AS n FROM accounts').bind().first()).n>=env.ACCOUNTS)throw new Refused(403,'New accounts are closed right now.')};
+ if(action==='start'&&body.kind==='create'){await full();const owner='lp_'+random(18);return reply({challenge:await newChallenge(db,'create',owner),site,user:encode(bytes(owner)),known:[]})}
  if(action==='create'){
  const {owner,row}=await newPasskey(db,origin,body,'create'),codes=await freshCodes(db,owner);
- await db.batch([db.prepare('INSERT INTO accounts(id,created) VALUES (?,?)').bind(owner,Date.now()),row,...codes.rows]);
+ // Past the limit the id is empty, which the table refuses, and then none of the batch is written.
+ try{await db.batch([db.prepare('INSERT INTO accounts(id,created) SELECT CASE WHEN (SELECT COUNT(*) FROM accounts)<? THEN ? END,?').bind(env.ACCOUNTS,owner,Date.now()),row,...codes.rows])}catch(e){await full();throw e}
  return reply({codes:codes.list},201,await openSession(db,owner))
  }
  if(action==='enter'){
@@ -156,7 +160,9 @@ async function account(request,env,origin,session){
  return reply({},400)
 }
 // Every request to a site of your own comes through here. Whoever a visitor claims to be is thrown away first.
-export async function guard(request,env,app){
+export async function guard(request,given,app){
+ // A missing or broken limit falls back to the default, never to no limit.
+ const env={...given,...Object.fromEntries(Object.entries(limits).map(([k,n])=>[k,Number.isSafeInteger(Number(given[k]))&&Number(given[k])>=(k==='ACCOUNTS'?0:1)&&given[k]!==''?Number(given[k]):n]))};
  let origin='';try{const url=new URL(env.ORIGIN);origin=url.protocol==='https:'||url.hostname==='localhost'?url.origin:''}catch{}
  if(!origin||!env.DB)return new Response('This site is not set up yet. See docs/OWN_SITE.md.',{status:503,headers});
  const url=new URL(request.url),api=url.pathname.startsWith('/api/');

@@ -1,6 +1,9 @@
 // The passkey sign-in for a site of your own, against real SQL and a passkey made here with Web Crypto.
 import {guard} from '../worker/passkeys.mjs';
 import {workspace} from '../worker/storage.mjs';
+import {files} from '../worker/files.mjs';
+import {photos} from '../worker/photos.mjs';
+import {createHash} from 'node:crypto';
 import {accountTag} from '../worker/account.mjs';
 import {softKey} from './softkey.mjs';
 import {DatabaseSync} from 'node:sqlite';
@@ -12,9 +15,9 @@ function site(more={}){
  const sqlite=new DatabaseSync(':memory:');for(const f of readdirSync('drizzle').filter(x=>x.endsWith('.sql')).sort())sqlite.exec(readFileSync('drizzle/'+f,'utf8'));
  const DB={prepare(sql){const st=sqlite.prepare(sql),make=args=>({first:async()=>st.get(...args)??null,all:async()=>({results:st.all(...args)}),run:async()=>({meta:st.run(...args)}),now:()=>/^SELECT/.test(sql)?{results:st.all(...args)}:{meta:st.run(...args)}});return {...make([]),bind:(...args)=>make(args)}},
  async batch(list){sqlite.exec('BEGIN');try{const out=list.map(s=>s.now());sqlite.exec('COMMIT');return out}catch(e){sqlite.exec('ROLLBACK');throw e}}};
- const objects=new Map(),BUCKET={objects,put:async(k,v)=>objects.set(k,v),delete:async k=>[k].flat().forEach(x=>objects.delete(x)),list:async({prefix})=>({objects:[...objects.keys()].filter(k=>k.startsWith(prefix)).map(key=>({key,uploaded:0}))})};
+ const objects=new Map(),BUCKET={objects,put:async(k,v)=>objects.set(k,v),delete:async k=>[k].flat().forEach(x=>objects.delete(x)),list:async({prefix})=>({objects:[...objects.keys()].filter(k=>k.startsWith(prefix)).map(key=>({key,uploaded:0,size:objects.get(key).byteLength}))})};
  const env={DB,BUCKET,ORIGIN,...more},seen=[];
- const app=async(request,env)=>{seen.push(request);return new URL(request.url).pathname==='/api/workspace'?workspace(request,env.DB,env.BUCKET):new Response('<meta name=signin content="">',{headers:{'Content-Type':'text/html','Content-Security-Policy':"default-src 'none'"}})};
+ const app=async(request,env)=>{seen.push(request);const path=new URL(request.url).pathname;if(path==='/api/products')return files(request,env);if(path==='/api/photos')return photos(request,env.BUCKET,env);return path==='/api/workspace'?workspace(request,env.DB,env.BUCKET):new Response('<meta name=signin content="">',{headers:{'Content-Type':'text/html','Content-Security-Policy':"default-src 'none'"}})};
  return {sqlite,env,seen,objects,fetch:(path,init={})=>guard(new Request(ORIGIN+path,init),env,app)}
 }
 // One browser: it keeps its cookie and, like the real page, sends the tag of the account it was loaded for.
@@ -98,4 +101,23 @@ test('one address only, nothing without setup, and the page knows it has passkey
  for(const env of [{},{...s.env,ORIGIN:undefined},{...s.env,ORIGIN:'http://shop.example'},{...s.env,DB:undefined}])assert.equal((await go(ORIGIN+'/',env)).status,503);
  const moved=await go('https://launchpress.example.workers.dev/',s.env);assert.deepEqual([moved.status,moved.headers.get('location')],[308,ORIGIN+'/']);assert.equal((await go('https://other.example/api/workspace',s.env)).status,421);
  const page=await s.fetch('/');assert.equal(await page.text(),'<meta name=signin content=passkey>');assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.ok(page.headers.get('strict-transport-security'));assert.ok(readFileSync('frontend/index.html','utf8').includes('<meta name=signin content="">'))
+});
+test('each account has its own room for files, even when uploads arrive together',async()=>{
+ const s=site({FILE_MB:'1'}),ana=person(s),bo=person(s);await ana.make(await softKey());await bo.make(await softKey());
+ const send=async(me,method='POST',id='')=>s.fetch('/api/products'+id,{method,...method==='POST'&&{body:new Uint8Array(400000)},headers:{'x-launchpress':'1','x-launchpress-account':await accountTag(me.owner),cookie:me.cookie,'content-length':'400000','x-filename':'a.pdf','x-offer':'Guide'}});
+ assert.deepEqual((await Promise.all([1,2,3,4].map(()=>send(ana)))).map(r=>r.status).sort(),[201,201,507,507]);assert.equal(s.objects.size,2,'refused files are not kept');assert.equal((await send(bo)).status,201);
+ const list=await send(ana,'GET');assert.equal(list.headers.get('x-room'),'1000000');await send(ana,'DELETE','?id='+(await list.json())[0].id);assert.equal((await send(ana)).status,201)
+});
+test('each account has its own room for photos, and a stored photo can be sent again',async()=>{
+ const s=site({PHOTO_MB:'1'}),ana=person(s);await ana.make(await softKey());
+ const send=async seed=>{const b=Buffer.alloc(400000,seed);b.write('RIFF',0,'latin1');b.write('WEBP',8,'latin1');return (await s.fetch('/api/photos?id='+createHash('sha256').update(b).digest('hex'),{method:'PUT',body:b,headers:{'x-launchpress':'1','x-launchpress-account':await accountTag(ana.owner),cookie:ana.cookie,'content-length':'400000'}})).status};
+ assert.deepEqual([await send(1),await send(2),await send(3),await send(1)],[201,201,507,201])
+});
+test('sign-ups stop at the limit, leave nothing behind, and members still get in',async()=>{
+ const s=site({ACCOUNTS:'1'}),key=await softKey(),ana=person(s),late=person(s),extra=await softKey(),{challenge,user}=await late.call('start',{kind:'create'});
+ assert.equal((await ana.make(key)).status,201);assert.equal((await late.call('create',await extra.create({challenge,user,origin:ORIGIN}))).status,403);assert.equal((await late.call('start',{kind:'create'})).status,403);
+ for(const [t,n] of [['accounts',1],['passkeys',1],['codes',8],['sessions',1]])assert.equal(s.sqlite.prepare('SELECT COUNT(*) AS n FROM '+t).get().n,n,t);assert.equal((await person(s).enter(key)).status,200);
+ // Closed means closed, and a setting that makes no sense never means no limit.
+ assert.equal((await person(site({ACCOUNTS:'0'})).call('start',{kind:'create'})).status,403);
+ for(const v of [undefined,'','lots','-5']){const odd=site({ACCOUNTS:v,FILE_MB:v});let seen;await guard(new Request(ORIGIN+'/'),odd.env,async(r,env)=>{seen=env;return new Response('')});assert.deepEqual([seen.ACCOUNTS,seen.FILE_MB],[100,250],String(v))}
 });

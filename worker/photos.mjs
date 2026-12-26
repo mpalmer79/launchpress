@@ -7,7 +7,7 @@ const day=86400000;
 // The first bytes say what a picture really is. Safari sends JPEG and PNG, because it cannot make WebP.
 const imageType=text=>text.startsWith('RIFF')&&text.slice(8,12)==='WEBP'?'image/webp':text.startsWith('\xff\xd8\xff')?'image/jpeg':text.startsWith('\x89PNG\r\n\x1a\n')?'image/png':'';
 const first=data=>String.fromCharCode(...new Uint8Array(data.slice(0,12)));
-export async function photos(request,bucket){
+export async function photos(request,bucket,env={}){
  const owner=request.headers.get('oai-authenticated-user-id');
  if(!owner)return reply({error:'Sign in to use cloud storage.'},401);
  if(request.headers.get('x-launchpress')!=='1'||!['same-origin',null].includes(request.headers.get('sec-fetch-site')))return reply({},403);
@@ -30,6 +30,9 @@ export async function photos(request,bucket){
   if(data.byteLength!==size||!imageType(first(data)))return reply({},400);
   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',data))].map(b=>b.toString(16).padStart(2,'0')).join('');
   if(hash!==id)return reply({},400);
+  // Sending a stored photo again is always fine. It takes no more room, and it protects the photo from cleanup.
+  const room=Number(env.PHOTO_MB)*1000000;
+  if(room){const stored=await listPhotos(bucket,owner);if(!stored.some(o=>o.id===id)&&stored.reduce((n,o)=>n+o.size,0)+size>room)return reply({error:'Photo space is full.'},507)}
   await bucket.put(key,data);
   return reply({id},201)
  }catch{return reply({error:'Photo storage unavailable.'},503)}
@@ -44,7 +47,7 @@ export async function listPhotos(bucket,owner){
  let cursor;
  do{
   const page=await bucket.list({prefix,cursor});
-  found.push(...page.objects.map(o=>({key:o.key,id:o.key.slice(prefix.length),uploaded:+o.uploaded})));
+  found.push(...page.objects.map(o=>({key:o.key,id:o.key.slice(prefix.length),uploaded:+o.uploaded,size:o.size||0})));
   cursor=page.truncated?page.cursor:undefined
  }while(cursor);
  return found

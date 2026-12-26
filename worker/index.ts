@@ -53,7 +53,7 @@ const worker={
   const path=new URL(request.url).pathname;
   if(path==='/api/products')return files(request,env);
   if(path==='/api/workspace')return workspace(request,env.DB,env.BUCKET);
-  if(path==='/api/photos')return photoFiles(request,env.BUCKET);
+  if(path==='/api/photos')return photoFiles(request,env.BUCKET,env);
   const file=assets.get(path);
   if(!file)return new Response('Not found',{status:404});
   const [body,type]=file;

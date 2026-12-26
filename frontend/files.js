@@ -3,12 +3,13 @@ async function fileRequest(id='',options={}){
  if(res.redirected||!res.ok)throw Error((await res.json().catch(()=>({}))).error||'Sign in and retry.');
  return res
 }
-async function catalog(){return (await fileRequest()).json()}
+let fileRoom=0;
+async function catalog(){const res=await fileRequest();fileRoom=Number(res.headers.get('X-Room'))||0;return res.json()}
 async function reloadVault(){
  $('fileList').replaceChildren();
  try{
  const rows=await catalog();
- $('fileStatus').textContent=rows.length?'Only you can access these files.':'No files yet. Add your first digital product.';
+ $('fileStatus').textContent=rows.length?'Only you can access these files.'+(fileRoom?' '+(rows.reduce((n,f)=>n+f.bytes,0)/1000000).toFixed(1)+' of '+fileRoom/1000000+' MB used.':''):'No files yet. Add your first digital product.';
  for(let f of rows){
  const box=document.createElement('div');box.className='record';
  box.innerHTML='<b>'+esc(f.label)+'</b><small>'+esc(f.filename)+' • '+(f.bytes/1000000).toFixed(2)+' MB • '+esc(new Date(f.created).toLocaleDateString())+'</small><button>Download</button> <button>Remove</button>';

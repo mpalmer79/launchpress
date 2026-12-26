@@ -2,5 +2,8 @@
   "name": "launchpress",
   "domain": "app.example.com",
   "database": "paste the database id here",
-  "bucket": "launchpress"
+  "bucket": "launchpress",
+  "accounts": 100,
+  "fileMB": 250,
+  "photoMB": 100
 }
