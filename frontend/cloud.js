@@ -7,6 +7,7 @@ async function cloudFetch(url,type,method,body){
  if(res.status===412)throw Error('You are signed in to a different account than this page. Reload before using cloud storage.');
  if(res.status===413)throw Error('This workspace exceeds 1.5 MB, not counting photos. Download a private backup instead.');
  if(res.status===507)throw Error('Your photo space is full, so nothing was saved. Remove some photos and save again. Photos you no longer use make room after that save, or a day later if they are new.');
+ if(res.status===402)throw Error('Saving to your private account is part of the plan. Open Plan in the menu. Your pages are still in this browser.');
  if(res.status===401||res.redirected)throw Error('Sign in to Launchpress to use your cloud copy.');
  if(!res.ok)throw Object.assign(Error('Cloud storage unavailable. Check your connection and try again.'),{code:res.status});
  return res

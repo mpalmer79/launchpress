@@ -1,7 +1,7 @@
 // Runs the browser tests against the production build, with its own temporary database and files.
 // Never touches the .wrangler/state used by `npm run dev`. Build first.
 import {spawn,execFile} from 'node:child_process';
-import {existsSync,mkdtempSync,readdirSync,rmSync} from 'node:fs';
+import {existsSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import {createServer} from 'node:net';
@@ -9,6 +9,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {promisify} from 'node:util';
 import {ownSite} from '../../scripts/own-site.mjs';
+import {fakePaddle} from '../paddle.mjs';
 const config='dist/server/wrangler.json',base=['--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js'];
 if(!existsSync(config)){console.error('Run npm run build first.');process.exit(1)}
 const state=mkdtempSync(join(tmpdir(),'launchpress-e2e-'));
@@ -27,9 +28,13 @@ async function serve(config,name,extra=[],secure=false){
 try{
  // The site as OpenAI Sites runs it, and the build for a site of your own with its passkey sign-in.
  // WebKit keeps no secure cookies on plain http, so it gets a test certificate.
- const [main,own]=await Promise.all([serve(config,'sites'),ownSite({},join(state,'own')).then(file=>serve(file,'own-data',['--var','ORIGIN:{url}'],process.env.E2E_BROWSER==='webkit'))]);
+ // The third one sells a plan. Its Paddle is a stand-in on this machine, so the address is swapped in the built file. The product has no setting for that.
+ const secure=process.env.E2E_BROWSER==='webkit',paddle=fakePaddle(),desk=http.createServer(async(q,a)=>{let body='';for await(const part of q)body+=part;const r=paddle.answer(q.method,q.url,q.headers.authorization,body?JSON.parse(body):undefined);a.writeHead(r.status,{'Content-Type':'application/json'}).end(JSON.stringify(r.body))});
+ await new Promise(done=>desk.listen(0,'127.0.0.1',done));const deskUrl='http://127.0.0.1:'+desk.address().port;
+ const sell=async()=>{const file=await ownSite({},join(state,'paid')),js=join(state,'paid','index.js'),code=readFileSync(js,'utf8'),swapped=code.replace('https://sandbox-api.paddle.com',deskUrl);if(swapped===code)throw Error('The Paddle address moved.');writeFileSync(js,swapped);return serve(file,'paid-data',['--var','ORIGIN:{url}','--var','PADDLE_PRICE:pri_plan','--var','PADDLE_TOKEN:test_token','--var','PADDLE_KEY:pdl_sdbx_key'],secure)};
+ const [paid,main,own]=await Promise.all([sell(),serve(config,'sites'),ownSite({},join(state,'own')).then(file=>serve(file,'own-data',['--var','ORIGIN:{url}'],secure))]);
  const names=process.argv.slice(2),files=readdirSync('tests/e2e').filter(f=>f.endsWith('.test.mjs')&&(!names.length||names.some(n=>f.includes(n)))).map(f=>'tests/e2e/'+f);
- code=await new Promise(done=>spawn(process.execPath,['--test','--test-concurrency='+(process.env.E2E_BROWSER==='webkit'?1:process.env.CI?2:4),...files],{stdio:'inherit',env:{...process.env,E2E_URL:'http://127.0.0.1:'+main.port,E2E_OWN_URL:own.url}}).on('exit',done))
+ code=await new Promise(done=>spawn(process.execPath,['--test','--test-concurrency='+(process.env.E2E_BROWSER==='webkit'?1:process.env.CI?2:4),...files],{stdio:'inherit',env:{...process.env,E2E_URL:'http://127.0.0.1:'+main.port,E2E_OWN_URL:own.url,E2E_PAID_URL:paid.url,E2E_PADDLE:deskUrl}}).on('exit',done))
 }catch(e){console.error(e.message)}
 finally{await Promise.all(servers.filter(s=>s.exitCode===null).map(s=>{const gone=new Promise(r=>s.on('exit',r));s.kill();return Promise.race([gone,new Promise(r=>setTimeout(r,4000))])}));rmSync(state,{recursive:true,force:true})}
 process.exit(code??1);

@@ -1,4 +1,5 @@
-import {accountTag} from './account.mjs';
+import {accountTag,Refused} from './account.mjs';
+import {checkout,hasBilling,hasPlan,planCall,stopPlans} from './billing.mjs';
 import {listPhotos,removePhotos} from './photos.mjs';
 // Sign-in for a site of your own: passkeys, backup codes and sessions, all in D1. No password, email or name is kept.
 // worker/own.ts puts this in front of the app. The app itself still reads one owner header, which only guard() may set.
@@ -17,7 +18,6 @@ const sha=async data=>new Uint8Array(await crypto.subtle.digest('SHA-256',data))
 const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 // How much one account can keep, and how many accounts there can be. own-site.json can change these.
 const limits={FILE_MB:250,PHOTO_MB:100,ACCOUNTS:100};
-class Refused extends Error{constructor(status,message='',code=''){super(message);this.status=status;this.code=code}}
 const cookie=(value,age)=>cookieName+'='+value+'; Path=/; Max-Age='+age+'; HttpOnly; Secure; SameSite=Lax';
 
 // Only a hash of the session is stored, so a leaked database cannot be used to sign in.
@@ -102,7 +102,8 @@ async function account(request,env,origin,session){
  const body=await request.json().catch(()=>null),action=body?.do;if(!body||typeof action!=='string')return reply({},400);
  const site={name:'Launchpress',id:new URL(origin).hostname};
  // Open to anyone.
- if(['start','create','enter','code'].includes(action)&&env.LIMIT&&!(await env.LIMIT.limit({key:request.headers.get('cf-connecting-ip')||'none'})).success)throw new Refused(429,'Too many tries. Wait a minute, then try again.');
+ if(['start','create','enter','code','price'].includes(action)&&env.LIMIT&&!(await env.LIMIT.limit({key:request.headers.get('cf-connecting-ip')||'none'})).success)throw new Refused(429,'Too many tries. Wait a minute, then try again.');
+ if(action==='price')return reply(await planCall(action,env));
  if(action==='start'&&body.kind==='enter')return reply({challenge:await newChallenge(db,'enter'),site});
  const full=async()=>{if((await db.prepare('SELECT COUNT(*) AS n FROM accounts').bind().first()).n>=env.ACCOUNTS)throw new Refused(403,'New accounts are closed right now.')};
  if(action==='start'&&body.kind==='create'){await full();const owner='lp_'+random(18);return reply({challenge:await newChallenge(db,'create',owner),site,user:encode(bytes(owner)),known:[]})}
@@ -132,6 +133,7 @@ async function account(request,env,origin,session){
  return reply({passkeys:keys.results,codes:left.results[0].n})
  }
  if(action==='leave'){await db.prepare('DELETE FROM sessions WHERE '+(body.everywhere?'owner=?':'id=?')).bind(body.everywhere?owner:session.id).run();return reply({},200,cookie('',0))}
+ if(['plan','buy','manage'].includes(action))return reply(await planCall(action,env,owner));
  // Changes that could lock someone out need a sign-in from the last ten minutes.
  if(Date.now()-session.created>recent)throw new Refused(403,'Confirm that it is you first.','again');
  if(action==='start'&&body.kind==='add'){
@@ -148,17 +150,20 @@ async function account(request,env,origin,session){
  }
  if(action==='codes'){const codes=await freshCodes(db,owner);await db.batch(codes.rows);return reply({codes:codes.list})}
  if(action==='erase'){
- // Files go first. If that fails the account is still there, and the person can try again.
+ // A paid plan stops first, then files go. If that fails the account is still there, and the person can try again.
  if(!env.BUCKET)throw new Refused(503);
+ await stopPlans(env,owner);
  const files=(await db.prepare('SELECT id FROM products WHERE owner=?').bind(owner).all()).results.map(r=>r.id);
  for(let i=0;i<files.length;i+=1000)await env.BUCKET.delete(files.slice(i,i+1000));
  await removePhotos(env.BUCKET,await listPhotos(env.BUCKET,owner));
  // Owner names are random and never given out twice, so no stale device can match the workspace row later.
- await db.batch(wipe(db,owner,['products','workspace','codes','challenges','passkeys','sessions','accounts']));
+ await db.batch(wipe(db,owner,['checkouts','plans','products','workspace','codes','challenges','passkeys','sessions','accounts']));
  return reply({},200,cookie('',0))
  }
  return reply({},400)
 }
+// Adding to the cloud needs the plan where there is one. Reading and deleting never do, so nobody is locked out of their own work.
+const paidCalls=['PUT /api/workspace','PUT /api/photos','POST /api/products'];
 // Every request to a site of your own comes through here. Whoever a visitor claims to be is thrown away first.
 export async function guard(request,given,app){
  // A missing or broken limit falls back to the default, never to no limit.
@@ -173,6 +178,8 @@ export async function guard(request,given,app){
  try{
  const session=api||page?await readSession(request,env.DB):null;
  if(url.pathname==='/api/account')return await account(request,env,origin,session);
+ const billing=hasBilling(env),payment=billing&&request.method==='GET'?checkout(url.pathname,env):null;if(payment)return payment;
+ if(billing&&session&&paidCalls.includes(request.method+' '+url.pathname)&&!await hasPlan(env,session.owner))return reply({error:'Saving to your private account is part of the plan. Open Plan in the menu.'},402);
  if(session)clean.set(ownerHeader,session.owner);
  const res=await app(new Request(request,{headers:clean}),env),out=new Headers(res.headers);
  out.set('Strict-Transport-Security','max-age=31536000');
@@ -180,7 +187,8 @@ export async function guard(request,given,app){
  out.set('Content-Security-Policy',(out.get('Content-Security-Policy')||"default-src 'none'")+"; frame-ancestors 'none'");
  // Someone who keeps coming back stays signed in.
  if(session&&session.expires-Date.now()<sessionDays*day/2){await env.DB.prepare('UPDATE sessions SET expires=? WHERE id=?').bind(Date.now()+sessionDays*day,session.id).run();out.set('Set-Cookie',cookie(session.token,sessionDays*86400))}
- return new Response((await res.text()).replace('<meta name=signin content="">','<meta name=signin content=passkey>'),{status:res.status,headers:out})
+ const html=(await res.text()).replace('<meta name=signin content="">','<meta name=signin content=passkey>');
+ return new Response(billing?html.replace('<meta name=plan content="">','<meta name=plan content='+(session&&await hasPlan(env,session.owner)?'paid':'free')+'>'):html,{status:res.status,headers:out})
  }catch(e){
  if(e instanceof Refused)return reply({error:e.message||'That did not work. Try again.',...(e.code?{code:e.code}:{})},e.status);
  return api?reply({error:'Sign-in is unavailable. Try again.'},503):new Response('Launchpress is unavailable. Try again in a minute.',{status:503,headers})

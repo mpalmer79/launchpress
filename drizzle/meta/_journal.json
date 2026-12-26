@@ -22,6 +22,13 @@
       "when": 1798301479991,
       "tag": "0002_huge_daredevil",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798310154480,
+      "tag": "0003_paid_plans",
+      "breakpoints": true
     }
   ]
 }

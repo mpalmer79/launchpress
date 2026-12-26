@@ -62,7 +62,7 @@ The shipped fonts are open. Their notices are in [docs/FONTS.md](docs/FONTS.md).
 
 Built for OpenAI Sites, which signs users in and sets the `oai-authenticated-user-id` header. **The API trusts that header.** On any other host, anyone could forge it and read another user's customers and files. Never put that build anywhere else.
 
-For your own domain on Cloudflare there is a separate build with a passkey sign-in. See [docs/OWN_SITE.md](docs/OWN_SITE.md).
+For your own domain on Cloudflare there is a separate build with a passkey sign-in. See [docs/OWN_SITE.md](docs/OWN_SITE.md). It can sell a plan through Paddle, in test mode only for now: [docs/BILLING.md](docs/BILLING.md).
 
 Hosting details from the original starter are in [docs/openai-sites.md](docs/openai-sites.md).
 

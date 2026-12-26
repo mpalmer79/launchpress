@@ -77,3 +77,4 @@ After items 3, 6 and 9: a fresh walkthrough and a re-rank, logged below.
 - Sales use only a normal price and a last day the seller types. The full price travels inside the page, so a page that is already online goes back by itself. Price lists and stickers outlive a sale, so they keep the normal price. The editor says the crossed-out price must be a real one.
 - Choices such as size and color belong to the main product. The order form asks for each piece, because two of a kind can differ, and it will not send with one missing.
 - The first sentence reads sizes, colors and a sale in English only. It takes them out only when every word fits, and never when they could belong to a second product.
+- The owner chose Paddle, with free design and paid downloads and cloud saving, in test mode only. The server asks Paddle instead of being called by it, so no route is open to outsiders and no message can be lost. Live keys are refused in code. Going live needs the owner.

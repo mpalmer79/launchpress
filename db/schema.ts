@@ -43,3 +43,20 @@ export const challenges = sqliteTable('challenges', {
  owner:text('owner').notNull(),
  expires:integer('expires').notNull()
 });
+// Used only by worker/billing.mjs: payment pages someone opened, and the plans that came from them.
+export const checkouts = sqliteTable('checkouts', {
+ id:text('id').primaryKey(),
+ owner:text('owner').notNull(),
+ created:integer('created').notNull()
+},t=>[index('checkouts_owner').on(t.owner)]);
+export const plans = sqliteTable('plans', {
+ id:text('id').primaryKey(),
+ owner:text('owner').notNull(),
+ customer:text('customer').notNull(),
+ status:text('status').notNull(),
+ until:integer('until').notNull(),
+ stopping:integer('stopping').notNull(),
+ changed:integer('changed').notNull(),
+ checked:integer('checked').notNull(),
+ tried:integer('tried').notNull()
+},t=>[index('plans_owner').on(t.owner)]);

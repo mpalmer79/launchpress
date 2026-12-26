@@ -30,6 +30,7 @@ import words from '../frontend/words.js?raw';
 import sale from '../frontend/sale.js?raw';
 import tongues from '../frontend/tongues.js?raw';
 import passkey from '../frontend/passkey.js?raw';
+import billing from '../frontend/billing.js?raw';
 import {workspace} from './storage.mjs';
 const assets = new Map([
  ['/app.js',[app,'text/javascript']],['/music.js',[music,'text/javascript']],['/motion.js',[motion,'text/javascript']],
@@ -37,7 +38,7 @@ const assets = new Map([
  ['/',[html,'text/html']],['/index.html',[html,'text/html']],['/sales.css',[css,'text/css']],
  ['/sales.js',[sales,'text/javascript']],['/studio.js',[studio,'text/javascript']],['/cloud.js',[sync,'text/javascript']],
  ['/writer.js',[writer,'text/javascript']],['/fonts.js',[fonts,'text/javascript']],['/design.js',[design,'text/javascript']],
- ['/templates.js',[templates,'text/javascript']],['/ads.js',[ads,'text/javascript']],['/store.js',[store,'text/javascript']],['/shell.js',[shell,'text/javascript']],['/board.js',[board,'text/javascript']],['/print.js',[print,'text/javascript']],['/scenes.js',[scenes,'text/javascript']],['/season.js',[season,'text/javascript']],['/words.js',[words,'text/javascript']],['/sale.js',[sale,'text/javascript']],['/tongues.js',[tongues,'text/javascript']],['/passkey.js',[passkey,'text/javascript']],['/retouch.js',[retouch,'text/javascript']],['/basket.js',[basket,'text/javascript']],['/week.js',[week,'text/javascript']]
+ ['/templates.js',[templates,'text/javascript']],['/ads.js',[ads,'text/javascript']],['/store.js',[store,'text/javascript']],['/shell.js',[shell,'text/javascript']],['/board.js',[board,'text/javascript']],['/print.js',[print,'text/javascript']],['/scenes.js',[scenes,'text/javascript']],['/season.js',[season,'text/javascript']],['/words.js',[words,'text/javascript']],['/sale.js',[sale,'text/javascript']],['/tongues.js',[tongues,'text/javascript']],['/passkey.js',[passkey,'text/javascript']],['/billing.js',[billing,'text/javascript']],['/retouch.js',[retouch,'text/javascript']],['/basket.js',[basket,'text/javascript']],['/week.js',[week,'text/javascript']]
 ]);
 const etags=new Map<string,string>();
 // FNV-1a over the file text. Used only to detect changed assets, never for security.

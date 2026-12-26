@@ -58,7 +58,7 @@ if(ownSignIn){
  $('closeAccount').onclick=()=>{if(!$('accountCodes').hidden){$('accountInfo').textContent='Save your codes first, then choose Done.';return}$('accountBox').close()};
  $('accountBox').addEventListener('cancel',e=>{if(!$('accountCodes').hidden){e.preventDefault();$('closeAccount').onclick()}});
  $('passNew').onclick=()=>accountTask(async()=>{const {codes}=await makeKey('create');showCodes(codes,()=>location.reload())});
- $('passIn').onclick=()=>accountTask(async()=>{await useKey();location.hash='work';location.reload()});
+ $('passIn').onclick=()=>accountTask(async()=>{await useKey();if(location.hash!=='#plan')location.hash='work';location.reload()});
  $('passUse').onclick=()=>accountTask(async()=>{await accountCall('code',{code:$('passCode').value});location.hash='account';location.reload()});
  $('passAdd').onclick=()=>accountTask(async()=>{await sure(()=>makeKey('add'));await showAccount();$('accountInfo').textContent='Passkey added.'});
  $('passList').onclick=e=>{const id=e.target.closest('button')?.dataset.passkey;if(id&&confirm('Remove this passkey? The device that holds it can no longer sign in with it.'))accountTask(async()=>{await sure(()=>accountCall('remove',{id}));await showAccount();$('accountInfo').textContent='Passkey removed.'})};
@@ -69,7 +69,7 @@ if(ownSignIn){
  $('codeCopy').onclick=async()=>{try{await navigator.clipboard.writeText(accountCodes.join('\n'));$('accountInfo').textContent='Copied.'}catch{getSelection().selectAllChildren($('codeList'));$('accountInfo').textContent='Selected. Copy them now.'}};
  $('signOut').onclick=()=>accountTask(async()=>{await accountCall('leave');location.reload()});
  $('signOutAll').onclick=()=>accountTask(async()=>{await accountCall('leave',{everywhere:true});location.reload()});
- $('eraseAccount').onclick=()=>{if(confirm('Delete your account for good? This removes your cloud copy, customer records, photos, private files and passkeys, and this account’s pages in this browser. Back up first if you want to keep your pages. It cannot be undone.'))accountTask(async()=>{await sure(()=>accountCall('erase'));await clearDevice();location.reload()})};
+ $('eraseAccount').onclick=()=>{if(confirm('Delete your account for good? This removes your cloud copy, customer records, photos, private files and passkeys, and this account’s pages in this browser.'+(planMode?' A paid plan is cancelled at once, with no automatic refund.':'')+' Back up first if you want to keep your pages. It cannot be undone.'))accountTask(async()=>{await sure(()=>accountCall('erase'));await clearDevice();location.reload()})};
  const next=location.hash;if(['#account','#work'].includes(next))history.replaceState(null,'',location.pathname);
  // A device with nothing on it yet goes straight to the saved work, when there is any.
  const findWork=async()=>{if(!firstRun()||conflict)return;try{if(!(await api()).data)return}catch{return}if(!firstRun())return;closeWelcome();$('cloudButton').onclick()};
