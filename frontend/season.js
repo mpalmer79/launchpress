@@ -27,7 +27,7 @@ const seasons=[
  ['halloween','Halloween',['pumpkin','bat','ghost'],'Happy Halloween from {}','Happy Halloween']
 ];
 const seasonOf=d=>seasons.find(s=>s[0]===d.season);
-const greeting=d=>{const s=seasonOf(d);return s?d.brand?s[3].replace('{}',()=>d.brand):s[4]:''};
+const greeting=d=>{const s=seasonOf(d);return s?d.brand?tell(d,s[3],d.brand):tell(d,s[4]):''};
 // The design's colors that stand out on a background, best known first. Text color is always one of them if too few do.
 const garlandColors=(l,on)=>[...new Set([l.accent,l.pop,l.soft,l.ink])].filter(c=>contrast(c,on)>=1.7).slice(0,3);
 // Holidays with one date everywhere, offered while there is still time to use them.

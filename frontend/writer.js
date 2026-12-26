@@ -27,14 +27,15 @@ const amount='\\$\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:\\s*(?:to|-|–)\\s*\\$\\s*[\\d
 // "Mugs for $24, bowls for $30 and plates for $18" is three products. The first leads the page and the rest are listed.
 const others=[],prices=[...raw.matchAll(RegExp(amount,'gi'))];
 if(prices.length>1&&/[a-z]{3}/i.test(raw.slice(0,prices[0].index))){
- let end=prices[0].index+prices[0][0].trimEnd().length;const from=end;
+ let end=prices[0].index+prices[0][0].trimEnd().length;const from=end;let kept='';
  for(const p of prices.slice(1)){
- const lead=raw.slice(end,p.index),label=lead.replace(/^\s*(?:[,;.&+]\s*)*(?:(?:and|or|plus|also)\b\s*)*(?:(?:i|we)\s+(?:also\s+)?(?:sell|make|offer|bake|do)\s+)?(?:a|an|the|my|our|some)?\b\s*/i,'').replace(/[\s,:-]*(?:\b(?:for|at|from|are|is|cost|costs|priced at|start at|starting at|starts at))?\s*$/i,'');
+ // The shop's name may stand between two products, as in "mugs for $24 called Kiln, bowls for $30".
+ const between=raw.slice(end,p.index),title=between.match(/^\s*,?\s*(?:called|named)\s+(?:["“][^"”]+["”]|[^.,;$"“”]+)(?=[,.;]\s)/i)?.[0]||'',lead=between.slice(title.length),label=lead.replace(/^\s*(?:[,;.&+]\s*)*(?:(?:and|or|plus|also)\b\s*)*(?:(?:i|we)\s+(?:also\s+)?(?:sell|make|offer|bake|do)\s+)?(?:a|an|the|my|our|some)?\b\s*/i,'').replace(/[\s,:-]*(?:\b(?:for|at|from|are|is|cost|costs|priced at|start at|starting at|starts at))?\s*$/i,'');
  if(!/[a-z]{3}/i.test(label)||label.split(/\s+/).length>6||/[.!?;:$]/.test(label)||/^(?:for|or|with|to|per|each)\b/i.test(label)||/\b(?:shipping|delivery|postage|deposit|tax|tip|fees?|was|were|normally|usually|regularly|instead|off|save|over|under|above|more|extra|discount|sale|orders?|called|named|includ\w+|it|they|them|each|which|that|get|comes?)\b/i.test(label))break;
  const low=/\b(?:from|start\w*(?: at)?)\s*$/i.test(lead)||/\$.*\$/.test(p[0]),unit=[p[2]?'each':p[3]?'per '+p[3].toLowerCase().replace(/^hr$/,'hour'):/month|\bmo\b/i.test(p[0])?'per month':/year|\byr\b|annually/i.test(p[0])?'per year':'',low?'and up':''].filter(Boolean).join(' ');
- others.push(capital(label)+': '+p[1].replaceAll(',','')+(unit?' '+unit:''));end=p.index+p[0].trimEnd().length
+ kept+=title;others.push(capital(label)+': '+p[1].replaceAll(',','')+(unit?' '+unit:''));end=p.index+p[0].trimEnd().length
  }
- raw=raw.slice(0,from)+raw.slice(end)
+ raw=raw.slice(0,from)+kept+raw.slice(end)
 }
 const cut=raw.match(/\s*(?:[.,]\s*|\b(?:and|that|which|they|it|each one)\s+)*\b(?:includes?|including|with:|comes? with|you(?:['’]ll| will)? get|featuring)\s+/i);
 let head=cut?raw.slice(0,cut.index):raw,details=cut?raw.slice(cut.index+cut[0].length):'';
@@ -87,7 +88,7 @@ if(/^\d+\s*(?:minutes?|mins?|hours?|days?|weeks?)\b/i.test(who)){details=details
 if(teaching&&item&&!/lessons?|class|course|workshop|coaching|tutoring/i.test(item))item+=' lessons';
 const plain=item.replace(/,/g,'').split(' ').slice(0,3);while(plain.length>1&&/^(?:and|or|in|of|for|with|about|the|a|an|to|by|on)$/i.test(plain.at(-1)))plain.pop();
 const brand=(name?.[1]||name?.[2]||named)?.trim();
-return {brand:brand||plain.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '),item:item.charAt(0).toUpperCase()+item.slice(1),who,price:price?.[1].replaceAll(',','')||'',term,unit,currency:money.currency,others:others.slice(0,12).join('\n'),features:tidy(details).replace(/^[\s,;:]+/,''),theme:$('theme').options[/hike|hiking|travel|outdoor|trail/i.test(raw)?0:/food|meal|art |cook|recipe/i.test(raw)?2:1].value,pay:reach.pay,email:reach.email,...(reach.social.length?{social:reach.social.join('\n')}:{})}}
+return {brand:brand||plain.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '),item:item.charAt(0).toUpperCase()+item.slice(1),who,price:price?.[1].replaceAll(',','')||'',term,unit,currency:money.currency,others:others.slice(0,12).join('\n'),features:tidy(details).replace(/^[\s,;:]+/,'').replace(/\$\s*(\d[\d,]*(?:\.\d{1,2})?)/g,(all,n)=>money.currency==='USD'?all:amountText(n.replaceAll(',',''),money.currency)),theme:$('theme').options[/hike|hiking|travel|outdoor|trail/i.test(raw)?0:/food|meal|art |cook|recipe/i.test(raw)?2:1].value,pay:reach.pay,email:reach.email,...(reach.social.length?{social:reach.social.join('\n')}:{})}}
 // Headline choices. The first is a short mood line for the kind of product, with no claim in it.
 function headlines(d){
  const items=listOf(d.features),kind=kindOf(d),item=d.item||'',brand=(d.brand||'').trim(),own=brand&&!item.toLowerCase().startsWith(brand.toLowerCase());
@@ -107,6 +108,7 @@ function orderLine(d){
  return site?(url?'Order here: ':'See it here: ')+site:d.pay&&url?'Order here: '+url:url?'Email '+d.email+' to order.':'Orders opening soon.'
 }
 function copy(d){
+ d={...d,language:'en'};
  const items=listOf(d.features),url=link(d),also=offers(d).map(o=>'• '+o.name+(o.price&&', '+o.price)).join('\n'),bullets=items.map(x=>'• '+x).join('\n'),hook=d.headline||d.item;
  const site=siteLink(d),action=orderLine(d);
  const name=d.item+(d.who?' for '+d.who:''),join=(...parts)=>parts.filter(Boolean).join('\n\n');

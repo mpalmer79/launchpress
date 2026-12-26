@@ -100,3 +100,12 @@ test('a product photo stays with its product when lines move, change or go',asyn
  await page.click('.ptabs [data-panel=words]');await page.getByRole('button',{name:'Remove photo of Bowls'}).click();await page.getByRole('button',{name:'Add a photo of Bowls'}).waitFor();assert.deepEqual(await shows(),{Vases:'','Dinner plates':'red',Bowls:''});
  await page.fill('#others','Bowls: 30');await page.waitForFunction(()=>listed.length===1);assert.ok(!(await page.evaluate(()=>page(fields()))).includes('loading=lazy'),'the photo of a removed product is not exported')
 });
+test('a page in another language works from the switch to the order email',async t=>{
+ const page=await visit(t);await make(page,'Handmade mugs for \u20ac24 each called Horno Lento, bowls for \u20ac30, hola@horno.example');await page.click('#web');await page.evaluate(()=>openPanel('words'));await page.selectOption('#language','es');
+ const view=page.frameLocator('#device iframe');await view.getByText('Tu pedido').waitFor();assert.equal(await view.locator('html').getAttribute('lang'),'es');
+ const html=await page.evaluate(()=>window.page(fields())),shop=await page.context().newPage();await shop.setContent(html);const order=shop.locator('#order');
+ await order.locator('li button').nth(1).click();await order.locator('li button').nth(3).click();assert.match(await order.locator('.sum').textContent(),/^Total sin envío: 54\s€$/);await order.locator('[data-part=name]').fill('Ana');
+ const mail=new URL(await order.locator('[data-part=send]').getAttribute('href'));assert.equal(mail.searchParams.get('subject'),'Pedido para Horno Lento');assert.match(mail.searchParams.get('body'),/Me gustaría pedir:[\s\S]*Total sin envío: 54\s€[\s\S]*Nombre: Ana/);
+ const read=await page.evaluate(t=>readEmail(t),mail.searchParams.get('body'));assert.deepEqual([read.total,read.name,read.items.length],['54','Ana',2]);
+ await page.reload();assert.equal(await page.inputValue('#language'),'es')
+});

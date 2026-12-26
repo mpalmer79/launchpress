@@ -1,6 +1,8 @@
 // The launch week: seven days of posts, each with a picture and words made only from what the seller typed.
 const firstLine=(s,most=90)=>{s=String(s||'').trim().split(/(?<=[.!?])\s|\n/)[0];return s.length>most?s.slice(0,most).replace(/\s+\S*$/,'')+'…':s};
 function weekPlan(d){
+ // Posts are written in English for now, so their prices and pictures are too.
+ d={...d,language:'en'};
  const items=listOf(d.features),more=offers(d),act=orderLine(d),reasons=pairs(d.benefits),said=kindWords(d)[0],faq=[[d.question,d.answer],[d.questionB,d.answerB],[d.questionC,d.answerC]].find(([q,a])=>q&&a);
  const item=d.item||'my product',low=lowerFirst(item),shop=d.brand||'my shop',priced=d.price===''?'':cost(d)+'. ',join=(...x)=>x.filter(Boolean).join('\n\n'),hook=d.headline&&d.headline!==d.item?d.headline:'';
  // The same picture never comes twice in a row, and a day without its facts gets a plainer post, never an invented one.
@@ -29,7 +31,7 @@ function weekCalendar(d,dates=weekDates(d),now=new Date()){
  const stamp=now.toISOString().replace(/[-:]|\.\d+/g,''),id=slug(d.brand||'shop');
  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Launchpress//Launch week//EN',...weekPlan(d).flatMap((p,i)=>{const day=isoDay(dates[i]).replaceAll('-','');return ['BEGIN:VEVENT','UID:'+id+'-'+day+'-'+(i+1)+'@launchpress','DTSTAMP:'+stamp,'DTSTART:'+day+'T090000','DTEND:'+day+'T091500','SUMMARY:'+safe('Post: '+p.name+(d.brand?', '+d.brand:'')),'DESCRIPTION:'+safe(p.text),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+safe('Post: '+p.name),'TRIGGER:PT0M','END:VALARM','END:VEVENT']}),'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n'
 }
-const weekModel=(d,p,size)=>({...adModel(d,size),...p.over});
+const weekModel=(d,p,size)=>({...adModel({...d,language:'en'},size),...p.over});
 const canShare=()=>{try{return Boolean(navigator.canShare?.({files:[new File([''],'a.png',{type:'image/png'})]}))}catch{return false}};
 let weekKey='';
 function paintWeek(d){

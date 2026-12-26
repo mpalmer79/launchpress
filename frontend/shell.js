@@ -20,7 +20,7 @@ function morph(a,b){
  [...a.childNodes].forEach((x,i)=>morph(x,b.childNodes[i]))
 }
 function patchFrame(frame,html){
- const doc=frame.contentDocument,next=new DOMParser().parseFromString(html,'text/html');
+ const doc=frame.contentDocument,next=new DOMParser().parseFromString(html,'text/html');doc.documentElement.lang=next.documentElement.lang;
  const old=[...doc.querySelectorAll('style:not([data-tool])')],fresh=[...next.querySelectorAll('style')];
  if(old.length!==fresh.length){old.forEach(s=>s.remove());fresh.forEach(s=>doc.head.append(doc.importNode(s,true)))}
  else fresh.forEach((s,i)=>{if(old[i].textContent!==s.textContent)old[i].textContent=s.textContent});

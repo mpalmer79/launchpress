@@ -27,6 +27,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `frontend/print.js` | Things to print, QR codes and the PDF writer |
 | `frontend/scenes.js` | Drawn scenes holding the printed pieces |
 | `frontend/season.js` | Garland and greeting for holidays and seasons |
+| `frontend/words.js` | The words Launchpress adds, in seven languages, and how each writes prices |
 | `frontend/basket.js` | Email order form on the page, customer quotes, social links |
 | `frontend/retouch.js` | Better light and background removal for photos, on the device |
 | `frontend/week.js` | Seven days of posts, calendar file and week ZIP |
@@ -45,7 +46,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Things that will bite you
 
-- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `templates`, `basket`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `week`, `studio`, `cloud`, `files`, `passkey`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
+- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `templates`, `basket`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `week`, `studio`, `cloud`, `files`, `passkey`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
 - `ids` in `app.js` is extended in `studio.js`. Every id is a saved project field and needs a matching element. New fields need a default so older backups still import, plus an input listener.
 - A project without a `template` is "Classic" and must keep its exact 1.7 output. `tests/fixtures/workspace-1.7.json` proves it. Never edit that file.
 - `drawPromo`, `drawStudio`, `drawMovie`, `loadFonts`, `loadFrames`, `composeSound`, `soundPlayer` and `basketOrder` are copied into exported HTML with `toString()`. They must not use outside variables.

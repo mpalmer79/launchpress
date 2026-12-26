@@ -3,40 +3,41 @@
 function basketItems(d){
  if(d.basket!=='On'||d.pay||!link(d))return [];
  const rest=offers(d).filter(o=>!o.url.startsWith('https'));if(!rest.length)return [];
- return [{name:d.item||'Your offer',price:d.price===''?'':cost(d),amount:d.price!==''&&d.term==='One time'&&countable(d.unit)?+d.price:null},...rest].map(({name,price,amount})=>({name,price,amount:Number.isFinite(amount)?amount:null}))
+ return [{name:d.item||tell(d,'Your offer'),price:d.price===''?'':cost(d),amount:d.price!==''&&d.term==='One time'&&countable(d.unit)?+d.price:null},...rest].map(({name,price,amount})=>({name,price,amount:Number.isFinite(amount)?amount:null}))
 }
 // Copied into exported pages with toString(). It must not use outside variables.
 function basketOrder(o){
- const form=document.getElementById('order'),rows=[...form.querySelectorAll('li')],find=k=>form.querySelector('[data-part='+k+']'),counts=rows.map(()=>0);
- const money=v=>v.toLocaleString('en-US',{style:'currency',currency:o.currency}).replace(/\u00a0/g,' ').replace(/\.00$/,'');
+ const form=document.getElementById('order'),t=o.words,rows=[...form.querySelectorAll('li')],find=k=>form.querySelector('[data-part='+k+']'),counts=rows.map(()=>0);
+ const money=v=>o.locale==='en-US'?v.toLocaleString('en-US',{style:'currency',currency:o.currency}).replace(/\u00a0/g,' ').replace(/\.00$/,''):v.toLocaleString(o.locale,{style:'currency',currency:o.currency,...(Number.isInteger(v)?{minimumFractionDigits:0}:{})}).replace(/\u202f/g,'\u00a0');
  const text=()=>{
  const picked=o.items.map((x,i)=>[x,counts[i]]).filter(x=>x[1]),known=picked.every(([x])=>x.amount!==null),total=picked.reduce((n,[x,q])=>n+Math.round(x.amount*100)*q,0)/100;
- return {picked,sum:!picked.length?'Choose what you would like.':known?'Total before delivery: '+money(total):'We will confirm the total by email.',
- body:'Hello,\n\nI would like to order:\n'+picked.map(([x,q])=>q+' x '+x.name+(x.price?', '+x.price:'')).join('\n')+(known?'\n\nTotal before delivery: '+money(total):'')+'\n\nName: '+find('name').value.trim()+(find('note').value.trim()?'\nNote: '+find('note').value.trim():'')}
+ return {picked,sum:!picked.length?t.choose:known?t.total+' '+money(total):t.confirm,
+ body:t.hello+'\n\n'+t.want+'\n'+picked.map(([x,q])=>q+' x '+x.name+(x.price?', '+x.price:'')).join('\n')+(known?'\n\n'+t.total+' '+money(total):'')+'\n\n'+t.name+' '+find('name').value.trim()+(find('note').value.trim()?'\n'+t.note+' '+find('note').value.trim():'')}
  };
  function show(){
  const {picked,sum,body}=text();rows.forEach((r,i)=>{r.querySelector('output').textContent=counts[i];r.querySelector('button').disabled=!counts[i]});
- find('sum').textContent=sum;find('after').hidden=!picked.length;find('send').href='mailto:'+o.email+'?subject='+encodeURIComponent('Order for '+o.shop)+'&body='+encodeURIComponent(body.replace(/\n/g,'\r\n'))
+ find('sum').textContent=sum;find('after').hidden=!picked.length;find('send').href='mailto:'+o.email+'?subject='+encodeURIComponent(o.subject)+'&body='+encodeURIComponent(body.replace(/\n/g,'\r\n'))
  }
  rows.forEach((r,i)=>r.querySelectorAll('button').forEach((b,up)=>b.onclick=()=>{counts[i]=Math.min(99,Math.max(0,counts[i]+(up?1:-1)));show()}));
  find('name').oninput=find('note').oninput=show;
  find('copy').onclick=async()=>{
  const all='To: '+o.email+'\n\n'+text().body;
- try{await navigator.clipboard.writeText(all);find('copy').textContent='Copied'}catch{const t=document.createElement('textarea');t.value=all;form.append(t);t.select();find('copy').textContent=document.execCommand('copy')?'Copied':'Could not copy';t.remove()}
- setTimeout(()=>{find('copy').textContent='Copy the order'},2500)
+ try{await navigator.clipboard.writeText(all);find('copy').textContent=t.copied}catch{const t=document.createElement('textarea');t.value=all;form.append(t);t.select();find('copy').textContent=document.execCommand('copy')?t.copied:t.failed;t.remove()}
+ setTimeout(()=>{find('copy').textContent=t.copy},2500)
  };
  // The other order buttons lead here, with their product already added.
  document.querySelectorAll('a.buy[href^="mailto:"]').forEach(a=>{
  if(form.contains(a))return;const i=a.dataset.item?o.items.findIndex(x=>x.name===a.dataset.item):0;if(i<0)return;
- if(a.dataset.item){a.textContent='Add';a.setAttribute('aria-label','Add '+a.dataset.item+' to your order')}
+ if(a.dataset.item){a.textContent=t.add;a.setAttribute('aria-label',t.addItem.replace('{}',()=>a.dataset.item))}
  a.removeAttribute('target');a.href='#order';a.addEventListener('click',()=>{if(!counts[i]||a.dataset.item)counts[i]=Math.min(99,counts[i]+1);show()})
  });
  form.hidden=false;show()
 }
 function basketHtml(d,preview,mark){
  const items=basketItems(d);if(!items.length)return {section:'',script:''};
- const section='<section class=order id=order'+(preview?'':' hidden')+'><h2>Your order</h2><div class=form><ul'+mark('basket')+'>'+items.map(x=>'<li><div><b>'+esc(x.name)+'</b>'+(x.price?'<span>'+esc(x.price)+'</span>':'')+'</div><div class=step><button type=button aria-label="One less: '+esc(x.name)+'">−</button><output aria-label="How many: '+esc(x.name)+'">0</output><button type=button aria-label="One more: '+esc(x.name)+'">+</button></div></li>').join('')+'</ul><p class=sum data-part=sum role=status>Choose what you would like.</p><div data-part=after'+(preview?'':' hidden')+'><label>Your name<input data-part=name maxlength=80 autocomplete=name></label><label>Anything we should know?<textarea data-part=note rows=2 maxlength=300></textarea></label><div class=act><a class=buy data-part=send href="'+esc(link(d))+'">Email this order</a><button type=button class=copyOrder data-part=copy>Copy the order</button></div><p class=hint>This opens an email to '+esc(d.email)+'. You pay nothing yet.</p></div></div></section>';
- const data={email:d.email,shop:d.brand||'your shop',currency:isCurrency(d.currency)?d.currency:'USD',items};
+ const t=(...x)=>tell(d,...x),section='<section class=order id=order'+(preview?'':' hidden')+'><h2>'+t('Your order')+'</h2><div class=form><ul'+mark('basket')+'>'+items.map(x=>'<li><div><b>'+esc(x.name)+'</b>'+(x.price?'<span>'+esc(x.price)+'</span>':'')+'</div><div class=step><button type=button aria-label="'+esc(t('One less: {}',x.name))+'">−</button><output aria-label="'+esc(t('How many: {}',x.name))+'">0</output><button type=button aria-label="'+esc(t('One more: {}',x.name))+'">+</button></div></li>').join('')+'</ul><p class=sum data-part=sum role=status>'+t('Choose what you would like.')+'</p><div data-part=after'+(preview?'':' hidden')+'><label>'+t('Your name')+'<input data-part=name maxlength=80 autocomplete=name></label><label>'+t('Anything we should know?')+'<textarea data-part=note rows=2 maxlength=300></textarea></label><div class=act><a class=buy data-part=send href="'+esc(link(d))+'">'+t('Email this order')+'</a><button type=button class=copyOrder data-part=copy>'+t('Copy the order')+'</button></div><p class=hint>'+esc(t('This opens an email to {}. You pay nothing yet.',d.email))+'</p></div></div></section>';
+ const words=Object.fromEntries(Object.entries({choose:'Choose what you would like.',total:'Total before delivery:',confirm:'We will confirm the total by email.',hello:'Hello,',want:'I would like to order:',name:'Name:',note:'Note:',copied:'Copied',failed:'Could not copy',copy:'Copy the order',add:'Add'}).map(([k,v])=>[k,t(v)]));
+ const data={email:d.email,subject:t('Order for {}',d.brand||t('your shop')),currency:isCurrency(d.currency)?d.currency:'USD',locale:localeOf(d),words:{...words,addItem:t('Add {} to your order','{}')},items};
  return {section,script:preview?'':'<script>('+basketOrder+')('+JSON.stringify(data).replaceAll('<','\\u003c')+')</script>'}
 }
 const basketCss=(l,line,quiet)=>{

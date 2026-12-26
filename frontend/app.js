@@ -16,7 +16,7 @@ function siteLink(d){try{const u=new URL(d.site);if(u.protocol==='https:'&&!u.us
 const siteText=d=>siteLink(d).replace(/^https:\/\/(www\.)?/,'').replace(/\/(index\.html)?$/,'');
 function link(d){
 if(d.pay){try{let u=new URL(d.pay);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch{}return ''}
-return d.email&&$('email').validity.valid?'mailto:'+d.email+'?subject='+encodeURIComponent('Order inquiry: '+d.item):''}
+return d.email&&$('email').validity.valid?'mailto:'+d.email+'?subject='+encodeURIComponent(tell(d,'Order inquiry: {}',d.item)):''}
 // Code, name, how it is written before a number, after a number, and the words that may also mean something else.
 const currencies=[
 ['USD','US dollar','US\\$','usd|us dollars','dollars|bucks'],['CAD','Canadian dollar','CA\\$|C\\$|CAD\\s?\\$?','cad|canadian dollars'],['AUD','Australian dollar','AU\\$|A\\$|AUD\\s?\\$?','aud|australian dollars'],['NZD','New Zealand dollar','NZ\\$|NZD\\s?\\$?','nzd|new zealand dollars'],['SGD','Singapore dollar','S\\$|SGD\\s?\\$?','sgd|singapore dollars'],['HKD','Hong Kong dollar','HK\\$|HKD\\s?\\$?','hkd|hong kong dollars'],
@@ -38,7 +38,7 @@ function readMoney(raw){
  return {text:raw.replace(RegExp(best.rule,'giu'),(_,a,b)=>'$'+plain(a||b)),currency:best.code}
 }
 const amountText=(v,code)=>Number.isFinite(+v)?moneyText(v,code).replace(/\.00$/,''):'$'+v;
-const cost=d=>d.price===''?'Price on request':amountText(d.price,d.currency)+({'Monthly':' / month','Yearly':' / year'}[d.term]||(d.unit?' '+d.unit:''));
+const cost=d=>{if(d.price==='')return tell(d,'Price on request');const price=priceText(d,d.price),per={'Monthly':'{} / month','Yearly':'{} / year'}[d.term];return per?tell(d,per,price):perUnit(d,price,d.unit)};
 function page(d,preview){
 if(designs[d.template])return studioPage(d,preview);
 let url=link(d),[bg,ink]=brandColors(d);

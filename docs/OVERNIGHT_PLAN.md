@@ -73,3 +73,4 @@ After items 3, 6 and 9: a fresh walkthrough and a re-rank, logged below.
 - The photo studio runs on the device and only cuts out what it can trust: a plain background with a clear edge. A white cup on a white table is refused, because a bad cut looks worse than the photo.
 - The owner asked for a passkey sign-in, so Launchpress can run on their own domain. It is a separate entry and build, not a setting, so the header-trusting build cannot be deployed there by forgetting something. No package was added: Web Crypto does the checking.
 - No name or email is kept. The price is that nobody can recover an account without a passkey or a backup code.
+- Page wording comes in seven languages. The seller's own words are never machine translated. The translations were written without a native speaker's check, so that is worth doing. Post ideas and the wording tab stay in English for now, and so does reading the sentence.

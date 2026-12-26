@@ -11,6 +11,7 @@
 - Seasons: a garland and a greeting for eight holidays and seasons, on the page, ads and promo, in your own colors. One click takes it off.
 - Ads and promos about any of your products, and a new ad that shows everything for sale. The launch kit has a post and a story for each product.
 - An order form for shops that take orders by email: buyers pick amounts of each product, see the total and send one email. New shops have it on. Existing pages change only if you turn it on.
+- Pages, order forms, ads, promos and printed pieces in Spanish, French, German, Italian, Portuguese and Dutch, with prices written the local way.
 - A build for your own domain on Cloudflare, with passkey sign-in, backup codes, account deletion, and limits on accounts and storage. OpenAI Sites is unchanged.
 - Customer words become an ad, a promo scene and a launch week post. Only words you type in are used.
 - Photo studio: improve the light in a photo, or lift a product off a plain background so it stands on your shop's color on the page, ads and promo. It all happens on your device. A new page offers it right on the looks.
