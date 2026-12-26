@@ -102,6 +102,11 @@ function markOf(d,size=512){
  const fill=c.name==='Market'?mix(c.bg,c.pop,.6):dark?mix(c.bg,c.accent,.3):c.soft;
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="'+size+'" height="'+size+'"><path fill="'+fill+'" d="'+(markShapes[c.name]||markShapes.Grid)+'"/><g transform="translate(64 '+(c.name==='Atelier'?70:64)+') scale(.158)">'+kindArt[kind](o)+'</g></svg>'
 }
+// The seller's own logo if there is one, else the drawn mark.
+const ownLogo=d=>validPhoto(d.logoImage)?d.logoImage:'';
+const logoSrc=(d,size)=>ownLogo(d)||svgUrl(markOf(d,size));
+// A plate for an own logo that would be hard to see on this color, or nothing.
+const logoPlate=(d,on)=>ownLogo(d)&&isHex(d.logoTone)&&contrast(d.logoTone,on)<2.2?(contrast(d.logoTone,'#ffffff')>=2.2?'#ffffff':'#17131f'):'';
 const svgUrl=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 // Turns the pixels of a photo into a paper, text and accent color. Pixels are red, green, blue, alpha in a row.
 function colorsFrom(pixels,dark){

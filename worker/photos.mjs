@@ -4,6 +4,9 @@ const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nos
 const reply=(body,status=200)=>Response.json(body,{status,headers});
 const folder=async owner=>'photos/'+await accountTag(owner)+'/';
 const day=86400000;
+// The first bytes say what a picture really is. Safari sends JPEG and PNG, because it cannot make WebP.
+const imageType=text=>text.startsWith('RIFF')&&text.slice(8,12)==='WEBP'?'image/webp':text.startsWith('\xff\xd8\xff')?'image/jpeg':text.startsWith('\x89PNG\r\n\x1a\n')?'image/png':'';
+const first=data=>String.fromCharCode(...new Uint8Array(data.slice(0,12)));
 export async function photos(request,bucket){
  const owner=request.headers.get('oai-authenticated-user-id');
  if(!owner)return reply({error:'Sign in to use cloud storage.'},401);
@@ -16,13 +19,15 @@ export async function photos(request,bucket){
   const key=await folder(owner)+id;
   if(request.method==='GET'){
    const obj=await bucket.get(key);
-   return obj?new Response(obj.body,{headers:{...headers,'Content-Type':'image/webp'}}):reply({error:'Photo missing.'},404)
+   if(!obj)return reply({error:'Photo missing.'},404);
+   const data=await new Response(obj.body).arrayBuffer();
+   return new Response(data,{headers:{...headers,'Content-Type':imageType(first(data))||'image/webp'}})
   }
   if(request.method!=='PUT')return reply({},405);
   const size=Number(request.headers.get('content-length'));
   if(!size||size>500000)return reply({},413);
-  const data=await request.arrayBuffer(),text=new TextDecoder('latin1').decode(data.slice(0,12));
-  if(data.byteLength!==size||!text.startsWith('RIFF')||text.slice(8)!=='WEBP')return reply({},400);
+  const data=await request.arrayBuffer();
+  if(data.byteLength!==size||!imageType(first(data)))return reply({},400);
   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',data))].map(b=>b.toString(16).padStart(2,'0')).join('');
   if(hash!==id)return reply({},400);
   await bucket.put(key,data);
@@ -31,7 +36,7 @@ export async function photos(request,bucket){
 }
 // Photo references in a workspace, or null if one is malformed.
 export function photoRefs(data){
- const refs=data.projects.flatMap(p=>[p.picture,p.pictureB,p.pictureC]).filter(v=>typeof v==='string'&&v.startsWith('cloud:'));
+ const refs=data.projects.flatMap(p=>[p.picture,p.pictureB,p.pictureC,p.logoImage]).filter(v=>typeof v==='string'&&v.startsWith('cloud:'));
  return refs.every(v=>/^cloud:[0-9a-f]{64}$/.test(v))?new Set(refs.map(v=>v.slice(6))):null
 }
 export async function listPhotos(bucket,owner){

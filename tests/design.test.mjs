@@ -189,3 +189,10 @@ test('new pages get music, older ones stay silent, and the exported promo carrie
  assert.ok(page('On').includes('function composeSound')&&page('On').includes('function soundPlayer'));assert.ok(!page('None').includes('composeSound('+'style'));
  assert.throws(()=>b.run("parseProjects({projects:[{...projects[0],music:'http://x'}]})"),/Invalid design setting/)
 });
+test('an own logo replaces the drawn mark, gets a plate where it would vanish, and bad ones are refused',()=>{
+ const b=browser(),logo='data:image/png;base64,iVBORw0KGgo=',out=more=>b.run("page({...fields(),brand:'A \"B\"',template:'Atelier',scheme:'',..."+JSON.stringify(more)+"})");
+ const own=out({logoImage:logo,logoTone:'#111111',logo:'Show'});assert.equal(own.split(logo).length,3,'icon and header');assert.ok(!own.includes('image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20128%20128'));assert.ok(!/class=own style/.test(own));
+ assert.match(out({logoImage:logo,logoTone:'#ffffff',logo:'Show'}),/class=own style="background:#17131f/);
+ assert.match(out({logoImage:logo,logoTone:'#111111',logo:'Only'}),/<img class=own alt="A &quot;B&quot;" src="[^"]+"><\/span>/);
+ for(const bad of [{logoImage:'https://example.org/x.png'},{logoImage:'data:image/svg+xml;base64,AAAA'},{logoImage:'local:1'},{logoTone:'red;x'},{logo:'Big'}])assert.throws(()=>b.run('parseProjects({projects:[{...projects[0],...'+JSON.stringify(bad)+'}]})'),JSON.stringify(bad))
+});

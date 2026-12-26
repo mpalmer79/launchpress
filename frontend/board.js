@@ -18,7 +18,7 @@ function showBoard(d){
  for(const [k,v] of Object.entries({bg:l.bg,ink:l.ink,accent:l.accent,soft:l.soft,on:l.onAccent}))stage.style.setProperty('--b-'+k,v);
  $('boardTitle').textContent=(d.brand||'Your shop')+(welcomed?' is ready':'');$('boardNote').textContent='Change a look, a color or a word and all of it follows. Open the page to edit it directly.';
  const html=page(d,true);for(const f of stage.querySelectorAll('iframe'))putFrame(f,html,stillPage);
- paint($('boardLogo'),'<img alt="Logo mark" src="'+svgUrl(markOf(d))+'"><b style="font-family:'+esc('"'+l.design.head+'"')+';font-weight:'+l.design.weight+(l.design.caps?';text-transform:uppercase':'')+'">'+esc(d.brand||'Your shop')+'</b><button type=button data-key=logo id=logoSave>Save logo</button>');
+ paint($('boardLogo'),'<img alt="Logo mark"'+(ownLogo(d)?' class=own':'')+' src="'+logoSrc(d)+'"'+(logoPlate(d,l.bg)?' style="background:'+logoPlate(d,l.bg)+';padding:12px;border-radius:12px"':'')+'>'+(d.logo==='Only'?'':'<b style="font-family:'+esc('"'+l.design.head+'"')+';font-weight:'+l.design.weight+(l.design.caps?';text-transform:uppercase':'')+'">'+esc(d.brand||'Your shop')+'</b>')+'<button type=button data-key=logo id=logoSave>Save logo</button>');
  paint($('boardColors'),[l.bg,l.ink,l.accent,l.soft,l.pop].map((c,i)=>'<button type=button data-key=h'+i+' data-hex="'+esc(c)+'" style="background:'+esc(c)+';color:'+readable(c,'#ffffff','#111111')+'" aria-label="Copy color '+esc(c)+'">'+esc(c)+'</button>').join(''));
  paint($('boardType'),'<span style="font-family:'+esc('"'+l.design.head+'"')+';font-weight:'+l.design.weight+'">'+(l.design.caps?'AA':'Aa')+'</span><small>'+esc(l.design.head)+(l.design.body!==l.design.head?' with '+esc(l.design.body):'')+'</small>');
  let raf=0,stopped=false;disposeMotion=()=>{stopped=true;cancelAnimationFrame(raf)};
@@ -49,20 +49,50 @@ async function photoPalette(src,dark){
  return colorsFrom(x.getImageData(0,0,72,72).data,dark)
 }
 const isDark=name=>name==='Nocturne';
-$('photoColors').onclick=async()=>{
- const d=fields(),at=active,src=photoSource(d);let set=null;
+async function takeColors(source,what){
+ const d=fields(),at=active,src=source(d);let set=null;
  try{set=await photoPalette(src,isDark(d.template))}catch{}
- if(active!==at||photoSource(fields())!==src)return;
- if(!set){$('status').textContent='This photo has no strong color to use. Try another photo.';return}
- for(const k in set)$(k).value=set[k];setField('scheme','Custom');$('status').textContent='Colors taken from your photo.'
+ if(active!==at||source(fields())!==src)return;
+ if(!set){$('status').textContent='This '+what+' has no strong color to use. Try another '+what+'.';return}
+ for(const k in set)$(k).value=set[k];setField('scheme','Custom');$('status').textContent='Colors taken from your '+what+'.'
+}
+$('photoColors').onclick=()=>takeColors(photoSource,'photo');
+$('logoColors').onclick=()=>takeColors(ownLogo,'logo');
+// Cuts away empty edges, shrinks the logo and notes its average color, so it can get a plate where it would be hard to see.
+async function readLogo(f){
+ if(f.size>12000000||!['image/jpeg','image/png','image/webp'].includes(f.type))throw Error();
+ const img=await createImageBitmap(f),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+ try{
+ const s=Math.min(1,900/Math.max(img.width,img.height)),w=c.width=Math.max(1,Math.round(img.width*s)),h=c.height=Math.max(1,Math.round(img.height*s));x.drawImage(img,0,0,w,h);
+ const p=x.getImageData(0,0,w,h).data;let l=w,t=h,r=-1,b=-1,n=0;const sum=[0,0,0];
+ for(let i=0;i<p.length;i+=4)if(p[i+3]>24){const at=i/4,px=at%w,py=(at-px)/w;l=Math.min(l,px);r=Math.max(r,px);t=Math.min(t,py);b=Math.max(b,py);n++;for(let k=0;k<3;k++)sum[k]+=p[i+k]}
+ if(!n)throw Error();
+ const a=r-l+1,d=b-t+1,out=document.createElement('canvas');
+ for(const dim of [600,420,300,200]){
+ const z=Math.min(1,dim/Math.max(a,d));out.width=Math.max(1,Math.round(a*z));out.height=Math.max(1,Math.round(d*z));out.getContext('2d').drawImage(c,l,t,a,d,0,0,out.width,out.height);
+ // Keeps clear areas. Safari returns PNG here, which does too.
+ const url=out.toDataURL('image/webp',.92);if(validPhoto(url)&&url.length<160000)return {url,tone:'#'+sum.map(v=>Math.round(v/n).toString(16).padStart(2,'0')).join(''),wide:a/d>1.9}
+ }
+ throw Error()
+ }finally{img.close()}
+}
+$('uploadLogo').onchange=async e=>{
+ const file=e.target.files[0],at=active;if(!file)return;e.target.disabled=true;
+ try{
+ const {url,tone,wide}=await readLogo(file);await keepPhotos([{logoImage:url}]);if(active!==at)return;
+ // A wide logo nearly always holds the name already, so the name is not written twice.
+ $('logoTone').value=tone;$('logo').value=wide?'Only':'Show';setField('logoImage',url);$('status').textContent='Your logo is on everything now.'
+ }catch{$('status').textContent='Choose a JPG, PNG or WebP logo up to 12 MB.'}finally{e.target.disabled=false;e.target.value=''}
 };
+$('clearLogo').onclick=()=>{$('logoTone').value='';if($('logo').value==='Only')$('logo').value='Show';setField('logoImage','')};
 
 const loadPicture=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src});
 // The mark with the name beside it, on a clear background.
 async function logoCanvas(d){
- const l=look(d),name=d.brand||'Your shop',m=adModel(d,0),[img]=await Promise.all([loadPicture(svgUrl(markOf(d,600))),loadFonts(m)]);
+ const l=look(d),name=d.brand||'Your shop',m=adModel(d,0),[img]=await Promise.all([loadPicture(logoSrc(d,600)),loadFonts(m)]);
  const c=document.createElement('canvas'),x=c.getContext('2d'),font=l.design.weight+' 300px "'+l.design.head+'", sans-serif',text=l.design.caps?name.toUpperCase():name;
- x.font=font;c.width=Math.ceil(700+x.measureText(text).width);c.height=600;x.font=font;x.fillStyle=l.ink;x.textBaseline='middle';x.drawImage(img,0,0,600,600);x.fillText(text,660,312);return c
+ const wide=Math.round(600*img.width/img.height);if(d.logo==='Only'){c.width=wide;c.height=600;x.drawImage(img,0,0,wide,600);return c}
+ x.font=font;c.width=Math.ceil(wide+100+x.measureText(text).width);c.height=600;x.font=font;x.fillStyle=l.ink;x.textBaseline='middle';x.drawImage(img,0,0,wide,600);x.fillText(text,wide+60,312);return c
 }
 async function boardCanvas(d){
  const l=look(d),m=adModel(d,0),images=await readyModel(m),logo=await logoCanvas(d),c=document.createElement('canvas'),x=c.getContext('2d'),part=document.createElement('canvas'),g=40,s=760;
@@ -74,7 +104,7 @@ async function boardCanvas(d){
 async function brandFiles(d){
  const bytes=async c=>new Uint8Array(await (await png(c)).arrayBuffer());
  const draw=await sceneTools(d),world=[];for(const [id] of scenes){const c=document.createElement('canvas');draw(c,id);world.push(['scenes/'+id+'.png',await bytes(c)])}
- return [...world,['logo/logo.png',await bytes(await logoCanvas(d))],['logo/mark.svg',markOf(d,1024)],['board.png',await bytes(await boardCanvas(d))],['print.pdf',await printPdf(d,prints.map(p=>p[0]))]]
+ return [...world,['logo/logo.png',await bytes(await logoCanvas(d))],...(ownLogo(d)?[]:[['logo/mark.svg',markOf(d,1024)]]),['board.png',await bytes(await boardCanvas(d))],['print.pdf',await printPdf(d,prints.map(p=>p[0]))]]
 }
 $('stage').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||tab!=='board')return;

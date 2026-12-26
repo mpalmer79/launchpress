@@ -17,7 +17,7 @@ async function photoTx(mode,run){
  const db=await openPhotos();
  return new Promise((resolve,reject)=>{const tx=db.transaction('photos',mode),out=run(tx.objectStore('photos'));tx.oncomplete=()=>resolve(out);tx.onerror=tx.onabort=()=>reject(tx.error||Error('Photo storage failed'))})
 }
-const photosOf=list=>[...new Set(list.flatMap(p=>photoKeys.map(k=>p?.[k])).filter(Boolean))];
+const photosOf=list=>[...new Set(list.flatMap(p=>imageKeys.map(k=>p?.[k])).filter(Boolean))];
 const hasRefs=list=>photosOf(list).some(v=>localRef.test(v));
 // Stores any photo that is not stored yet. A photo is only swapped out of the saved text after its write has finished.
 async function keepPhotos(list){
@@ -32,10 +32,10 @@ async function findPhotos(list,scope=store('photo')){
  const rows=await photoTx('readonly',s=>refs.map(ref=>s.get(photoRow(ref.slice(6),scope))));
  refs.forEach((ref,i)=>{const url=rows[i].result?.url;found.set(ref,validPhoto(url)?url:'');if(validPhoto(url)&&scope===store('photo'))photoIds.set(url,ref)})
  }
- return {list:list.map(p=>({...p,...Object.fromEntries(photoKeys.filter(k=>found.has(p[k])).map(k=>[k,found.get(p[k])]))})),missing:[...found.values()].filter(v=>!v).length}
+ return {list:list.map(p=>({...p,...Object.fromEntries(imageKeys.filter(k=>found.has(p[k])).map(k=>[k,found.get(p[k])]))})),missing:[...found.values()].filter(v=>!v).length}
 }
 // The exact text kept in browser storage.
-const snapshot=(list,index)=>JSON.stringify({projects:list.map(p=>photoKeys.some(k=>photoIds.has(p[k]))?{...p,...Object.fromEntries(photoKeys.filter(k=>photoIds.has(p[k])).map(k=>[k,photoIds.get(p[k])]))}:p),active:index});
+const snapshot=(list,index)=>JSON.stringify({projects:list.map(p=>imageKeys.some(k=>photoIds.has(p[k]))?{...p,...Object.fromEntries(imageKeys.filter(k=>photoIds.has(p[k])).map(k=>[k,photoIds.get(p[k])]))}:p),active:index});
 // A photo nothing points at is first marked, and removed only if it is still unused a day later. The wait covers undo and other open tabs.
 async function tidyPhotos(){
  const scope=store('photo')+':',now=Date.now();
