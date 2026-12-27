@@ -9,11 +9,10 @@ import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {ownSite,readSettings} from './own-site.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),file=join(root,'dist/own/wrangler.json'),no=text=>{throw Error(text)};
-// The database id comes from the committed file, or from D1_DATABASE_ID while it is not there. It is an address, not a secret.
+// The owner keeps the database id out of the repository: it comes from D1_DATABASE_ID.
 export function production(given,env){
- const typed=(env.D1_DATABASE_ID||'').trim();
- if(given.database&&typed&&given.database!==typed)no('D1_DATABASE_ID is not the database in cloudflare.production.json. Fix one of them.');
- const database=given.database||typed;if(!database)no('Set D1_DATABASE_ID to the id of the D1 database, or put it in cloudflare.production.json.');
+ if(given.database)no('Keep the database id out of cloudflare.production.json. Use D1_DATABASE_ID.');
+ const database=(env.D1_DATABASE_ID||'').trim();if(!database)no('Set D1_DATABASE_ID to the id of the D1 database.');
  return readSettings({...given,database})
 }
 // What must be true of the finished build, whatever the settings say.

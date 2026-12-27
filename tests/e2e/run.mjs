@@ -36,7 +36,7 @@ try{
  // The same settings as a free workers.dev address, apart from sign-ups, which here all come from one place.
  const demo=readSettings({address:'launchpress.example.workers.dev',database:'00000000-0000-4000-8000-000000000000',joinPlace:200,joinDay:200});
  // The production site as it is committed: no R2.
- const live={...production({...JSON.parse(readFileSync('cloudflare.production.json','utf8')),database:'1a2b3c4d-0000-4000-8000-1a2b3c4d5e6f'},{}),joinPlace:200,joinDay:200};
+ const live={...production(JSON.parse(readFileSync('cloudflare.production.json','utf8')),{D1_DATABASE_ID:'1a2b3c4d-0000-4000-8000-1a2b3c4d5e6f'}),joinPlace:200,joinDay:200};
  const [bare,paid,main,own]=await Promise.all([ownSite(live,join(state,'bare')).then(file=>serve(file,'bare-data',['--var','ORIGIN:{url}'],secure)),sell(),serve(config,'sites'),ownSite(demo,join(state,'own')).then(file=>serve(file,'own-data',['--var','ORIGIN:{url}'],secure))]);
  // --own runs the same tests against the build for a site of your own.
  const args=process.argv.slice(2),onOwn=args.includes('--own'),names=args.filter(x=>x!=='--own'),files=readdirSync('tests/e2e').filter(f=>f.endsWith('.test.mjs')&&(!names.length||names.some(n=>f.includes(n)))).map(f=>'tests/e2e/'+f);

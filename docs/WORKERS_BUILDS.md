@@ -35,9 +35,9 @@ Cloudflare cannot upload a version of a worker that does not exist, and a worker
 
    Nothing is sent. The last command must list `env.DB` and no `env.BUCKET`.
 2. **LIVE:** `npx.cmd wrangler login`, then `npm.cmd run own:migrate`.
-3. **LIVE:** `npm.cmd run own:deploy`. The site is now public. This also sets the hourly job and turns preview addresses off.
+3. **LIVE:** `npm.cmd run own:deploy`. The site is now public. This also sets the hourly job and turns preview addresses off. If it stops with an error after `Uploaded launchpress`, run it once more: a new worker can take a moment to appear, and those two come last.
 4. Try it, as in step 9 of [DEPLOYMENT.md](../DEPLOYMENT.md).
-5. Make the build token, below.
+5. Make the build token, below, or use the one you have.
 6. Connect GitHub with the settings below. If a build starts at once, it only uploads a version.
 
 Do not use **Create application > Import a repository**. That is for new workers and deploys as its last step.
@@ -51,13 +51,13 @@ Do not let Cloudflare create one. Its own token can also edit KV and R2.
 | Field | Value |
 |---|---|
 | Name | `launchpress-builds` |
-| Permission 1 | Account, Workers Scripts, **Edit** |
-| Permission 2 | Account, Account Settings, **Read** |
+| Permission | Account, Workers Scripts, **Edit** |
 | Account resources | Include, only the account with `palmerai` |
-| Zones, D1, R2, KV, Billing | **None** |
+| Account Settings, Zones, D1, R2, KV, Billing | **None** |
 
 Choose it later in the build settings. Never put it in this repository, a chat or a build variable.
 
+- One permission is enough for Wrangler when `CLOUDFLARE_ACCOUNT_ID` is set. Without it, Wrangler looks the account up, and this token is refused. Add **Account Settings, Read** only if a build log from Cloudflare names it.
 - It can bind the database that is already there, but not query, change or delete it through the D1 API. Migrations fail with it, on purpose.
 - It reaches every worker in the account, and it could deploy. That nothing goes live by itself comes from the upload command, not from the token.
 - Cloudflare has narrower roles for one worker, but its documentation says Workers Builds takes user tokens only for now. When that changes, use Editor for `launchpress` alone.
@@ -83,9 +83,9 @@ Choose it later in the build settings. Never put it in this repository, a chat o
 
 | Name | Value |
 |---|---|
-| `D1_DATABASE_ID` | The id of the database. Not needed once it is in `cloudflare.production.json`. |
+| `D1_DATABASE_ID` | The id of the database. It stays out of the repository. |
 | `SKIP_DEPENDENCY_INSTALL` | `1`, because the build command installs exactly what the lock file says |
-| `CLOUDFLARE_ACCOUNT_ID` | Only if a build says it cannot tell which account to use |
+| `CLOUDFLARE_ACCOUNT_ID` | The account id, from the **Workers & Pages** overview. It is not a secret. |
 
 Node 22 comes from `.node-version`. Under **Settings > Domains & Routes**, `workers.dev` is on and **Preview URLs** (or **Version URLs**) is off. Do not change variables or bindings in the dashboard: the next version replaces them.
 
@@ -110,6 +110,7 @@ Node 22 comes from `.node-version`. Under **Settings > Domains & Routes**, `work
 |---|---|
 | Built from committed files | GitHub's `check` and `windows` jobs build it from a clean checkout. Only the database id is given from outside. |
 | An upload makes a version and nothing else | `tests/cloudflare.test.mjs` runs the real Wrangler against a stand-in for Cloudflare's API. It writes twice: the static files and the version. No deployment, D1 or R2 call. |
+| One permission is enough for an upload | The same stand-in, refusing every account lookup: it works with the account id and fails without it |
 | No worker is created by a build | Same test: Wrangler refuses |
 | Other branches and the OpenAI Sites build stop | Same test |
 | Works without R2 | A browser test runs these settings: sign-up, save, load, a photo, a file, deletion |
