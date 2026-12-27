@@ -9,6 +9,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - `npm run check`: tests, types, lint, build. Must pass before every commit.
 - `npm run e2e`: Chromium tests against the last build. Run after `npm run build`. Must pass before every push. `npm run e2e data` runs one file. `E2E_BROWSER=firefox` or `webkit` picks another engine, as GitHub Actions does.
 - `npm run own`: build for a site of your own in `dist/own`. Setup in `DEPLOYMENT.md`. Never deploys. `npm run own:check` is a dry run. `own:migrate` and `own:deploy` change the live site: only when the owner asks.
+- `npm run cloudflare:build`, `cloudflare:check`: the production site from `cloudflare.production.json`, without R2. `cloudflare:upload` is for Cloudflare's own builds: it uploads a version and never makes it live. See `docs/WORKERS_BUILDS.md`.
 - `npm run e2e:own`: the browser tests against that build.
 - `npm run preview`: the whole app in one file that opens from disk, in `dist/preview/`.
 - `npm run dev`: local app. Mock sign-in at `/signin-with-chatgpt?return_to=/`.

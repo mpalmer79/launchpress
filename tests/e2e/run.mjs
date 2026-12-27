@@ -9,6 +9,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {promisify} from 'node:util';
 import {ownSite,readSettings} from '../../scripts/own-site.mjs';
+import {production} from '../../scripts/cloudflare.mjs';
 import {fakePaddle} from '../paddle.mjs';
 const config='dist/server/wrangler.json',base=['--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js'];
 if(!existsSync(config)){console.error('Run npm run build first.');process.exit(1)}
@@ -34,10 +35,12 @@ try{
  const sell=async()=>{const file=await ownSite({joinPlace:200,joinDay:200},join(state,'paid')),js=join(state,'paid','index.js'),code=readFileSync(js,'utf8'),swapped=code.replace('https://sandbox-api.paddle.com',deskUrl);if(swapped===code)throw Error('The Paddle address moved.');writeFileSync(js,swapped);return serve(file,'paid-data',['--var','ORIGIN:{url}','--var','PADDLE_PRICE:pri_plan','--var','PADDLE_TOKEN:test_token','--var','PADDLE_KEY:pdl_sdbx_key'],secure)};
  // The same settings as a free workers.dev address, apart from sign-ups, which here all come from one place.
  const demo=readSettings({address:'launchpress.example.workers.dev',database:'00000000-0000-4000-8000-000000000000',joinPlace:200,joinDay:200});
- const [paid,main,own]=await Promise.all([sell(),serve(config,'sites'),ownSite(demo,join(state,'own')).then(file=>serve(file,'own-data',['--var','ORIGIN:{url}'],secure))]);
+ // The production site as it is committed: no R2.
+ const live={...production(JSON.parse(readFileSync('cloudflare.production.json','utf8')),{D1_DATABASE_ID:'1a2b3c4d-0000-4000-8000-1a2b3c4d5e6f'}),joinPlace:200,joinDay:200};
+ const [bare,paid,main,own]=await Promise.all([ownSite(live,join(state,'bare')).then(file=>serve(file,'bare-data',['--var','ORIGIN:{url}'],secure)),sell(),serve(config,'sites'),ownSite(demo,join(state,'own')).then(file=>serve(file,'own-data',['--var','ORIGIN:{url}'],secure))]);
  // --own runs the same tests against the build for a site of your own.
  const args=process.argv.slice(2),onOwn=args.includes('--own'),names=args.filter(x=>x!=='--own'),files=readdirSync('tests/e2e').filter(f=>f.endsWith('.test.mjs')&&(!names.length||names.some(n=>f.includes(n)))).map(f=>'tests/e2e/'+f);
- code=await new Promise(done=>spawn(process.execPath,['--test','--test-concurrency='+(process.env.E2E_BROWSER==='webkit'?1:process.env.CI?2:4),...files],{stdio:'inherit',env:{...process.env,E2E_URL:onOwn?own.url:'http://127.0.0.1:'+main.port,E2E_OWN_URL:own.url,E2E_PAID_URL:paid.url,E2E_PADDLE:deskUrl}}).on('exit',done))
+ code=await new Promise(done=>spawn(process.execPath,['--test','--test-concurrency='+(process.env.E2E_BROWSER==='webkit'?1:process.env.CI?2:4),...files],{stdio:'inherit',env:{...process.env,E2E_URL:onOwn?own.url:'http://127.0.0.1:'+main.port,E2E_OWN_URL:own.url,E2E_PAID_URL:paid.url,E2E_BARE_URL:bare.url,E2E_PADDLE:deskUrl}}).on('exit',done))
 }catch(e){console.error(e.message)}
 finally{await Promise.all(servers.filter(s=>s.exitCode===null).map(s=>{const gone=new Promise(r=>s.on('exit',r));s.kill();return Promise.race([gone,new Promise(r=>setTimeout(r,4000))])}));rmSync(state,{recursive:true,force:true})}
 process.exit(code??1);
