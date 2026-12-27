@@ -85,7 +85,7 @@ test('without the sample photos the app still opens, with drawings',async t=>{
  const {page,release,done}=await slowPhotos(t,{fail:true,allow:/Failed to load resource|ERR_FAILED|photos/});release();await done;await page.getByRole('button',{name:'Hiking guide',exact:true}).click();await page.locator('#wGo').click();await page.locator('#wLooks button').first().click();await page.locator('#board').waitFor();await page.locator('#welcome').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>frames(projects[active]).length),0)
 });
 test('in each example a visitor sorts by collection, opens a product, steps on and adds it to the order',async t=>{
- const page=await visit(t);const plan=[[names[0],'Autumn evenings',3,'Amber & Clove pillar','Seasonal, one batch a year','$34'],[names[1],'At camp',3,'Canvas bell tent','Sleeps four','$420'],[names[2],'Bundles',2,'Whole kitchen bundle','6 guides, 294 pages','$59']];
+ const page=await visit(t);await page.emulateMedia({reducedMotion:'reduce'});const plan=[[names[0],'Autumn evenings',3,'Amber & Clove pillar','Seasonal, one batch a year','$34'],[names[1],'At camp',3,'Canvas bell tent','Sleeps four','$420'],[names[2],'Bundles',2,'Whole kitchen bundle','6 guides, 294 pages','$59']];
  for(const [name,group,many,item,fact,cost] of plan){
  await explore(page,name).click();await page.locator('#shopStage:not(.waiting) iframe').waitFor();const shop=inside(page),view=shop.getByRole('dialog');
  await shop.getByRole('button',{name:group,exact:true}).click();assert.equal(await shop.locator('.cards>li:visible').count(),many);assert.equal(await shop.getByRole('button',{name:group,exact:true}).getAttribute('aria-pressed'),'true');
@@ -98,7 +98,7 @@ test('in each example a visitor sorts by collection, opens a product, steps on a
  }
 });
 test('Nourish Kitchen shows pages from inside its guides',async t=>{
- const page=await visit(t,{width:390,height:844});await explore(page,names[2]).click();await page.locator('#shopStage:not(.waiting) iframe').waitFor();const shop=inside(page);await shop.locator('summary[aria-label="Details: Four-week meal planner"]').click();const view=shop.getByRole('dialog');await view.getByRole('heading',{name:'Four-week meal planner'}).waitFor();assert.equal(await view.evaluate(v=>v.scrollTop),0);await view.getByText('Look inside').scrollIntoViewIfNeeded();await view.getByText('Monday: sesame chicken bowl').waitFor();
+ const page=await visit(t,{width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await explore(page,names[2]).click();await page.locator('#shopStage:not(.waiting) iframe').waitFor();const shop=inside(page);await shop.locator('summary[aria-label="Details: Four-week meal planner"]').click();const view=shop.getByRole('dialog');await view.getByRole('heading',{name:'Four-week meal planner'}).waitFor();assert.equal(await view.evaluate(v=>v.scrollTop),0);await view.getByText('Look inside').scrollIntoViewIfNeeded();await view.getByText('Monday: sesame chicken bowl').waitFor();
  const b=await view.boundingBox();assert.ok(b.x>=0&&b.width<=390);await view.getByRole('button',{name:'Next'}).click();await page.waitForTimeout(100);assert.equal(await view.evaluate(v=>v.scrollTop),0,'a product opens at its top');await view.getByRole('button',{name:'Close'}).click();await view.waitFor({state:'hidden'})
 });
 for(const [where,url] of [['the main build',process.env.E2E_URL],['the production build',process.env.E2E_BARE_URL]])test('Use This Template adds a project of its own and leaves saved work alone, on '+where,async t=>{
