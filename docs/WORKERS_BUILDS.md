@@ -8,7 +8,7 @@ flowchart LR
   B -->|npm run cloudflare:build| C[Checked build]
   C -->|npm run cloudflare:upload| V[New version, not live]
   V -->|you promote it| L[Visitors]
-  Y[You, on your PC] -->|npm run own:migrate| D[(D1)]
+  Y[You, at GitHub] -->|Migrate production database| D[(D1)]
   D --> L
 ```
 
@@ -22,23 +22,10 @@ The settings are in [cloudflare.production.json](../cloudflare.production.json):
 
 Cloudflare cannot upload a version of a worker that does not exist, and a worker's build settings are on its own page. So the first deployment comes before the connection. Each LIVE step needs the owner's decision.
 
-1. Fresh copy of `main` on your PC, in PowerShell:
-
-   ```powershell
-   git clone https://github.com/mpalmer79/launchpress.git C:\launchpress-production
-   cd C:\launchpress-production
-   npm.cmd ci
-   $env:D1_DATABASE_ID = "PASTE YOUR DATABASE ID"
-   npm.cmd run cloudflare:build
-   npm.cmd run cloudflare:check
-   ```
-
-   Nothing is sent. The last command must list `env.DB` and no `env.BUCKET`.
-2. **LIVE:** `npx.cmd wrangler login`, then `npm.cmd run own:migrate`.
-3. **LIVE:** `npm.cmd run own:deploy`. The site is now public. This also sets the hourly job and turns preview addresses off. If it stops with an error after `Uploaded launchpress`, run it once more: a new worker can take a moment to appear, and those two come last.
-4. Try it, as in step 9 of [DEPLOYMENT.md](../DEPLOYMENT.md).
-5. Make the build token, below, or use the one you have.
-6. Connect GitHub with the settings below. If a build starts at once, it only uploads a version.
+1. **LIVE:** the migrations and the first deployment, both from GitHub in your browser: [FIRST_DEPLOYMENT.md](FIRST_DEPLOYMENT.md).
+2. Try the site, as in step 9 of [DEPLOYMENT.md](../DEPLOYMENT.md).
+3. Make the build token, below, or use the one you have.
+4. Connect GitHub with the settings below. If a build starts at once, it only uploads a version.
 
 Do not use **Create application > Import a repository**. That is for new workers and deploys as its last step.
 
@@ -93,14 +80,10 @@ Node 22 comes from `.node-version`. Under **Settings > Domains & Routes**, `work
 
 1. Merge a pull request. The ruleset asks for the six checks.
 2. Look at the build log. It must say `Checked: ... no R2, no billing and no secrets.` and `Uploaded, not live.` The version carries the commit as its tag.
-3. **New file in `drizzle/`?** Migrate first, from a fresh copy of `main`: steps 1 and 2 above. Migrations here only add, so the version that is live keeps working.
-4. **LIVE:** promote it. In the dashboard, open **Deployments** and deploy the version at 100%. Or:
+3. **New file in `drizzle/`?** Run **Migrate production database** at GitHub before promoting. Migrations here only add, so the version that is live keeps working.
+4. **LIVE:** promote it. In the dashboard, open **Deployments** and deploy the version at 100%.
 
-   ```powershell
-   npx.cmd wrangler versions deploy --name launchpress
-   ```
-
-5. **Changed the hourly job or the address?** Those are not part of a version. After promoting, run `npx.cmd wrangler triggers deploy --config dist/own/wrangler.json` from the same fresh copy.
+5. **Changed the hourly job or the address?** Those are not part of a version. After promoting, change them in the worker's settings in the dashboard as well.
 
 **To go back:** deploy the earlier version the same way.
 
@@ -115,6 +98,6 @@ Node 22 comes from `.node-version`. Under **Settings > Domains & Routes**, `work
 | Other branches and the OpenAI Sites build stop | Same test |
 | Works without R2 | A browser test runs these settings: sign-up, save, load, a photo, a file, deletion |
 
-**Only the dashboard can show:** that Cloudflare accepts this token, that the labels are as written, whether connecting starts a build, and that no version goes live by itself. After the first build, check that **Deployments** still shows the version from step 3.
+**Only the dashboard can show:** that Cloudflare accepts this token, that the labels are as written, whether connecting starts a build, and that no version goes live by itself. After the first build, check that **Deployments** still shows the version from the first deployment.
 
 The free plan has 3,000 build minutes a month and one build at a time. Sources, read in December 2026: [build settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), [branches](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/), [build limits](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/), [roles](https://developers.cloudflare.com/workers/authorization/workers/).

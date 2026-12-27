@@ -2,7 +2,7 @@
 
 This guide puts Launchpress at `https://launchpress.palmerai.workers.dev`. The settings in this project are filled in for that address. For a copy of your own, use your own subdomain wherever this guide says `palmerai`. It uses the Cloudflare dashboard and PowerShell on Windows. Allow about half an hour.
 
-**The production site** is built by Cloudflare from GitHub, without R2: follow [docs/WORKERS_BUILDS.md](docs/WORKERS_BUILDS.md) instead. This guide is for deploying from your PC with settings of your own.
+**The production site** is built by Cloudflare from GitHub, without R2. Follow [docs/FIRST_DEPLOYMENT.md](docs/FIRST_DEPLOYMENT.md) and then [docs/WORKERS_BUILDS.md](docs/WORKERS_BUILDS.md) instead, all in the browser. This guide is for deploying from your PC with settings of your own.
 
 Nothing here is bought. One service, R2 file storage, asks for a payment method before it can be turned on. Read [step 3](#3-turn-on-file-storage) before you decide. There is a way to run without it.
 

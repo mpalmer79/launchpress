@@ -1,6 +1,6 @@
 // A whole visit to a site of your own, as it goes online: static files, account, cloud copy, private files, and what others cannot see.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {fits,make,visit} from './helpers.mjs';import {device} from './device.mjs';
+import {fits,make,visit} from './helpers.mjs';import {device} from './device.mjs';import {visit as stranger} from '../../scripts/launch.mjs';
 const url=process.env.E2E_OWN_URL;
 const join=async page=>{await page.click('#more summary');await page.click('#accountButton');await page.click('#passNew');await page.check('#codeKept');await Promise.all([page.waitForEvent('load'),page.click('#codeDone')])};
 const cloud=async page=>{await page.click('#more summary');await page.click('#cloudButton')};
@@ -45,4 +45,9 @@ test('the production settings work without R2: pages are saved, photos and files
  const photo=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=300;c.height=200;c.getContext('2d').fillRect(0,0,99,99);return c.toDataURL('image/png')});await page.setInputFiles('#uploadPhoto',{name:'a.png',mimeType:'image/png',buffer:Buffer.from(photo.split(',')[1],'base64')});await page.waitForFunction(()=>/^data:image/.test(projects[active].picture||''));await page.waitForFunction(()=>$('saveState')?.textContent!=='Saving'&&revision===localStorage.getItem(store('press2')));
  await cloud(page);await page.locator('#uploadCloud:enabled').click();await page.locator('#cloudBox').getByText('does not store photos and files').waitFor();await page.click('#dismissCloud');assert.ok(await page.evaluate(()=>/^data:image/.test(projects[active].picture)));
  await page.click('#more summary');await page.click('#accountButton');await Promise.all([page.waitForEvent('load'),page.click('#eraseAccount')]);assert.equal(await page.evaluate(()=>document.querySelector('meta[name=account]').content),'')
+});
+test('the check after a deployment accepts the finished site, and not the OpenAI Sites one',async()=>{
+ // WebKit's server has a test certificate that only the browser is told to accept. A plain visit must refuse it.
+ const site=process.env.E2E_BARE_URL;if(site.startsWith('https:'))return assert.rejects(stranger(site,site));
+ assert.equal(await stranger(site,site),'');assert.match(await stranger(process.env.E2E_URL,process.env.E2E_URL),/not the standalone one/)
 });

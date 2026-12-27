@@ -150,6 +150,7 @@ flowchart LR
 ```
 
 - [DEPLOYMENT.md](DEPLOYMENT.md): every step, with the Cloudflare dashboard and PowerShell
+- [docs/FIRST_DEPLOYMENT.md](docs/FIRST_DEPLOYMENT.md): putting the production site online, entirely in the browser
 - [docs/WORKERS_BUILDS.md](docs/WORKERS_BUILDS.md): the production site, built by Cloudflare from this repository
 - [docs/COSTS.md](docs/COSTS.md): free allowances, what could cost money, and the limits that prevent it
 - [docs/SECURITY.md](docs/SECURITY.md): what was reviewed, fixed and left open
