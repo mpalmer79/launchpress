@@ -11,7 +11,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - `npm run own`: build for a site of your own in `dist/own`. Setup in `DEPLOYMENT.md`. Never deploys. `npm run own:check` is a dry run. `own:migrate` and `own:deploy` change the live site: only when the owner asks.
 - `npm run cloudflare:build`, `cloudflare:check`: the production site from `cloudflare.production.json`, without R2. `cloudflare:upload` is for Cloudflare's own builds: it uploads a version and never makes it live. See `docs/WORKERS_BUILDS.md`.
 - `scripts/launch.mjs`: the checks in the two production workflows, `migrate-production.yml` and `deploy-production.yml`. Only the owner starts those, by hand. Never start them, and never add another trigger. See `docs/FIRST_DEPLOYMENT.md`.
-- `npm run showcase`: makes the example shops in `public/showcase` again from `scripts/showcase`. Run it after changing a design, or a test fails. `npm run showcase pictures` also takes their pictures again (Chromium and ImageMagick).
+- `npm run showcase`: makes the example shops and their promos in `public/showcase` again from `scripts/showcase`. Run it after changing a design, or a test fails. `npm run showcase pictures` also takes their pictures and draws their ads again (Chromium and ImageMagick).
 - `npm run e2e:own`: the browser tests against that build.
 - `npm run preview`: the whole app in one file that opens from disk, in `dist/preview/`.
 - `npm run dev`: local app. Mock sign-in at `/signin-with-chatgpt?return_to=/`.

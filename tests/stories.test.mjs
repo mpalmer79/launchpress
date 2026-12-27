@@ -15,11 +15,18 @@ test('the example shops are what the page builder makes today. If this fails, ru
  for(const [name,page] of examplePages())assert.ok(lf(page)===lf(readFileSync('public/showcase/'+name,'utf8')),name)
 });
 test('an example says it is fictional, asks no other site for anything and leads to no real address',()=>{
- for(const [i,[name,page]] of examplePages().entries()){
+ for(const [i,[name,page]] of examplePages().filter(([name])=>!name.includes('-promo')).entries()){
  assert.match(page,/<body[^>]*><p class=exampleBar><b>Example shop\.<\/b> .* fictional\. Nothing here is for sale\./,name);assert.ok(page.includes(', fictional owner'));assert.ok(page.includes("default-src 'none'"));
  assert.ok(!/(?:src|href)="(?:https?:)?\/\//.test(page),name);assert.ok(!/localStorage|indexedDB|fetch\(/.test(page),name);
  for(const m of page.matchAll(/mailto:([^?"']+)/g))if(m[1].includes('@'))assert.ok(m[1].endsWith('.example'),m[1]);
  assert.ok(shops[i].d.email.endsWith('.example'))
+ }
+});
+test('each shop has four ads and a promo, made like the page and as closed off',()=>{
+ for(const [i,shop] of shops.entries()){
+ for(const x of ['story','portrait','square','wide'])assert.ok(parts[i].includes('src="showcase/'+shop.file+'-ad-'+x+'.webp"'),x);
+ assert.ok(parts[i].includes('data-promo="showcase/'+shop.file+'-promo.html"'));
+ const promo=lf(readFileSync('public/showcase/'+shop.file+'-promo.html','utf8'));assert.ok(promo.includes("default-src 'none'")&&promo.includes('drawMovie')&&promo.includes('"music":true')&&!/(?:src|href)="(?:https?:)?\/\/|localStorage|mailto:/.test(promo))
  }
 });
 test('every photo that is not ours is credited in the repository and on the first page',()=>{
@@ -29,7 +36,7 @@ test('every photo that is not ours is credited in the repository and on the firs
 });
 test('the pictures stay small, all of them are there, and none is left over',()=>{
  const asked=new Set([...html.matchAll(/showcase\/([\w-]+\.\w+)/g)].map(m=>m[1])),there=readdirSync('public/showcase');assert.deepEqual([...asked].sort(),there.sort());
- const size=end=>there.filter(f=>f.endsWith(end)).map(f=>statSync('public/showcase/'+f).size);
- assert.ok(size('.webp').reduce((a,b)=>a+b)<600000);assert.ok(Math.max(...size('.webp'))<100000);assert.ok(Math.max(...size('.html'))<900000)
+ const size=(end,ads=false)=>there.filter(f=>f.endsWith(end)&&f.includes('-ad-')===ads).map(f=>statSync('public/showcase/'+f).size);
+ assert.ok(size('.webp').reduce((a,b)=>a+b)<600000);assert.ok(size('.webp',true).reduce((a,b)=>a+b)<450000);assert.ok(Math.max(...size('.webp'))<100000);assert.ok(Math.max(...size('.html'))<900000)
 });
-test('the one-file preview carries the examples inside it',()=>{const file=previewFile();assert.ok(!file.includes('"showcase/'));assert.equal(file.split('data-shop="data:text/html;base64,').length-1,html.split('data-shop=').length-1)});
+test('the one-file preview carries the examples inside it',()=>{const file=previewFile();assert.ok(!file.includes('"showcase/'));assert.equal(file.split('data-shop="data:text/html;base64,').length-1,html.split(/data-shop="showcase/).length-1);assert.ok(previewFile(false).length<file.length)});

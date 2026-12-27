@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.0
+
+### Added
+
+- Each example shop also shows its ads and plays its promo, with music. All of it is drawn by the editor from the same project.
+- A part of the first page shows ads of the three shops side by side.
+
 ## 2.3.0
 
 ### Added
