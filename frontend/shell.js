@@ -252,7 +252,8 @@ function openWelcome(){
  document.body.classList.add('welcoming');document.body.classList.remove('loading','sheet');
  $('wShow').innerHTML=[0,1,2].map(()=>'<div>'+frameHtml+'</div>').join('');liveLooks();$('wIdea').focus?.({preventScroll:true})
 }
-function closeWelcome(){$('welcome').hidden=true;$('shell').inert=false;document.body.classList.remove('welcoming');$('wShow').innerHTML='';$('wLooks').innerHTML='';later(fitPage)}
+// The editor never opens before the sample photos are in, so none can be missing from a page or download.
+function closeWelcome(){if(!samplesDone){withSamples(closeWelcome);return}$('welcome').hidden=true;$('shell').inert=false;document.body.classList.remove('welcoming');$('wShow').innerHTML='';$('wLooks').innerHTML='';later(fitPage)}
 const untouched=p=>isSample(p)||!p.sales?.length&&!p.brand&&!p.item;
 const firstRun=()=>projects.length===1&&untouched(projects[0]);
 function finishWelcome(d){
@@ -290,6 +291,6 @@ $('wBack').onclick=()=>{$('stepOne').hidden=false;$('stepTwo').hidden=true;$('wL
 $('wLooks').onclick=async e=>{
  const b=e.target.closest('button');if(!b||!looksFor)return;
  const name=b.dataset.look,d={...looksFor,template:name,scheme:name===looksFor.template?looksFor.scheme:Object.keys(designs[name].sets)[0]};looksFor=null;
- await keepPhotos([d]);welcomed=true;finishWelcome(d)
+ await keepPhotos([d]);welcomed=true;withSamples(()=>finishWelcome(d))
 };
-$('skipWelcome').onclick=()=>{if(firstRun())finishWelcome(starter($('wIdea').value.trim()||samples[0]));else closeWelcome()};
+$('skipWelcome').onclick=()=>withSamples(()=>{if(firstRun())finishWelcome(starter($('wIdea').value.trim()||samples[0]));else closeWelcome()});

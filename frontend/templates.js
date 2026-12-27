@@ -42,7 +42,7 @@ const tick='<svg class=tick viewBox="0 0 24 24" aria-hidden="true"><path d="M5 1
 function studioPage(d,preview){
  const c=content(d),l=look(d),sale=saleOf(d),priced=priceHtml(d,sale,true),t=(...x)=>tell(d,...x),words=(sectionWords[l.name]||sectionWords.Atelier).map(x=>t(x)),name=l.name;
  const mark=k=>preview?' data-edit="'+k+'"':'';
- const list=frames(d),picture=(src,i)=>'<img'+(isCut(d,src)?' class=cut':'')+' src="'+src+'" alt="'+esc(photoList[photos.indexOf(src)]?t(photoList[photos.indexOf(src)]):i?t('{}, photo {}',d.item||t('Product'),i+1):d.item||t('Product'))+'"'+(i?' loading=lazy':'')+'>';
+ const list=frames(d),picture=(src,i)=>'<img'+(isCut(d,src)?' class=cut':'')+' src="'+src+'" alt="'+esc(photoList[samplePhotos.indexOf(src)]?t(photoList[samplePhotos.indexOf(src)]):i?t('{}, photo {}',d.item||t('Product'),i+1):d.item||t('Product'))+'"'+(i?' loading=lazy':'')+'>';
  const hero=list.length?picture(list[0],0):illustration(d,1000,1000).replace('width="1000" height="1000"','');
  const buy=(extra='')=>c.url?'<a class="buy'+extra+'"'+mark('callout')+' target="_blank" rel="noopener noreferrer" href="'+esc(c.url)+'">'+esc(c.cta)+'</a>':'<span class="buy soon'+extra+'"'+mark('pay')+'>'+esc(c.cta)+'</span>';
  const size=c.title.length>58?' xl':c.title.length>30?' lg':'';

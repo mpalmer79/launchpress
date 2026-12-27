@@ -32,9 +32,10 @@ test('the build for workers.dev has the right address, no preview copies, and fi
  assert.deepEqual([c.workers_dev,c.preview_urls,c.routes,c.vars.ORIGIN,c.vars.TIDY,c.vars.DAY_WRITES],[true,false,undefined,'https://'+dev,'1','50']);assert.deepEqual([d.workers_dev,d.preview_urls,d.routes,d.vars.ORIGIN,d.vars.TIDY],[false,false,[{pattern:'app.shop.example',custom_domain:true}],'https://app.shop.example',undefined]);
  assert.equal(d.r2_buckets,undefined);assert.equal(d.vars.NO_FILES,'1');assert.ok(existsSync(resolve(dir,'dev',c.d1_databases[0].migrations_dir,'0004_usage_limits.sql')));assert.deepEqual(c.ratelimits.map(r=>r.name),['LIMIT','WORK']);
  // The page asks for exactly the files that are there. The pictures and fonts are not in the worker, which has to start fast.
- const {html,files}=makeAssets(),asked=[...html.matchAll(/(?:src|href|data-shop|data-promo)="\/([\w.-]+)"/g)].map(m=>m[1]).filter((f,i,all)=>all.indexOf(f)===i),there=readdirSync(join(dir,'dev/assets'));
+ const {html,files}=makeAssets(),asked=[...html.matchAll(/(?:src|href|data-shop|data-promo|data-samples)="\/([\w.-]+)"/g)].map(m=>m[1]).filter((f,i,all)=>all.indexOf(f)===i),there=readdirSync(join(dir,'dev/assets'));
  assert.deepEqual([...asked,'_headers'].sort(),[...there].sort());assert.equal(files.size,there.length);assert.ok(asked.every(f=>/\.[0-9a-f]{12}\.(js|css|webp|html)$/.test(f)));assert.ok(!/<script src="[^/]/.test(html));
  const js=readFileSync(join(dir,'dev/index.js'),'utf8');assert.ok(js.length<200000,String(js.length));assert.ok(js.includes(asked[0]));assert.match(files.get('_headers'),/immutable[\s\S]*nosniff/);
+ assert.ok(asked.some(f=>f.startsWith('photos.')));assert.ok(![...files].some(([f,text])=>f.startsWith('media.')&&text.includes('data:image/webp;base64,U')),'the sample photos load on their own');
  // The example shops get an origin of their own, also when someone opens one directly.
  for(const f of asked.filter(f=>f.endsWith('.html')))assert.ok(files.get('_headers').includes('/'+f+"\n  Content-Security-Policy: sandbox allow-scripts; frame-ancestors 'self'\n"),f)
  }finally{rmSync(dir,{recursive:true})}

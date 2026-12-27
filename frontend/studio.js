@@ -112,8 +112,11 @@ let legacy=[];
 if(account)try{legacy=(JSON.parse(localStorage.getItem('press2')||'null')?.projects||[]).filter(p=>!isSample(p))}catch{}
 if(hasRefs(projects)){
  waiting=projects;projects=[];
- findPhotos(waiting).then(({list,missing})=>{projects=list;start();if(missing)$('status').textContent=missing+' photo(s) are no longer in this browser. Add them again or load a backup.'},()=>{conflict=photosLost=true;projects=waiting.map(p=>({...p,...Object.fromEntries(imageKeys.map(k=>[k,localRef.test(p[k])?'':p[k]]))}));start()}).then(settlePhotos)
-}else{start();settlePhotos()}
+ withSamples(()=>findPhotos(waiting).then(({list,missing})=>{projects=list;start();if(missing)$('status').textContent=missing+' photo(s) are no longer in this browser. Add them again or load a backup.'},()=>{conflict=photosLost=true;projects=waiting.map(p=>({...p,...Object.fromEntries(imageKeys.map(k=>[k,localRef.test(p[k])?'':p[k]]))}));start()}).then(settlePhotos))
+}else if(!samplesDone&&!old&&!legacy.length&&!conflict&&(!projects.length||firstRun())){
+ // Someone new sees the first page at once. The sample photos come in behind it, before the editor can open.
+ start();withSamples(()=>{render();if(!$('stepOne').hidden)liveLooks();else if(looksFor)paintLooks();settlePhotos()})
+}else withSamples(()=>{start();settlePhotos()})
 $('legacy').hidden=!legacy.length;
 $('legacyInfo').textContent='This browser has '+legacy.length+' page(s) that are not linked to an account. Add them only if they are yours.';
 $('skipLegacy').onclick=()=>{$('legacy').hidden=true};

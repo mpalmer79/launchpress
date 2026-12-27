@@ -1,6 +1,14 @@
 const photoList=['Sunrise hike','Studio desk','Meal prep','Forest footbridge','Financial review','Fresh ingredients','Trail map','Notebook and coffee','Packed lunches'];
+// The sample photos are the largest file and the first page does not need them, so they arrive on their own.
+// Whatever could show one waits for withSamples(). Without them, say offline, the drawings take their place.
+let samplePhotos=typeof photos==='undefined'?[]:photos,samplesDone=samplePhotos.length>0,sampleQueue=[];
+const withSamples=fn=>{if(samplesDone)fn();else sampleQueue.push(fn)};
+if(!samplesDone){
+ const file=document.createElement('script'),done=()=>{if(typeof photos!=='undefined')samplePhotos=photos;samplesDone=true;for(const fn of sampleQueue.splice(0))fn()};
+ file.onload=file.onerror=done;file.src=document.body.dataset.samples;document.head.append(file)
+}
 const photoKeys=['picture','pictureB','pictureC'];
-// Every field that holds a picture, for storage and cloud copies. The worker keeps the same list in photos.mjs.
+// Every field that holds a picture, for storage and cloud copies. The worker keeps the same list in samplePhotos.mjs.
 const shotKeys=['shotA','shotB','shotC','shotD','shotE','shotF'];
 const imageKeys=[...photoKeys,'logoImage',...shotKeys];
 const validPhoto=v=>typeof v==='string'&&v.length<=650000&&/^data:image\/(webp|jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(v);
@@ -8,7 +16,7 @@ function group(d){
  if(d.media==='custom')return photoKeys.map(k=>d[k]).filter(validPhoto);
  if(d.media==='art')return [];
  const idx=!d.media||d.media==='auto'?[/hiking|trail|camping|summit/i,/bookkeeping|accounting|business|finance|spreadsheets?/i,/meal|food|cook|recipe/i].findIndex(r=>r.test(d.item)):Number(d.media);
- return [0,1,2].includes(idx)?[photos[idx],photos[idx+3],photos[idx+6]].filter(Boolean):[]
+ return [0,1,2].includes(idx)?[samplePhotos[idx],samplePhotos[idx+3],samplePhotos[idx+6]].filter(Boolean):[]
 }
 function frames(d){
  let items=group(d),at=Number(d.cover)||0;
@@ -19,9 +27,9 @@ function photoSource(d){return frames(d)[0]||''}
 function visual(d){
  const list=frames(d);
  if(!list.length)return art().replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ');
- if(list.length===1)return '<img alt="'+esc(photoList[photos.indexOf(list[0])]||d.item)+'" src="'+list[0]+'">';
+ if(list.length===1)return '<img alt="'+esc(photoList[samplePhotos.indexOf(list[0])]||d.item)+'" src="'+list[0]+'">';
  return '<div class="reel" role="radiogroup" aria-label="Product photos">'+list.map((src,i)=>{
- let alt=esc(photoList[photos.indexOf(src)]||d.item+' '+(i+1));
+ let alt=esc(photoList[samplePhotos.indexOf(src)]||d.item+' '+(i+1));
  return '<input aria-label="'+alt+'" name="photo" type="radio" id="slide'+i+'" '+(i?'':'checked')+'><img class="shot" src="'+src+'" alt="'+alt+'"><label for="slide'+i+'" style="background-image:url('+src+')"></label>'
  }).join('')+'</div>'
 }
@@ -31,7 +39,7 @@ function chooseMedia(value){
 }
 function showMedia(d){
  const items=group(d),cur=photoSource(d);
- paint($('tiles'),photos.slice(0,3).map((src,i)=>'<button title="'+photoList[i]+'" aria-pressed="'+(d.media!=='custom'&&items.includes(src))+'" data-photo="'+i+'"><img src="'+src+'" alt="'+photoList[i]+'"></button>').join('')+'<button data-photo="art" aria-pressed="'+!cur+'">Drawing</button>'+(d.picture?'<button data-photo="custom" aria-pressed="'+(d.media==='custom')+'">Mine</button>':''));
+ paint($('tiles'),samplePhotos.slice(0,3).map((src,i)=>'<button title="'+photoList[i]+'" aria-pressed="'+(d.media!=='custom'&&items.includes(src))+'" data-photo="'+i+'"><img src="'+src+'" alt="'+photoList[i]+'"></button>').join('')+'<button data-photo="art" aria-pressed="'+!cur+'">Drawing</button>'+(d.picture?'<button data-photo="custom" aria-pressed="'+(d.media==='custom')+'">Mine</button>':''));
  $('coverArea').hidden=items.length<2;
  paint($('covers'),items.map((src,i)=>'<button data-index="'+i+'" aria-pressed="'+(src===cur)+'"><img alt="Use photo '+(i+1)+' as cover" src="'+src+'"></button>').join(''));
  $('clearPhoto').hidden=!d.picture;paintRetouch(d)

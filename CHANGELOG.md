@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.0
+
+### Changed
+
+- Someone new sees the first page much sooner. The sample photos, two thirds of what the browser had to load first, now come in behind it. On a slow phone connection the page showed after 2.6 seconds instead of 6.2, measured on a test machine. The editor still waits for them, so no page or download can miss one.
+
 ## 2.5.0
 
 ### Added

@@ -37,7 +37,7 @@ import billing from '../frontend/billing.js?raw';
 import {workspace} from './storage.mjs';
 const assets = new Map([
  ['/app.js',[app,'text/javascript']],['/music.js',[music,'text/javascript']],['/motion.js',[motion,'text/javascript']],
- ['/files.js',[vault,'text/javascript']],['/media.js',[photos+'\n'+media,'text/javascript']],
+ ['/files.js',[vault,'text/javascript']],['/media.js',[media,'text/javascript']],['/photos.js',[photos,'text/javascript']],
  ['/',[html,'text/html']],['/index.html',[html,'text/html']],['/sales.css',[css,'text/css']],
  ['/sales.js',[sales,'text/javascript']],['/studio.js',[studio,'text/javascript']],['/cloud.js',[sync,'text/javascript']],
  ['/writer.js',[writer,'text/javascript']],['/fonts.js',[fonts,'text/javascript']],['/design.js',[design,'text/javascript']],
