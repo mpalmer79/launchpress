@@ -6,7 +6,7 @@ const inside=page=>page.frameLocator('#shopStage iframe'),explore=(page,name)=>p
 // On the site OpenAI runs, and on the build that is live.
 for(const [where,url] of [['the main build',process.env.E2E_URL],['the production build',process.env.E2E_BARE_URL]])test('each example opens, takes an order and saves nothing, on '+where,async t=>{
  const calls=[],page=await visit(t,{url});page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api'))calls.push(r.url())});
- await page.getByRole('button',{name:'See three example shops'}).click();await page.waitForFunction(()=>document.activeElement.id==='storiesTitle');const before=await kept(page);
+ await page.getByRole('button',{name:'Explore Examples'}).click();await page.waitForFunction(()=>document.activeElement.id==='storiesTitle');const before=await kept(page);
  for(const name of names){
  await explore(page,name).click();const shop=inside(page);await page.getByRole('dialog',{name}).waitFor();await page.locator('#shopStage:not(.waiting) iframe').waitFor();await shop.getByText('Example shop.').waitFor();await shop.locator('header .brand').getByText(name).waitFor();
  // An origin of its own: the example cannot read what this visitor saved.
@@ -64,7 +64,7 @@ test('a page like an example starts in its look and colors, and a new sentence s
 });
 test('the first page ends with answers and a way back to the sentence',async t=>{
  const page=await visit(t,{width:390,height:844}),q=page.getByText('Where does my page live?');await q.click();await page.getByText('Launchpress makes the page but does not host it.').waitFor();
- await page.getByRole('button',{name:'Write your sentence'}).click();assert.deepEqual(await page.evaluate(()=>[document.activeElement.id,welcome.scrollTop]),['wIdea',0]);await page.locator('#wIdea').waitFor()
+ await page.getByRole('button',{name:'Write your sentence'}).click();assert.deepEqual(await page.evaluate(()=>[document.activeElement.id,wIdea.getBoundingClientRect().top>0&&wGo.getBoundingClientRect().bottom<innerHeight]),['wIdea',true]);await page.locator('#wIdea').waitFor()
 });
 // Holds back the sample photos, and gives the page while it is still loading.
 function slowPhotos(t,options={}){
@@ -72,10 +72,15 @@ function slowPhotos(t,options={}){
  return opened.then(()=>({page,release,done}))
 }
 test('someone new sees the first page before the sample photos are in, and the editor waits for them',async t=>{
- const {page,release,done}=await slowPhotos(t);await page.getByRole('heading',{name:'Say what you sell.'}).waitFor();await explore(page,names[0]).waitFor();
+ const {page,release,done}=await slowPhotos(t);await page.getByRole('heading',{name:'From idea to launch-ready.'}).waitFor();await explore(page,names[0]).waitFor();
  await page.getByRole('button',{name:'Hiking guide',exact:true}).click();await page.locator('#wGo').click();await page.locator('#wLooks button').first().waitFor();assert.equal(await page.evaluate(()=>samplesDone),false);
  await page.locator('#wLooks button').first().click();await page.waitForTimeout(300);assert.equal(await page.locator('#welcome').isVisible(),true);
  release();await done;await page.locator('#welcome').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>frames(projects[active]).length),3);assert.ok(await page.evaluate(()=>page(fields()).includes(samplePhotos[0])))
+});
+test('the launch guide opens before the sample photos are in, and starts a project once they are',async t=>{
+ const {page,release,done}=await slowPhotos(t);await page.locator('#startLaunch').click();await page.getByRole('heading',{name:'Let’s turn your idea into a business.'}).waitFor();await page.locator('#welcome').waitFor({state:'hidden'});
+ await page.click('[data-sample=craft]');await page.getByText('Loading the photos…').waitFor();assert.equal(await page.evaluate(()=>launchStarting),true);
+ release();await done;await page.waitForFunction(()=>launch.dataset.step==='1'&&!launchStarting);assert.deepEqual(await page.evaluate(()=>[shell.inert,document.querySelector('#welcome').hidden,products(fields()).length]),[true,true,3])
 });
 test('saved pages with sample photos wait for them, and look the same as before',async t=>{
  const seed={press2:JSON.stringify(old.workspace)},{page,release,done}=await slowPhotos(t,{seed});await page.waitForFunction(()=>typeof withSamples==='function'&&document.readyState==='interactive');await page.waitForTimeout(300);

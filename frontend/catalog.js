@@ -2,27 +2,40 @@
 // It takes the place of "Also available" as soon as one product has details or a collection. Without its script every
 // card still works: the details open in the card itself.
 // "Ridge boots: Words about them. | 1.1 kg a pair | Choose size: 38, 39, 40 | Sample: line / line", one product per line.
+const isChoose=x=>/^choose\s+[^:]+:/i.test(x);
+// The words and the parts behind the bars. "Bowl: small: ..." belongs to "Bowl: small", not to "Bowl".
+function detailParts(d,name){
+ const own=String(name||'').trim().toLowerCase()+':';if(own===':')return null;
+ const longer=productNames(d).map(n=>n.trim().toLowerCase()+':').filter(n=>n!==own&&n.startsWith(own)),line=String(d.details||'').split('\n').map(x=>x.trim()).find(x=>{const low=x.toLowerCase();return low.startsWith(own)&&!longer.some(n=>low.startsWith(n))});if(!line)return null;
+ const [text,...rest]=line.slice(own.length).split('|').map(x=>x.trim());return {text,rest}
+}
 function detailsOf(d,name){
- const line=String(d.details||'').split('\n').map(x=>x.trim()).find(x=>x.toLowerCase().startsWith(name.trim().toLowerCase()+':'));if(!line||!name)return null;
- const [text,...rest]=line.slice(name.trim().length+1).split('|').map(x=>x.trim()),sample=rest.find(x=>/^sample:/i.test(x)),choose=rest.filter(x=>/^choose\s+[^:]+:/i.test(x)),picks=choicesOf({...d,choices:choose.map(x=>x.replace(/^choose\s+(.)/i,(_,c)=>c.toUpperCase())).join('\n')});
+ const parts=detailParts(d,name);if(!parts)return null;
+ const {text,rest}=parts,sample=rest.find(x=>/^sample:/i.test(x)),choose=rest.filter(isChoose),picks=choicesOf({...d,choices:choiceText(rest)});
  return {text,facts:rest.filter(x=>x&&x!==sample&&!choose.includes(x)).slice(0,8),sample:sample?sample.slice(7).split(' / ').map(x=>x.trim()).filter(Boolean).slice(0,14):[],...(picks.length?{picks}:{})}
 }
 // The main product has its own box for choices. The others have theirs in their line.
 const itemPicks=(d,name,main)=>{const own=main?choicesOf(d):[];return own.length?own:detailsOf(d,name)?.picks||[]};
 // "Camp: Canvas bell tent, Red camp lantern". Names may hold commas, so each product is looked for in the line.
 const collectionLines=d=>String(d.collections||'').split('\n').map(x=>x.trim().match(/^([^:]{1,40}):\s*(.+)$/)).filter(Boolean).slice(0,6);
-function collectionsOf(d,names){return collectionLines(d).map(m=>({name:m[1].trim(),has:names.map(n=>(', '+m[2].replace(/\s*[;,]\s*/g,', ')+', ').toLowerCase().includes(', '+n.replace(/\s*[;,]\s*/g,', ').toLowerCase()+', '))})).filter(c=>c.has.includes(true))}
+// The longest names are looked for first, so "Bowls, large" does not count as "Bowls" too.
+function collectionsOf(d,names){
+ const flat=s=>(', '+s.trim().replace(/\s*[;,]\s*/g,', ')+', ').toLowerCase(),order=names.map((n,i)=>[flat(n),i]).filter(x=>x[0]!==', , ').sort((a,b)=>b[0].length-a[0].length);
+ return collectionLines(d).map(m=>{let left=flat(m[2]);const has=names.map(()=>false);for(const [n,i] of order)if(left.includes(n)){has[i]=true;left=left.replace(n,()=>', ;, ')}return {name:m[1].trim(),has}}).filter(c=>c.has.includes(true))
+}
 const productNames=d=>[d.item||'',...offers(d).map(o=>o.name)].filter(Boolean);
-const hasShelf=d=>Boolean(designs[d.template])&&d.item&&offers(d).length>0&&(productNames(d).some(n=>detailsOf(d,n))||collectionsOf(d,productNames(d)).length>0);
+const hasShelf=d=>Boolean(designs[d.template])&&d.item&&(hasCatalog(d)||offers(d).length>0&&(productNames(d).some(n=>detailsOf(d,n))||collectionsOf(d,productNames(d)).length>0));
+const hasCatalog=d=>Boolean(d.catalog)&&Boolean(designs[d.template]);
 function shelfHtml(d,extra,arts,main,mark,preview){
- const t=(...x)=>tell(d,...x),list=[main,...extra.map((o,i)=>({...o,art:arts[i]||''}))],groups=collectionsOf(d,list.map(o=>o.name));
+ const t=(...x)=>tell(d,...x),list=[main,...extra.map((o,i)=>({...o,art:arts[i]||''}))],groups=collectionsOf(d,list.map(o=>o.name)),notes=shelfNotes(d),top=list.map((o,i)=>i).filter(i=>notes.top.some(n=>sameName(n,list[i].name)));
  const card=(o,i)=>{
- const x=detailsOf(d,o.name),picks=itemPicks(d,o.name,!i),mine=groups.flatMap((g,k)=>g.has[i]?[k]:[]);
- return '<li data-in="'+mine.join(' ')+'">'+(o.shot?'<img alt="'+esc(o.name)+'"'+(isCut(d,o.shot)?' class=cut':'')+' loading=lazy src="'+o.shot+'">':o.art||'')+(mine.length?'<p class=tag'+mark('collections')+'>'+mine.map(k=>esc(groups[k].name)).join(' · ')+'</p>':'')+'<h3>'+esc(o.name)+'</h3>'+(x?.text?'<p class=about1'+mark('details')+'>'+esc(x.text)+'</p>':'')+
+ const kind=notes.kind(o.name),x=detailsOf(d,o.name),picks=itemPicks(d,o.name,!i),mine=groups.flatMap((g,k)=>g.has[i]?[k]:[]);
+ return '<li data-in="'+mine.join(' ')+'"'+(preview?' data-edit="product'+i+'"':'')+'>'+(kind?'<span class=kind>'+kind+'</span>':'')+(o.shot?'<img alt="'+esc(o.name)+'"'+(isCut(d,o.shot)?' class=cut':'')+' loading=lazy src="'+o.shot+'">':o.art||(hasCatalog(d)?productArt(d,{name:o.name}):''))+(mine.length?'<p class=tag'+mark('collections')+'>'+mine.map(k=>esc(groups[k].name)).join(' · ')+'</p>':'')+'<h3>'+esc(o.name)+'</h3>'+(x?.text?'<p class=about1'+mark('details')+'>'+esc(x.text)+'</p>':'')+
  (picks.length||x&&(x.facts.length||x.sample.length)?'<details'+mark('details')+'><summary aria-label="'+esc(t('Details')+': '+o.name)+'">'+t('Details')+'</summary>'+(picks.length?'<div class=picking>'+picks.map(p=>'<div data-pick="'+esc(p.name)+'"><b>'+esc(p.name)+'</b><p>'+p.values.map(v=>{const dye=dyeOf(p.name,v.label);return '<span>'+(dye?'<i style="background:'+dye+'"></i>':'')+esc(v.label)+'</span>'}).join('')+'</p></div>').join('')+'</div>':'')+(x?.facts.length?'<ul class=specs>'+x.facts.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul>':'')+(x?.sample.length?'<div class=sample><b>'+t('Look inside')+'</b>'+x.sample.map((s,n)=>n?'<p>'+esc(s)+'</p>':'<h4>'+esc(s)+'</h4>').join('')+'</div>':'')+'</details>':'')+
  '<div class=pay>'+(o.price?'<span class=cost>'+o.price+'</span>':'')+(o.url?'<a class="buy sm" data-item="'+esc(o.name)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(t(o.url.startsWith('https')?'Order {}':'Ask about {}',o.name))+'" href="'+esc(o.url)+'">'+t(o.url.startsWith('https')?'Order':'Ask')+'</a>':'')+'</div></li>'
  };
- return '<section class="also shelf" id=more><h2>'+t('The shop')+'</h2>'+(groups.length?'<div class=chips role=group aria-label="'+t('Collections')+'"'+(preview?'':' hidden')+'><button type=button aria-pressed=true>'+t('Everything')+'</button>'+groups.map((g,k)=>'<button type=button aria-pressed=false data-in='+k+'>'+esc(g.name)+'</button>').join('')+'</div>':'')+'<ul class="cards'+(list.length%4?'':' four')+'"'+mark('others')+'>'+list.map(card).join('')+'</ul></section>'
+ const rest=list.map((o,i)=>i).filter(i=>!top.includes(i));
+ return '<section class="also shelf" id=more><h2>'+t('The shop')+'</h2>'+(groups.length&&list.length>1?'<div class=chips role=group aria-label="'+t('Collections')+'"'+(preview?'':' hidden')+'><button type=button aria-pressed=true>'+t('Everything')+'</button>'+groups.map((g,k)=>'<button type=button aria-pressed=false data-in='+k+'>'+esc(g.name)+'</button>').join('')+'</div>':'')+(top.length?'<h3 class=lead>'+t('Featured')+'</h3><ul class="cards big b'+top.length+'"'+mark('others')+'>'+top.map(i=>card(list[i],i)).join('')+'</ul>':'')+'<ul class="cards'+(list.length<2?' big b1':(rest.length%4?'':' four')+(rest.length<3&&!top.length?' few':''))+'"'+mark('others')+'>'+rest.map(i=>card(list[i],i)).join('')+'</ul></section>'
 }
 const shelfView=(d,preview)=>preview?'':'<dialog id=itemView aria-labelledby=itemName><div class=itemPic data-part=pic></div><div class=words><p class=tag data-part=tag></p><h2 id=itemName></h2><p data-part=text></p><div data-part=more></div><div class=pay data-part=pay></div><div class=browse><button type=button data-part=back>'+tell(d,'Previous')+'</button><button type=button data-part=next>'+tell(d,'Next')+'</button></div></div><button type=button class=shut data-part=shut aria-label="'+tell(d,'Close')+'">×</button></dialog><script>('+shelfViews+')()</script>';
 // Copied into exported pages with toString(). It must not use outside variables.
@@ -50,6 +63,10 @@ function shelfViews(){
  cards.forEach((c,i)=>{const s=c.querySelector('summary');if(!s)return;s.onclick=e=>{e.preventDefault();open(i)};const pic=c.querySelector('img,svg');if(pic){pic.style.cursor='pointer';pic.addEventListener('click',()=>s.click())}});
  find('back').onclick=()=>step(-1);find('next').onclick=()=>step(1);find('shut').onclick=()=>view.close();view.onclick=e=>{if(e.target===view)view.close()}
 }
+// Only for pages with notes from the launch guide, so every other page stays exactly as it was.
+const guideCss=l=>`#more .cards>li{position:relative}.kind{position:absolute;left:12px;top:12px;background:${l.bg};color:${l.ink};font-weight:600;font-size:14px;line-height:1.3;padding:6px 13px;border-radius:${l.name in {Market:1,Nocturne:1,Fieldbook:1,Atelier:1}?99:0}px}.shelf .lead{font-size:17px;font-family:inherit;font-weight:600;line-height:1.3;letter-spacing:0;text-transform:none;color:${l.link};margin:0 0 16px}.shelf .cards:not(:has(>li:not([hidden]))),.shelf .lead:has(+.cards:not(:has(>li:not([hidden])))){display:none}.big{margin-bottom:clamp(40px,5vw,72px)}.also.shelf .big.b1{grid-template-columns:minmax(0,1fr)}.also.shelf .big.b2,.also.shelf .few{grid-template-columns:repeat(2,minmax(0,1fr))}.also.shelf .few{max-width:860px}.forItem{display:block;font:500 17px/1.4 "${l.design.body}",sans-serif;letter-spacing:0;text-transform:none;margin-top:12px}
+@media(min-width:761px){.shelf .b1>li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:1fr repeat(7,auto) 1fr;column-gap:clamp(28px,4vw,64px)}.shelf .b1>li>*{grid-column:2}.shelf .b1>li>img,.shelf .b1>li>svg{grid-column:1;grid-row:1/span 9;aspect-ratio:4/3;object-fit:cover}.shelf .b1>li>.kind{grid-column:1;grid-row:1}.shelf .b1>li>img+*,.shelf .b1>li>svg+*{align-self:end}.shelf .b1>li>h3{font-size:clamp(28px,3vw,42px);line-height:1.1}.shelf .b1>li>.pay{margin:6px 0 0;justify-content:flex-start;gap:24px}}
+@media(max-width:760px){.also.shelf .big.b3{grid-template-columns:minmax(0,1fr)}}`;
 const shelfCss=(l,line,quiet)=>{
  const r={Market:28,Nocturne:18,Fieldbook:10,Atelier:6}[l.name]||0,chip=r?99:0,button=`font-family:inherit;font-weight:600;font-size:16px;line-height:1.3;color:${l.ink};background:none;border:1.5px solid ${mix(l.bg,l.ink,.5)};border-radius:${l.name==='Fieldbook'?8:chip}px;padding:11px 20px;cursor:pointer;min-height:44px`;
  return `[hidden]{display:none!important}main>.shelf>*{grid-column:1/-1!important}.shelf h2{margin-bottom:clamp(16px,2vw,28px)}.chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:clamp(24px,3vw,40px)}.chips button,.browse button{${button}}.chips [aria-pressed=true]{background:${l.ink};color:${l.bg};border-color:${l.ink}}.shelf button:focus-visible,#itemView button:focus-visible{outline:3px solid ${l.link};outline-offset:3px}

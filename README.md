@@ -1,19 +1,31 @@
 <h1 align="center">Launchpress</h1>
 
-<p align="center"><b>Say what you sell. See it designed.</b><br>
+<p align="center"><b>From idea to launch-ready.</b><br>
 One sentence in. A storefront, matching ads, a promo video, printed pieces and a week of posts out.</p>
 
 ![The first screen. A sentence about soy candles is typed in, and three finished phone pages beside it already show that shop.](docs/screenshots/readme-start.jpg)
 
 Launchpress is for people who make something good and have no designer, no developer and no spare weekend. Potters, bakers, dog walkers, guitar teachers, anyone with a product and a price.
 
-There is no blank page and no template to fill in. You type:
+There is no blank page. Go step by step, or just type:
 
 > I make hand-poured soy candles in amber, fig and cedar for $24 called Ember & Oak.
 
 Launchpress picks out the name, the price and the three scents, draws the candle in each one, writes a headline and shows you a finished shop. The designs even follow along while you type.
 
 **[See the designs](#six-designs-one-sentence)** · **[See the ads](#ads-that-match)** · **[Try it](#try-it-without-installing-anything)** · **[Run it](#run-it)** · **[Where it stands](#where-it-stands)**
+
+## Five steps to a finished shop
+
+Start My Launch leads you through it: your business, your brand, your products, your storefront, and what is left before you share it. The page beside the form is the real one, and it changes with every answer. Begin with your own idea or open a sample shop and make it yours.
+
+![The five steps of the launch guide, each with the storefront beside it](docs/screenshots/guide-desktop.jpg)
+
+![The same steps on a phone, and the finished shop](docs/screenshots/guide-phone.jpg)
+
+A score shows how far you are and what would help next. It counts what you filled in and predicts nothing. How it works is in [docs/LAUNCH_GUIDE.md](docs/LAUNCH_GUIDE.md).
+
+In a hurry? One sentence still does the whole thing.
 
 ## Three example shops to walk around in
 

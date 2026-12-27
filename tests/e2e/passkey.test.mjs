@@ -25,7 +25,7 @@ test('make an account with a passkey, save to the cloud, sign out, and find the 
 test('deleting the account signs out and the passkey stops working, and changing your mind changes nothing',async t=>{
  const page=await visit(t,{url,prepare:device(),allow:/404/});await page.click('#skipWelcome');page.on('dialog',d=>d.accept());await openMenu(page);await page.click('#passNew');await page.check('#codeKept');await Promise.all([page.waitForEvent('load'),page.click('#codeDone')]);
  const tag=await account(page);assert.ok(await page.evaluate(tag=>localStorage.getItem('press2:'+tag),tag));
- await openMenu(page);await Promise.all([page.waitForEvent('load'),page.click('#eraseAccount')]);assert.deepEqual(await page.evaluate(tag=>Object.keys(localStorage).filter(k=>k.includes(tag)),tag),[],'nothing stays on the device');assert.equal(await account(page),'');
+ await openMenu(page);await Promise.all([page.waitForEvent('load'),page.click('#eraseAccount')]);assert.deepEqual(await page.evaluate(tag=>Object.keys(localStorage).filter(k=>k.includes(tag)),tag),[],'nothing stays on the device');assert.equal(await account(page),'');assert.equal(await page.evaluate(()=>location.hash),'','signing out ends on the first page');await page.click('#carryOn');
  await openMenu(page);await page.click('#passIn');await page.getByText('This passkey does not belong to an account here').waitFor();
  await page.evaluate(()=>{const no=async()=>{throw new DOMException('','NotAllowedError')};Object.defineProperty(navigator,'credentials',{value:{create:no,get:no},configurable:true})});
  await page.click('#passNew');await page.getByText('Nothing was changed.').waitFor();assert.ok(await page.isEnabled('#passNew'))

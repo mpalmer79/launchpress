@@ -35,8 +35,14 @@ import sale from '../frontend/sale.js?raw';
 import tongues from '../frontend/tongues.js?raw';
 import passkey from '../frontend/passkey.js?raw';
 import billing from '../frontend/billing.js?raw';
+import presets from '../frontend/presets.js?raw';
+import products from '../frontend/products.js?raw';
+import readiness from '../frontend/readiness.js?raw';
+import wizard from '../frontend/wizard.js?raw';
+import home from '../frontend/home.js?raw';
 import {workspace} from './storage.mjs';
 const assets = new Map([
+ ['/presets.js',[presets,'text/javascript']],['/products.js',[products,'text/javascript']],['/readiness.js',[readiness,'text/javascript']],['/wizard.js',[wizard,'text/javascript']],['/home.js',[home,'text/javascript']],
  ['/app.js',[app,'text/javascript']],['/music.js',[music,'text/javascript']],['/motion.js',[motion,'text/javascript']],
  ['/files.js',[vault,'text/javascript']],['/media.js',[media,'text/javascript']],['/photos.js',[photos,'text/javascript']],
  ['/',[html,'text/html']],['/index.html',[html,'text/html']],['/sales.css',[css,'text/css']],

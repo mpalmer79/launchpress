@@ -27,7 +27,7 @@ async function sure(task){
 }
 // Nobody can open a deleted account again, so its pages and customers must not stay behind on this device.
 async function clearDevice(){
- for(const k of ['press2','press1','pressRecovery','pressCloudVersion'])localStorage.removeItem(store(k));
+ for(const k of ['press2','press1','pressRecovery','pressCloudVersion','pressLaunch'])localStorage.removeItem(store(k));
  const scope=store('photo')+':';try{await photoTx('readwrite',s=>{s.delete(IDBKeyRange.bound(scope,scope+'\uffff'))})}catch{}
 }
 let accountCodes=[],afterCodes=()=>{};
@@ -68,10 +68,10 @@ if(ownSignIn){
  $('codeDone').onclick=()=>{accountCodes=[];$('codeList').innerHTML='';afterCodes()};
  $('codeSave').onclick=()=>download('launchpress-backup-codes.txt','Launchpress backup codes for '+location.host+'\nEach works once. Keep them private.\n\n'+accountCodes.join('\n')+'\n','text/plain');
  $('codeCopy').onclick=async()=>{try{await navigator.clipboard.writeText(accountCodes.join('\n'));$('accountInfo').textContent='Copied.'}catch{getSelection().selectAllChildren($('codeList'));$('accountInfo').textContent='Selected. Copy them now.'}};
- $('signOut').onclick=()=>accountTask(async()=>{await accountCall('leave');location.reload()});
- $('signOutAll').onclick=()=>accountTask(async()=>{await accountCall('leave',{everywhere:true});location.reload()});
- $('eraseAccount').onclick=()=>{if(confirm('Delete your account for good? This removes your cloud copy, customer records, photos, private files and passkeys, and this account’s pages in this browser.'+(planMode?' A paid plan is cancelled at once, with no automatic refund.':'')+' Back up first if you want to keep your pages. It cannot be undone.'))accountTask(async()=>{await sure(()=>accountCall('erase'));await clearDevice();location.reload()})};
- const next=location.hash;if(['#account','#work'].includes(next))history.replaceState(null,'',location.pathname);
+ $('signOut').onclick=()=>accountTask(async()=>{await accountCall('leave');history.replaceState(null,'',location.pathname);location.reload()});
+ $('signOutAll').onclick=()=>accountTask(async()=>{await accountCall('leave',{everywhere:true});history.replaceState(null,'',location.pathname);location.reload()});
+ $('eraseAccount').onclick=()=>{if(confirm('Delete your account for good? This removes your cloud copy, customer records, photos, private files and passkeys, and this account’s pages in this browser.'+(planMode?' A paid plan is cancelled at once, with no automatic refund.':'')+' Back up first if you want to keep your pages. It cannot be undone.'))accountTask(async()=>{await sure(()=>accountCall('erase'));await clearDevice();history.replaceState(null,'',location.pathname);location.reload()})};
+ const next=location.hash;if(['#account','#work'].includes(next))history.replaceState(null,'',viewPath());
  // A device with nothing on it yet goes straight to the saved work, when there is any.
  const findWork=async()=>{if(!firstRun()||conflict)return;try{if(!(await api()).data)return}catch{return}if(!firstRun())return;closeWelcome();$('cloudButton').onclick()};
  if(account&&next==='#work')findWork();
