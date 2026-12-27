@@ -34,3 +34,8 @@ test('a signed-in seller keeps old pages, and sample photos come back from the c
  await page.click('#more summary');await page.click('#cloudButton');await page.locator('#uploadCloud:enabled').click();await page.getByText('Saved. Cloud version 1').waitFor();assert.deepEqual(sent,[]);
  await page.locator('#readCloud:enabled').click();await page.getByText('Loaded. Cloud version 1').waitFor();assert.deepEqual(await page.evaluate(()=>products(fields()).map(p=>sampleNameOf(p.photo))),['mug','ramekins','bowls']);assert.deepEqual(await page.evaluate(()=>frames(fields()).map(sampleNameOf)),['wheel'])
 });
+test('the browser is asked once whether previews hear clicks, not again for the guide',async t=>{
+ const page=await visit(t);await page.evaluate(()=>{window.asked=0;deaf=()=>{window.asked++;return true}});
+ await make(page);await page.waitForFunction(()=>pageFrame?.live);await page.click('#plan');await page.click('#guideButton');await at(page,1);await page.waitForFunction(()=>launchFrame?.live);
+ assert.deepEqual(await page.evaluate(()=>[window.asked,launchFrame.sandbox.value,pageFrame.sandbox.value]),[1,'allow-same-origin allow-scripts','allow-same-origin allow-scripts'])
+});

@@ -26,6 +26,8 @@ function patchFrame(frame,html){
  else fresh.forEach((s,i)=>{if(old[i].textContent!==s.textContent)old[i].textContent=s.textContent});
  morph(doc.body,next.body)
 }
+// One preview answers for the browser, so later ones do not ask and load twice.
+let needsScripts=false;
 function putFrame(frame,html,wire){
  if(frame.shown===html)return;
  frame.shown=html;
@@ -33,8 +35,9 @@ function putFrame(frame,html,wire){
  if(frame.started)return;
  frame.started=true;
  frame.onload=()=>{if(!frame.contentDocument?.body)return;
- if(wire===wirePage&&!frame.sandbox.contains('allow-scripts')&&deaf(frame.contentDocument)){frame.sandbox.add('allow-scripts');html=frame.shown;frame.srcdoc=html;return}
+ if(wire===wirePage&&!frame.sandbox.contains('allow-scripts')&&deaf(frame.contentDocument)){needsScripts=true;frame.sandbox.add('allow-scripts');html=frame.shown;frame.srcdoc=html;return}
  frame.live=true;wire?.(frame.contentDocument);if(frame.shown!==html)patchFrame(frame,frame.shown)};
+ if(wire===wirePage&&needsScripts)frame.sandbox.add('allow-scripts');
  frame.srcdoc=html
 }
 // Safari runs no listeners, not even ours, in a frame without 'allow-scripts'. Only then is it added.

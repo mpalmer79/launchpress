@@ -2,7 +2,7 @@
 
 The production build through Cloudflare came later, with its own tests. See [WORKERS_BUILDS.md](WORKERS_BUILDS.md).
 
-Version 2.6.0 added 16 unit tests and 12 browser tests for the launch guide. See `tests/guide.test.mjs` and `tests/e2e/launch-*.test.mjs`.
+Version 2.6.0 added 16 unit tests and 13 browser tests for the launch guide. See `tests/guide.test.mjs` and `tests/e2e/launch-*.test.mjs`.
 
 Versions 2.3.0 to 2.5.0 added 9 unit tests and 12 browser tests for the first page and its example shops. See `tests/stories.test.mjs` and `tests/e2e/stories.test.mjs`. The numbers below are from 2.2.0.
 
