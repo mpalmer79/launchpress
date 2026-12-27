@@ -34,7 +34,10 @@ test('an upload makes a version and nothing else: not live, no database, no R2, 
  });await new Promise(done=>api.listen(0,'127.0.0.1',done));t.after(()=>api.close());
  const env={CI:'true',WORKERS_CI:'1',WORKERS_CI_BRANCH:'main',WORKERS_CI_COMMIT_SHA:'0123456789abcdef0123456789abcdef01234567',WRANGLER_SEND_METRICS:'false',CLOUDFLARE_API_TOKEN:'stand-in',CLOUDFLARE_ACCOUNT_ID:'0'.repeat(32),CLOUDFLARE_API_BASE_URL:'http://127.0.0.1:'+api.address().port+'/client/v4',D1_DATABASE_ID:id};
  const built=await run(['scripts/cloudflare.mjs','build'],env);assert.equal(built.code,0,built.out);assert.deepEqual(calls,[]);
- const up=await run(['scripts/cloudflare.mjs','upload'],env);assert.equal(up.code,0,up.out);assert.match(up.out,/Uploaded, not live/);
+ const notes=mkdtempSync(join(tmpdir(),'lp-cf-'));t.after(()=>rmSync(notes,{recursive:true}));const written=join(notes,'version.ndjson');
+ const up=await run(['scripts/cloudflare.mjs','upload'],{...env,WRANGLER_OUTPUT_FILE_PATH:written});assert.equal(up.code,0,up.out);assert.match(up.out,/Uploaded, not live/);
+ // The workflow reads the version from here.
+ assert.deepEqual(readFileSync(written,'utf8').split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(l=>l.type==='version-upload').map(l=>[l.worker_name,l.version_id]),[['launchpress','11111111-1111-4111-8111-111111111111']]);
  assert.deepEqual(calls.filter(c=>!c.startsWith('GET ')),['POST /workers/scripts/launchpress/assets-upload-session','POST /workers/scripts/launchpress/versions'],calls.join('\n'));assert.ok(calls.every(c=>/^\w+ \/workers\/(services|scripts)\/launchpress/.test(c)),calls.join('\n'));
  assert.deepEqual([...new Set(meta.bindings.map(b=>b.type))].sort(),['d1','plain_text','ratelimit']);assert.equal(meta.bindings.find(b=>b.name==='ORIGIN').text,origin);assert.equal(meta.bindings.find(b=>b.name==='DB').database_id,id);assert.equal(meta.annotations['workers/tag'],'0123456789ab');
  // The first time there is no worker yet. That stays the owner's own step.
