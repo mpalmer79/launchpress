@@ -21,7 +21,7 @@ test('the examples work with the keyboard: open, next, previous, phone size, Esc
  const page=await visit(t),title=page.locator('#shopName'),is=async name=>{await title.getByText(name,{exact:true}).waitFor();await inside(page).locator('header .brand').getByText(name).waitFor()};
  await explore(page,names[2]).focus();await page.keyboard.press('Enter');await is(names[2]);assert.equal(await page.evaluate(()=>document.activeElement.id),'shopClose');
  await page.getByRole('button',{name:'Next example: '+names[0]}).focus();await page.keyboard.press('Enter');await is(names[0]);await page.getByRole('button',{name:'Previous example: '+names[2]}).press('Enter');await is(names[2]);
- await page.getByRole('button',{name:'Phone',exact:true}).last().press('Enter');assert.equal(await page.locator('#shopStage iframe').evaluate(f=>f.clientWidth),390);
+ await page.locator('#shopPhone').press('Enter');assert.equal(await page.locator('#shopStage iframe').evaluate(f=>f.clientWidth),390);
  // Escape also works from inside the example, and the focus goes back to its button.
  await inside(page).locator('h1').click();await page.keyboard.press('Escape');await page.waitForFunction(()=>!shopView.open&&document.activeElement.dataset.name==='Nourish Kitchen');
  await page.keyboard.press('Enter');await is(names[2]);await page.keyboard.press('Escape');await page.waitForFunction(()=>!shopView.open);
@@ -42,4 +42,16 @@ for(const [width,height] of [[1440,900],[1024,768],[820,1180],[390,844],[320,640
  const [text,art]=await page.locator('.bloom').evaluate(s=>[...s.children].map(c=>c.getBoundingClientRect().width));assert.ok(Math.abs(text-art)<2&&(width>1000?text<width*.52:text>width*.9));
  // The button is never under a picture.
  for(const name of names){const b=explore(page,name);await b.scrollIntoViewIfNeeded();await b.click();await inside(page).getByText('Example shop.').waitFor();const f=await page.locator('#shopStage iframe').boundingBox();assert.ok(f.x>=0&&f.x+f.width<=width&&f.height>height*.6);await page.getByRole('button',{name:'Close example'}).click()}
+});
+test('each shop shows its ads and plays its promo, and keeps to that when stepping on',async t=>{
+ const page=await visit(t),calls=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api'))calls.push(r.url())});const before=await kept(page);
+ await page.getByRole('button',{name:'See the ads of Bloom & Wick'}).click();const ads=page.locator('#shopStage figure img');await ads.first().waitFor();assert.equal(await ads.count(),4);assert.equal(await page.locator('#shopSize').isVisible(),false);
+ for(const img of await ads.all())await img.evaluate(i=>i.decode());
+ await page.getByRole('button',{name:'Next example: '+names[1]}).click();await page.getByRole('img',{name:'Story for '+names[1]}).waitFor();
+ await page.getByRole('button',{name:'Promo',exact:true}).last().click();const promo=inside(page),still=()=>promo.locator('canvas').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=997)n=(n*31+d[i])|0;return n});
+ await promo.getByRole('button',{name:'Play'}).waitFor();const first=await still();await promo.getByRole('button',{name:'Play'}).click();await promo.getByRole('button',{name:'Pause'}).waitFor();
+ for(let i=0;await still()===first;i++){assert.ok(i<40,'the promo moves');await page.waitForTimeout(100)}
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>!shopView.open&&!shopStage.firstChild&&document.activeElement.getAttribute('aria-label')==='See the ads of Bloom & Wick');
+ await page.getByRole('button',{name:'Watch a promo'}).click();await page.getByRole('dialog',{name:names[1]}).waitFor();await page.getByRole('button',{name:'Storefront',exact:true}).click();await promo.getByText('Example shop.').waitFor();
+ assert.equal(await kept(page),before);assert.deepEqual(calls,[])
 });
