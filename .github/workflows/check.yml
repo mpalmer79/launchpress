@@ -16,6 +16,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # The production build, as Cloudflare makes it from this checkout. The database id is a stand-in, and nothing is sent.
+      - run: npm run cloudflare:build && npm run cloudflare:check
+        env:
+          D1_DATABASE_ID: 1a2b3c4d-0000-4000-8000-1a2b3c4d5e6f
+          WORKERS_CI: 1
+          WORKERS_CI_BRANCH: main
       # The whole app in one file, to download from the run's page and open in a browser.
       - run: npm run preview
       - uses: actions/upload-artifact@v4
@@ -59,12 +65,20 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm.cmd ci
-      - run: node --test tests/own-site.test.mjs tests/passkeys.test.mjs tests/storage.test.mjs tests/photos.test.mjs
+      - run: node --test tests/own-site.test.mjs tests/cloudflare.test.mjs tests/passkeys.test.mjs tests/storage.test.mjs tests/photos.test.mjs
       - run: |
           Copy-Item own-site.example.json own-site.json
           (Get-Content own-site.json) -replace 'paste the database id here','1a2b3c4d-0000-4000-8000-1a2b3c4d5e6f' | Set-Content own-site.json
           npm.cmd run own
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm.cmd run own:check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Remove-Item own-site.json
+          $env:D1_DATABASE_ID = '1a2b3c4d-0000-4000-8000-1a2b3c4d5e6f'
+          npm.cmd run cloudflare:build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm.cmd run cloudflare:check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
   other-browsers:
     runs-on: ubuntu-latest
     strategy:

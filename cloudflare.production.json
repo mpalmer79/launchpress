@@ -1,0 +1,10 @@
+{
+  "address": "launchpress.palmerai.workers.dev",
+  "database": "",
+  "bucket": "",
+  "demo": true,
+  "accounts": 200,
+  "workspaceKB": 500,
+  "joinPlace": 5,
+  "joinDay": 50
+}

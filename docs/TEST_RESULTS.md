@@ -1,5 +1,7 @@
 # Test results for 2.2.0
 
+The production build through Cloudflare came later, with its own tests. See [WORKERS_BUILDS.md](WORKERS_BUILDS.md).
+
 Run on 27 December 2026, on Linux with Node 22 and Chromium. GitHub Actions repeats them on every pull request, with Firefox, Safari's engine and Windows as well.
 
 | Check | Command | Result |

@@ -19,6 +19,9 @@
     "preview": "node scripts/preview-file.mjs",
     "e2e:own": "node tests/e2e/run.mjs --own access make output week reels promo retouch logo",
     "own": "node scripts/own-site.mjs",
+    "cloudflare:build": "node scripts/cloudflare.mjs build",
+    "cloudflare:check": "node scripts/cloudflare.mjs check",
+    "cloudflare:upload": "node scripts/cloudflare.mjs upload",
     "own:check": "wrangler deploy --config dist/own/wrangler.json --dry-run",
     "own:migrate": "wrangler d1 migrations apply DB --remote --config dist/own/wrangler.json",
     "own:deploy": "wrangler deploy --config dist/own/wrangler.json"
