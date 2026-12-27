@@ -2,7 +2,7 @@
 
 The production build through Cloudflare came later, with its own tests. See [WORKERS_BUILDS.md](WORKERS_BUILDS.md).
 
-Versions 2.3.0 to 2.6.0 added 9 unit tests and 15 browser tests for the first page and its example shops. See `tests/stories.test.mjs` and `tests/e2e/stories.test.mjs`. The numbers below are from 2.2.0.
+Versions 2.3.0 to 2.7.0 added 15 unit tests and 22 browser tests for the first page, its example shops and the shop on a page. See `stories.test.mjs` and `catalog.test.mjs` in `tests/` and `tests/e2e/`. The numbers below are from 2.2.0.
 
 Run on 27 December 2026, on Linux with Node 22 and Chromium. GitHub Actions repeats them on every pull request, with Firefox, Safari's engine and Windows as well.
 

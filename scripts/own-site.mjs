@@ -39,7 +39,7 @@ export function readSettings(given){
 }
 // Scripts and styles get their content in their name, so browsers keep them for good and still see every update.
 // Pictures and pages of the example shops, by the names the first page uses for them.
-const example=/showcase\/([\w-]+\.(?:webp|html))/g;
+const example=/showcase\/([\w-]+\.(?:webp|html|json))/g;
 export function makeAssets(){
  const files=new Map(),put=(name,text)=>{const [stem,end]=name.split('.'),file=stem+'.'+createHash('sha256').update(text).digest('hex').slice(0,12)+'.'+end;files.set(file,text);return '/'+file};
  const html=read('index.html').replace('href="sales.css"',()=>'href="'+put('sales.css',read('sales.css'))+'"').replace(/<script src="([\w-]+\.js)">/g,(_,name)=>'<script src="'+put(name,read(name))+'">').replace('data-samples="photos.js"',()=>'data-samples="'+put('photos.js',read('photos.js'))+'"').replace(example,(_,name)=>put(name,readFileSync(new URL('../public/showcase/'+name,import.meta.url))));

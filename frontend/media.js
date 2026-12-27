@@ -9,7 +9,7 @@ if(!samplesDone){
 }
 const photoKeys=['picture','pictureB','pictureC'];
 // Every field that holds a picture, for storage and cloud copies. The worker keeps the same list in samplePhotos.mjs.
-const shotKeys=['shotA','shotB','shotC','shotD','shotE','shotF'];
+const shotKeys=['shotA','shotB','shotC','shotD','shotE','shotF','shotG','shotH'];
 const imageKeys=[...photoKeys,'logoImage',...shotKeys];
 const validPhoto=v=>typeof v==='string'&&v.length<=650000&&/^data:image\/(webp|jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(v);
 function group(d){

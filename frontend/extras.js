@@ -10,7 +10,7 @@ const objectArt=(d,colors)=>'<g transform="translate(500 510) scale(1.06)">'+kin
 // Names that can have a photo of their own: the other products, and each color, scent or style, but not sizes.
 const plainLabel=s=>s.replace(/ \+.*$/,'');
 const picksOf=d=>hasExtras(d)?choicesOf(d).filter(c=>!/size|length/i.test(c.name)&&c.values.length<=6):[];
-const photoNames=d=>[...offers(d).map(o=>o.name),...picksOf(d).flatMap(c=>c.values.map(v=>plainLabel(v.label)))].filter((n,i,all)=>all.findIndex(x=>sameName(x,n))===i);
+const photoNames=d=>[...(hasShelf(d)?[d.item]:[]),...offers(d).map(o=>o.name),...picksOf(d).flatMap(c=>c.values.map(v=>plainLabel(v.label)))].filter((n,i,all)=>all.findIndex(x=>sameName(x,n))===i);
 const photoChoice=(d,c)=>picksOf(d).some(p=>p.name===c.name)&&c.values.every(v=>shotOf(d,plainLabel(v.label)));
 // The seller's own photos and drawings do not mix. A shop with photos has plain buttons until every choice has its photo.
 const drawnChoice=(d,c)=>photoChoice(d,c)||hasExtras(d)&&!frames(d).length&&c.values.length<=8&&c.values.every(v=>toneOf(c.name,v.label));

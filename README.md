@@ -17,7 +17,7 @@ Launchpress picks out the name, the price and the three scents, draws the candle
 
 ## Three example shops to walk around in
 
-The first page shows three finished shops: a candle maker, an outdoor brand and a kitchen that sells recipes. Open one, fill a basket and try it on a phone. Its ads and its promo are there too. It needs no account and saves nothing.
+The first page shows three finished shops: a candle maker, an outdoor brand and a kitchen that sells recipes. Each has six products or more, with details, collections and a basket, and its own ads and promo. Looking needs no account and saves nothing. **Use This Template** makes an editable copy beside your own pages.
 
 ![Three stories on the first page, each beside its storefront: candles in warm dark brown, outdoor gear over a mountain lake, and recipes in fresh green](docs/screenshots/readme-examples.jpg)
 

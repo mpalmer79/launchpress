@@ -19,8 +19,11 @@ These photos come from Flickr, through the Open Images collection, under [CC BY 
 | `lake` | 2011-07-28 | Guillaume Baviere | https://www.flickr.com/photos/84554176@N00/6275171831 |
 | `smoothie` | Avocado-banana-spinach smoothie | Naotake Murayama | https://www.flickr.com/photos/naotakem/16377511966 |
 | `cooler` | Watermelon Margarita or Mojito | Personal Creations | https://www.flickr.com/photos/personalcreations/14888830500 |
+| `amber` | RIMG0984 | vaboo.com | https://www.flickr.com/photos/vaboo1967/3800041949 |
+| `hammock` | Lithia Park, Ashland Oregon | Joseph Hunkins | https://www.flickr.com/photos/joeduck/4886423904 |
+| `soup` | CCO post rehearsal pub | Tim Regan | https://www.flickr.com/photos/dumbledad/4603706048 |
 | `salad` | Cobb Salad | Tim Wilson | https://www.flickr.com/photos/timwilson/2339394499 |
 
-`summit`, `bridge`, `map`, `bowl`, `herbs` and `lunches` are the original sample photos that were already in `frontend/`.
+`summit`, `bridge`, `map`, `bowl`, `herbs` and `lunches` are the original sample photos that were already in `frontend/`. The `cover-` files are ebook covers drawn by `scripts/showcase/covers.mjs` with the food photos above.
 
 The same credits are on the first page under Photo credits, and by name at the end of each example shop. A test checks that none is missing. When you replace a photo, change `scripts/showcase/shops.mjs`, the list in `frontend/index.html` and this table.

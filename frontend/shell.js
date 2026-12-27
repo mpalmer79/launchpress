@@ -164,8 +164,11 @@ $('shuffle').onclick=()=>{const list=headlines(fields());if(list.length)setField
 for(const key of ['paper','typeInk','accent'])$(key).addEventListener('input',()=>{if(studio(fields()))$('scheme').value='Custom';else $('palette').value='Custom';refresh()});
 
 const missing=d=>[[!d.brand,'brand','Add a business name'],[!d.item,'item','Say what you sell'],[!$('price').validity.valid,'price','Check the price'],[d.pay&&!link(d),'pay','The checkout link must start with https://'],[d.site&&!siteLink(d),'site','The page address must start with https://'],[!$('email').validity.valid,'email','Check the email address']].filter(x=>x[0]);
+// A copy of an example still names a shop, or a person, that does not exist.
+const stillExample=d=>Boolean(d.example)&&(d.brand===d.example||/, fictional owner$/.test(d.aboutName));
 function nextStep(d){
  const bad=missing(d)[0];
+ if(stillExample(d))return d.brand===d.example?['This is a copy of an example. Put in your own name, words and photos.','brand']:['The story here is still the made-up one from the example.','about'];
  if(bad)return [bad[2],bad[1]];
  if(!link(d))return ['Buyers cannot order yet. Add a checkout link or email.','pay'];
  if(d.price==='')return ['No price yet. The page says “Price on request”.','price'];
@@ -173,7 +176,7 @@ function nextStep(d){
  return d.pay?['Checkout linked. Check that its price matches.','pay']:['Buyers can ask by email. You arrange payment yourself.','email']
 }
 function paintShell(d){
- const wide=studio(d);paintSale(d);paintChoices(d);
+ const wide=studio(d);paintSale(d);paintChoices(d);paintShelf(d);
  document.body.dataset.tab=tab;document.body.classList.remove('loading');
  for(const [id,name] of [['board','board'],['web','web'],['ads','ads'],['motion','motion'],['plan','plan'],['manage','sales']])$(id).setAttribute('aria-current',tab===name?'page':'false');
  $('wide').setAttribute('aria-pressed',!mobile);$('phone').setAttribute('aria-pressed',mobile);
@@ -204,7 +207,7 @@ if(typeof MutationObserver==='function')new MutationObserver(()=>{clearTimeout(t
 // Downloads.
 $('download').onclick=()=>{
  const list=missing(fields()),soon=!list.length&&!link(fields());$('kitStatus').textContent='';
- $('kitIssues').innerHTML=list.length?'<p>Fix this first:</p>'+list.map(([,k,text])=>'<button type=button data-go="'+k+'">'+text+'</button>').join(''):soon?'<p>There is no way to order yet, so your page will say “Orders opening soon”.</p><button type=button data-go=pay>Add a checkout link or email</button>':'';
+ $('kitIssues').innerHTML=list.length?'<p>Fix this first:</p>'+list.map(([,k,text])=>'<button type=button data-go="'+k+'">'+text+'</button>').join(''):soon?'<p>There is no way to order yet, so your page will say “Orders opening soon”.</p><button type=button data-go=pay>Add a checkout link or email</button>':'';if(stillExample(fields()))$('kitIssues').innerHTML+='<p>This page still has the made-up name or story of the example. Make it your own before you share it.</p><button type=button data-go='+(fields().brand===fields().example?'brand':'about')+'>Change it</button>';
  $('kitAll').disabled=$('kitPage').disabled=Boolean(list.length);$('kit').showModal()
 };
 $('closeKit').onclick=()=>$('kit').close();

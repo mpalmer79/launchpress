@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.7.0
+
+### Added
+
+- About each product and Collections, two new boxes under Words. With them the page gets a shop: every product has its own words, facts and, for guides and patterns, a sample page. Buyers look at one collection at a time, open a product and add it to their order. Pages without them stay as they were.
+- The page menu stays visible on phones when a page has a shop.
+- The three example shops are complete. Bloom & Wick has six candles and gifts with an autumn collection. Summit Supply Co. has six pieces of kit with sizes and weights, and a sale. Nourish Kitchen has six guides with covers and sample pages, and two bundles.
+- Use This Template makes your own editable copy of an example, beside your other pages. It has no email address, names the photographers, and reminds you to put in your own name and story.
+- Return to Launchpress, in words, in every example.
+- Room for eight product photos instead of six.
+
 ## 2.6.0
 
 ### Changed
