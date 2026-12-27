@@ -71,6 +71,6 @@ test('the build refuses live settings and a key in the settings file',()=>{
 });
 test('every download is either part of the plan or free on purpose',()=>{
  // A new download changes these numbers. Add its button to planButtons in billing.js, or decide that it stays free.
- const free={'cloud.js':1,'files.js':2,'passkey.js':1,'sales.js':2,'studio.js':1},paid={'board.js':2,'media.js':2,'motion.js':2,'print.js':1,'scenes.js':1,'shell.js':3,'week.js':4};
+ const free={'cloud.js':1,'files.js':2,'passkey.js':1,'sales.js':2,'studio.js':1},paid={'board.js':2,'media.js':2,'motion.js':2,'print.js':1,'reels.js':2,'scenes.js':1,'shell.js':3,'week.js':4};
  const found=Object.fromEntries(readdirSync('frontend').filter(f=>f.endsWith('.js')&&f!=='app.js').map(f=>[f,(readFileSync('frontend/'+f,'utf8').match(/\bdownload\(/g)||[]).length]).filter(x=>x[1]));assert.deepEqual(found,{...free,...paid})
 });

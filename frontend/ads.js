@@ -241,6 +241,56 @@ function drawStudio(canvas,m,images,scene,s=99){
  if(cta)pill(m.cta,pad+bw,foot-(r?r-40*u:0),loud?k.onAccent:k.accent,loud?k.accent:k.onAccent,true)
  })
  }
+ // The product alone springs onto a turning sunburst, or a photo opens like a lens. Then the words move in beside it.
+ if(scene==='reveal'){
+ const dark=name==='Nocturne',up=ease((s-1.1)/.8),pw=w*.46*up,ph=h*(tall?.42:.4)*up,aw=wide?w-pw:w,ah=wide?h:h-ph,cy=wide?h*.52:(ah+top+head0)/2-(tall?70*u:0),cx=aw/2,room=wide?h-2*pad-head0:ah-top-head0;
+ c.fillStyle=under=dark?k.bg:k.soft;c.fillRect(0,0,w,h);if(dark)glow(cx,cy,Math.max(w,h)*.55,'88');
+ if(m.hero>=0){
+ c.save();c.translate(cx,cy);c.rotate(s>=9?0:s*.11);c.globalAlpha=(dark?.2:.13)*ease(s/.9);c.fillStyle=k.accent;const far=Math.max(w,h)*1.3;for(let i=0;i<14;i++){const a=i*Math.PI/7;c.beginPath();c.moveTo(0,0);c.lineTo(Math.cos(a)*far,Math.sin(a)*far);c.lineTo(Math.cos(a+.22)*far,Math.sin(a+.22)*far);c.fill()}c.restore();
+ const t=s>=9?1:Math.min(1,Math.max(0,(s-.15)/.75)),z=1+2.7*Math.pow(t-1,3)+1.7*Math.pow(t-1,2),img=images[m.hero],r=Math.min(aw*.86/img.naturalWidth,room*(tall?.92:1.02)/img.naturalHeight)*Math.max(0,z),iw=img.naturalWidth*r,ih=img.naturalHeight*r,lift=s>=9?0:Math.sin(s*2)*9*u;
+ if(t>0){c.save();c.globalAlpha=.16*t;c.fillStyle='#000';c.beginPath();c.ellipse(cx,cy+ih*.45,iw*.34,ih*.035,0,0,7);c.fill();c.restore();c.save();c.translate(cx,cy-lift);c.rotate(s>=9?0:Math.sin(s*1.3)*.025-(1-t)*.5);c.drawImage(img,-iw/2,-ih/2,iw,ih);c.restore()}
+ }else{const r=Math.hypot(aw,ah)*.51*ease((s-.1)/1.2);if(r>0)picture(0,0,0,aw,ah,()=>{c.beginPath();c.arc(aw/2,ah/2,r,0,7)})}
+ if(m.hero>=0)enter(0,()=>brand(pad,top,(wide?aw:w)-2*pad-(m.sale?saleR*1.6:0),k.ink,dark?k.bg:k.soft));
+ if(up>0){
+ const px=wide?w-pw:0,py=wide?0:h-ph,back=dark?k.soft:k.accent,ink=dark?k.ink:k.onAccent;c.fillStyle=back;c.fillRect(px,py,w,h);
+ const was=s;s=s>=9?s:s-1.2;c.save();c.beginPath();c.rect(px,py,w,h);c.clip();words(px+pad,py+(wide?pad:pad*.7),(wide?w*.46:w)-2*pad,wide?h-2*pad:h*(tall?.42:.4)-pad*.7-(tall?low*.8:pad*.75),ink,{size:wide?150:132,on:back,quiet:m.hero>=0,button:dark?k.accent:k.onAccent,buttonInk:dark?k.onAccent:k.accent});c.restore();s=was
+ }
+ sticker((wide?aw:w)-pad*.7-saleR,(tall?top*.75:pad*.7)+hang+saleR,'photo')
+ }
+ // One color, scent or product at a time, as large as it goes.
+ if(scene.startsWith('pick')){
+ const i=Number(scene.slice(4)),n=m.tiles.length,t=m.tiles[i],plain=t.at<0,aw=wide&&!plain?w*.58:w,ph=wide?h:h*(tall?.34:.31),ah=wide||plain?h:h-ph,move=s>=9?0:1-ease(s/.8),back=plain?k.accent:k.bg,ink=plain?k.onAccent:k.ink;
+ c.fillStyle=under=back;c.fillRect(0,0,w,h);
+ if(!plain){
+ c.fillStyle=under=t.tint||k.soft;c.fillRect(0,0,aw,ah);const side=Math.min(aw,ah)*(tall?1:1.02);
+ if(t.tint){c.save();c.beginPath();c.rect(0,0,aw,ah);c.clip();picture(t.at,(aw-side)/2+move*aw*.5,(ah-side)/2+(tall?top*.2:0),side,side,()=>box((aw-side)/2+move*aw*.5,0,side,ah,0));c.restore()}else picture(t.at,0,0,aw,ah,()=>box(0,0,aw,ah,0))
+ }
+ const x=wide&&!plain?aw+pad*.8:pad,bw=(wide&&!plain?w-aw:w)-(wide&&!plain?1.6:2)*pad,y=wide?h*.24:plain?h*.3:ah+pad*.62,bh=wide?h*.5:plain?h*.4:ph-pad*.62-(tall?low*.75:pad*.75)-44*u,gap=12*u,each=Math.min(90*u,(bw-gap*(n-1))/n);
+ enter(0,()=>write(m.rangeTitle,x,y,bw,40*u,{size:34*u,color:plain?ink:k.link,max:1}));
+ const price=t.price?(tall?78:66)*u:0;write(t.name,x,y+62*u,bw,bh-62*u-price,{rise:true,size:(tall?190:150)*u,head:true,color:ink,lh:m.lh,max:3,mid:wide||plain});
+ if(t.price)enter(3,()=>write(t.price,x,y+bh,bw,56*u,{size:50*u,color:ink,max:1,up:true}));
+ for(let q=0;q<n;q++){c.save();c.globalAlpha=q===i?1:.25;box(x+q*(each+gap),y+bh+30*u,each,9*u,5*u,plain?ink:k.link);c.restore()}
+ }
+ // How to order, one step at a time. The drawing writes itself.
+ if(scene.startsWith('step')){
+ const i=Number(scene.slice(4)),[back,ink]=[[k.accent,k.onAccent],[k.soft,k.ink],[k.bg,k.ink]][i%3],r=(tall?190:wide?165:150)*u,cy=wide?h*.5:tall?h*.4:h*.41,x=wide?w*.44:pad,bw=w-x-pad;
+ c.fillStyle=under=back;c.fillRect(0,0,w,h);if(name==='Nocturne'&&i%3!==0)glow(w*.2,h*.5,Math.max(w,h)*.6,'66');
+ enter(0,()=>brand(pad,top,w-2*pad,ink,back));
+ const cx=pad+r,z=ease(s/.7),[dot,line]=i%3?[k.accent,k.onAccent]:[k.onAccent,k.accent];c.save();c.translate(cx,cy);c.scale(z,z);box(-r,-r,2*r,2*r,name==='Poster'||name==='Grid'?0:name==='Fieldbook'?36*u:r,dot);
+ c.scale(r/18,r/18);c.translate(-12,-12);c.strokeStyle=line;c.lineWidth=1.5;c.lineCap=c.lineJoin='round';if(s<9){c.setLineDash([90,90]);c.lineDashOffset=90*(1-ease((s-.35)/1.5))}c.stroke(new Path2D(m.steps[i][1]));c.restore();
+ if(!wide)enter(1,()=>write((i+1)+' / '+m.steps.length,cx+r+44*u,cy-30*u,w-cx-r-pad-44*u,60*u,{size:58*u,color:ink,max:1,mid:true}));
+ const y=wide?h*.24:cy+r+54*u;if(wide)enter(1,()=>write((i+1)+' / '+m.steps.length,x,y-10*u,bw,60*u,{size:52*u,color:ink,max:1}));
+ write(m.steps[i][0],x,wide?y+70*u:y,bw,wide?h*.5:h-y-low,{rise:true,size:(tall?190:wide?170:140)*u,head:true,color:ink,lh:m.lh,max:4,mid:wide})
+ }
+ // The old price is struck through and the sale price lands in its place.
+ if(scene==='drop'&&m.sale){
+ const light=name==='Atelier'||name==='Nocturne',back=light?k.bg:k.accent,ink=light?k.ink:k.onAccent,strong=light?k.link:k.onAccent,bw=w-2*pad,strike=ease((s-.9)/.45),land=ease((s-1.45)/.55),oy=top+head0+(tall?150:20)*u,oh=h*(wide?.24:.2);
+ c.fillStyle=under=back;c.fillRect(0,0,w,h);if(name==='Nocturne')glow(w/2,h*.6,Math.max(w,h)*.7,'88');
+ enter(0,()=>brand(pad,top,bw,ink,back,true));
+ enter(1,()=>{const o={size:oh*.8,color:ink,center:true,max:1,mid:true,lh:1};write(m.sale.was,pad,oy,bw,oh,o);const f=fit(m.sale.was,bw,oh,o),half=measure(m.sale.was,f.size,{})/2+22*u;c.fillStyle=strong;if(strike>0)c.fillRect(w/2-half,oy+oh/2-6*u,half*2*strike,13*u)});
+ if(land>0){const ny=oy+oh+20*u,nh=h*(wide?.36:.33),z=1+(1-land)*1.3;c.save();c.globalAlpha=land;c.translate(w/2,ny+nh/2);c.scale(z,z);write(m.sale.now,-bw/2,-nh/2,bw,nh,{size:nh*1.15,head:true,color:strong,center:true,max:1,mid:true,lh:1});c.restore()}
+ enter(15,()=>write(m.sale.until||m.item,pad,tall?oy+oh+h*.33+100*u:h-low-30*u,bw,90*u,{size:(tall?66:56)*u,color:ink,center:true,up:!tall,max:2,lh:1.2}))
+ }
  if(m.season){c.restore();c.save();garland()}
  c.restore()
 }
@@ -287,7 +337,7 @@ function adModel(d,index=formatIndex){
 function studioMovie(m,d){
  const encoded=JSON.stringify(m).replaceAll('<','\\u003c');
  const play=tell(d,'Play'),pause=tell(d,'Pause');
- return '<!doctype html><html lang='+languageOf(d)+'><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>'+esc(m.brand)+'</title><style>'+fontCss(look(d).design.fonts)+'body{margin:0;background:#111118;height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px}canvas{max-height:88dvh;max-width:100vw}button{border:0;padding:12px 26px;border-radius:22px;font-size:16px;cursor:pointer}</style><canvas width="'+m.w+'" height="'+m.h+'" role="img" aria-label="'+esc(m.title)+'"></canvas><button>'+play+'</button><script>'+[drawStudio,drawMovie,loadFrames,loadFonts,...(m.music?[composeSound,soundPlayer]:[])].map(String).join(';')+';const m='+encoded+',c=document.querySelector("canvas"),b=document.querySelector("button");Promise.all([loadFrames(m),loadFonts(m)]).then(([images])=>{let running=false,base=0,start=0,id;const sound=m.music&&window.AudioContext?soundPlayer(m.name,m.duration):null;function tick(now){const at=((now-start)/1000)%m.duration;if(at<base-1)sound?.start(at);base=at;drawMovie(c,m,images,base);id=requestAnimationFrame(tick)}b.onclick=()=>{running=!running;b.textContent=running?"'+pause+'":"'+play+'";if(running){sound?.start(base);start=performance.now()-base*1000;tick(performance.now())}else{sound?.stop();cancelAnimationFrame(id)}};drawMovie(c,m,images,1.6);if(!sound&&!matchMedia("(prefers-reduced-motion: reduce)").matches)b.click()})</script></html>'
+ return '<!doctype html><html lang='+languageOf(d)+'><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>'+esc(m.brand)+'</title><style>'+fontCss(look(d).design.fonts)+'body{margin:0;background:#111118;height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px}canvas{max-height:88dvh;max-width:100vw}button{border:0;padding:12px 26px;border-radius:22px;font-size:16px;cursor:pointer}</style><canvas width="'+m.w+'" height="'+m.h+'" role="img" aria-label="'+esc(m.title)+'"></canvas><button>'+play+'</button><script>'+[drawStudio,drawMovie,loadFrames,loadFonts,...(m.music?[composeSound,soundPlayer]:[])].map(String).join(';')+';const m='+encoded+',c=document.querySelector("canvas"),b=document.querySelector("button");Promise.all([loadFrames(m),loadFonts(m)]).then(([images])=>{let running=false,base=0,start=0,id;const sound=m.music&&window.AudioContext?soundPlayer(m.name,m.duration):null;function tick(now){const at=((now-start)/1000)%m.duration;if(at<base-1)sound?.start(at);base=at;drawMovie(c,m,images,base);id=requestAnimationFrame(tick)}b.onclick=()=>{running=!running;b.textContent=running?"'+pause+'":"'+play+'";if(running){sound?.start(base);start=performance.now()-base*1000;tick(performance.now())}else{sound?.stop();cancelAnimationFrame(id)}};drawMovie(c,m,images,m.still||1.6);if(!sound&&!matchMedia("(prefers-reduced-motion: reduce)").matches)b.click()})</script></html>'
 }
 // A plain, uncompressed ZIP. Photos and PNGs are already compressed, so nothing is lost by storing them as they are.
 function zip(entries){

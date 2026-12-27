@@ -1,13 +1,12 @@
 // The launch board: everything a shop gets, side by side and alive, and the files made from it.
-let welcomed=false;
+let welcomed=false,reelClock=0;
 const easy=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tile=(name,label,open,inner)=>'<div class="tile t-'+name+'">'+inner+'<button type=button class=over data-open='+open+' aria-label="'+label+'"></button></div>';
 const boardHtml=()=>'<div class=boardHead><div><h1 id=boardTitle></h1><p id=boardNote></p></div><div class=boardTools><button type=button id=boardShuffle><svg class=ic aria-hidden=true><use href="#i-spark"/></svg>Surprise me</button><button type=button id=boardSave>Save board</button></div></div><div class=board>'
  +tile('page','Open the page','web','<iframe tabindex=-1 title="Page on a computer" sandbox="allow-same-origin"></iframe>')
  +tile('phone','Open the phone view','phone','<div class=handset><iframe tabindex=-1 title="Page on a phone" sandbox="allow-same-origin"></iframe></div>')
- +tile('promo','Open the promo','motion','<canvas id=boardPromo width=1080 height=1080></canvas>')
- +tile('ad1','Open the ads','ads','<canvas data-ad=headline width=1080 height=1080></canvas>')
- +tile('ad2','Open the ads','ads','<canvas data-ad=split width=1080 height=1080></canvas>')
+ +tile('ad1','Open the ads','ads','<canvas data-ad=headline width=1080 height=1244></canvas>')
+ +tile('promo','Open the promo','motion','<canvas id=boardPromo width=1280 height=720></canvas><span class=reelName id=boardReel></span>')
  +tile('world','See it on the street','world','<canvas data-world=street></canvas>')+tile('world','See it at a market','world','<canvas data-world=stall></canvas>')
  +tile('card','Open things to print','print','<canvas data-paper=card></canvas><canvas data-paper=cardback></canvas>')+'<div class="tile t-logo" id=boardLogo></div><div class="tile t-colors" id=boardColors></div><div class="tile t-type" id=boardType></div></div>';
 function showBoard(d){
@@ -26,11 +25,17 @@ function showBoard(d){
  if(stopped||run!==adRun)return;
  printTools(d).then(draw=>{if(!stopped&&run===adRun)for(const c of stage.querySelectorAll('canvas[data-paper]'))draw(c,c.dataset.paper)}).catch(()=>{});
  sceneTools(d).then(draw=>{if(!stopped&&run===adRun)for(const c of stage.querySelectorAll('canvas[data-world]'))draw(c,c.dataset.world)}).catch(()=>{});
- for(const c of stage.querySelectorAll('canvas[data-ad]'))drawStudio(c,m,images,c.dataset.ad);
- const screen=$('boardPromo');if(easy())return drawMovie(screen,m,images,1.6);
+ for(const c of stage.querySelectorAll('canvas[data-ad]'))drawStudio(c,{...m,w:c.width,h:c.height},images,c.dataset.ad);
+ }).catch(()=>{$('status').textContent='A photo could not be drawn. Choose another main photo.'});
+ // Every kind of video this shop can have, one after the other, starting with the one in the Promo tab.
+ const kinds=reelsFor(d),first=Math.max(0,kinds.findIndex(([id])=>id===(d.reel==='Tour'?'Reveal':d.reel))),show=[...kinds.slice(first),...kinds.slice(0,first)].map(([id,label])=>({label,m:{...reelModel(d,3,id),w:1280,h:720}}));
+ Promise.all(show.map(x=>readyModel(x.m))).then(sets=>{
+ if(stopped||run!==adRun)return;const screen=$('boardPromo'),name=i=>{const text=show[i].label;if($('boardReel').textContent!==text)$('boardReel').textContent=text};
+ if(easy()){name(0);return drawMovie(screen,show[0].m,sets[0],show[0].m.still||1.6)}
+ if(welcomed)reelClock=performance.now()-300;const total=show.reduce((n,x)=>n+x.m.duration,0);
  // Half speed frames are plenty for a small tile and keep phones cool. The clock carries on through edits.
- let last=0;(function loop(now){if(stopped)return;if(now-last>32){last=now;drawMovie(screen,m,images,(performance.now()/1000)%m.duration)}raf=requestAnimationFrame(loop)})(performance.now())
- }).catch(()=>{$('status').textContent='A photo could not be drawn. Choose another main photo.'})
+ let last=0;(function loop(now){if(stopped)return;if(now-last>32){last=now;let t=(performance.now()-reelClock)/1000%total,i=0;while(i<show.length-1&&t>=show[i].m.duration)t-=show[i++].m.duration;name(i);drawMovie(screen,show[i].m,sets[i],t)}raf=requestAnimationFrame(loop)})(performance.now())
+ }).catch(()=>{})
 }
 function stillPage(doc){const s=doc.createElement('style');s.dataset.tool='1';s.textContent='html{overflow:hidden}main>section:not(.hero)>*{animation:none!important}';doc.head.append(s);setTimeout(()=>{s.textContent+='.hero .title,.hero .sub,.hero .act,.hero .shot,.hero .shot img,.lpObj,.lpBar{animation:none!important}'},1500)}
 $('board').onclick=()=>{tab='board';welcomed=false;$('status').textContent='';render()};
