@@ -40,3 +40,5 @@ test('the pictures stay small, all of them are there, and none is left over',()=
  assert.ok(size('.webp').reduce((a,b)=>a+b)<600000);assert.ok(size('.webp',true).reduce((a,b)=>a+b)<450000);assert.ok(Math.max(...size('.webp'))<100000);assert.ok(Math.max(...size('.html'))<900000)
 });
 test('the one-file preview carries the examples inside it',()=>{const file=previewFile();assert.ok(!file.includes('"showcase/'));assert.equal(file.split('data-shop="data:text/html;base64,').length-1,html.split(/data-shop="showcase/).length-1);assert.ok(previewFile(false).length<file.length)});
+test('each example names the look it was made in, for a page like it',()=>{for(const [i,{d}] of shops.entries())assert.ok(parts[i].includes('data-look="'+d.template+','+d.scheme+'"'))});
+test('the page describes itself for search and shared links',()=>{const [,text]=html.match(/<meta name=description content="([^"]+)">/);assert.ok(text.length>70&&text.length<160);assert.match(html,/og:title/);assert.match(html,/<link rel=icon href="data:image\/svg/)});

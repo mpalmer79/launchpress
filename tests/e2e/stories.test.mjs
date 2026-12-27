@@ -32,7 +32,7 @@ test('looking at an example leaves a saved project alone, and making one like it
  const page=await visit(t);await make(page);await page.waitForFunction(()=>localStorage.press2?.includes('Ember'));const before=await kept(page);
  await page.evaluate(()=>openWelcome());await explore(page,names[1]).click();await inside(page).getByText('Example shop.').waitFor();assert.equal(await kept(page),before);
  await page.getByRole('button',{name:'Make one like this'}).click();assert.match(await page.locator('#wIdea').inputValue(),/Ridgeline 40L/);assert.equal(await page.evaluate(()=>document.activeElement.id),'wIdea');assert.equal(await kept(page),before);
- await page.getByRole('button',{name:'Design my page'}).click();await page.getByRole('heading',{name:'Pick a look for Ridgeline 40L'}).waitFor();assert.equal(await page.locator('#stories').isVisible(),false)
+ await page.getByRole('button',{name:'Design my page'}).click();await page.getByRole('heading',{name:'Pick a look for Ridgeline 40L'}).waitFor();assert.match(await page.locator('#wLooks button').first().innerText(),/^Fieldbook\s+Like Summit Supply Co\./);assert.equal(await page.locator('#stories').isVisible(),false)
 });
 for(const [width,height] of [[1440,900],[1024,768],[820,1180],[390,844],[320,640]])test('the stories fit a screen '+width+' wide, with every picture loaded',async t=>{
  const page=await visit(t,{width,height});await fits(page);
@@ -54,4 +54,15 @@ test('each shop shows its ads and plays its promo, and keeps to that when steppi
  await page.keyboard.press('Escape');await page.waitForFunction(()=>!shopView.open&&!shopStage.firstChild&&document.activeElement.getAttribute('aria-label')==='See the ads of Bloom & Wick');
  await page.getByRole('button',{name:'Watch a promo'}).click();await page.getByRole('dialog',{name:names[1]}).waitFor();await page.getByRole('button',{name:'Storefront',exact:true}).click();await promo.getByText('Example shop.').waitFor();
  assert.equal(await kept(page),before);assert.deepEqual(calls,[])
+});
+test('a page like an example starts in its look and colors, and a new sentence starts fresh',async t=>{
+ const page=await visit(t);await explore(page,names[2]).click();await inside(page).getByText('Example shop.').waitFor();await page.getByRole('button',{name:'Make one like this'}).click();
+ // Writing your own words over it keeps the look.
+ await page.locator('#wIdea').fill('I sell handmade boots for $180 called Northline.');await page.locator('#wGo').click();const first=page.locator('#wLooks button').first();assert.match(await first.innerText(),/^Market\s+Like Nourish Kitchen/);
+ await page.locator('#wBack').click();await page.getByRole('button',{name:'Soy candles',exact:true}).click();await page.locator('#wGo').click();assert.match(await first.innerText(),/Suggested/);
+ await page.locator('#wBack').click();await explore(page,names[2]).click();await page.getByRole('button',{name:'Make one like this'}).click();await page.locator('#wGo').click();await first.click();await page.locator('#board').waitFor();assert.deepEqual(await page.evaluate(()=>[projects[active].template,projects[active].scheme]),['Market','Mint'])
+});
+test('the first page ends with answers and a way back to the sentence',async t=>{
+ const page=await visit(t,{width:390,height:844}),q=page.getByText('Where does my page live?');await q.click();await page.getByText('Launchpress makes the page but does not host it.').waitFor();
+ await page.getByRole('button',{name:'Write your sentence'}).click();assert.deepEqual(await page.evaluate(()=>[document.activeElement.id,welcome.scrollTop]),['wIdea',0]);await page.locator('#wIdea').waitFor()
 });
