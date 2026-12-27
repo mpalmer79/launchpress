@@ -237,6 +237,8 @@ $('kitAll').onclick=async()=>{
 
 // First run, and every new page after it.
 let looksFor=null,newPhotos=[],newColors=null,newCut='',typing;
+// The example shop someone wants a page like: its name, design and colors. Editing the sentence keeps it.
+let likeShop=null;
 const frameHtml='<iframe tabindex=-1 title="" sandbox="allow-same-origin"></iframe>';
 const demo=()=>'I make soy candles in small batches and sell them for $24 each, called Ember & Oak. They come with three scents, a 40 hour burn time and gift wrapping.';
 const draft=text=>({...defaults,...starter(text),...(newPhotos.length?{media:'custom',...Object.fromEntries(photoKeys.map((k,i)=>[k,newPhotos[i]||'']))}:{})});
@@ -245,7 +247,7 @@ function liveLooks(){
  [...$('wShow').querySelectorAll('iframe')].forEach((f,i)=>{const name=['Atelier','Poster','Market'][i];putFrame(f,page({...d,template:name,scheme:''},true))})
 }
 function openWelcome(){
- newPhotos=[];newColors=null;newCut='';$('wLift').checked=false;$('wIdea').value='';$('wPhotoText').textContent='Add photos';$('wError').textContent='';
+ newPhotos=[];newColors=null;newCut='';likeShop=null;$('wLift').checked=false;$('wIdea').value='';$('wPhotoText').textContent='Add photos';$('wError').textContent='';
  $('stepOne').hidden=false;$('stepTwo').hidden=true;$('welcome').hidden=false;$('shell').inert=true;$('skipWelcome').textContent=firstRun()?'See an example':'Back to the editor';
  document.body.classList.add('welcoming');document.body.classList.remove('loading','sheet');
  $('wShow').innerHTML=[0,1,2].map(()=>'<div>'+frameHtml+'</div>').join('');liveLooks();$('wIdea').focus?.({preventScroll:true})
@@ -257,9 +259,9 @@ function finishWelcome(d){
  if(untouched(projects[active])){projects[active]={...defaults,...d};openProject(active)}else addProject(d);
  tab='board';mobile=false;openPanel('design',false);closeWelcome();render();$('board').focus()
 }
-$('wIdea').oninput=()=>{$('wError').textContent='';clearTimeout(typing);typing=setTimeout(liveLooks,220)};
+$('wIdea').oninput=()=>{if(!$('wIdea').value.trim())likeShop=null;$('wError').textContent='';clearTimeout(typing);typing=setTimeout(liveLooks,220)};
 $('wIdea').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('wGo').click()}};
-$('stepOne').addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(b){$('wIdea').value=b.dataset.idea;$('wError').textContent='';liveLooks();$('wIdea').focus()}});
+$('stepOne').addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(b){likeShop=null;$('wIdea').value=b.dataset.idea;$('wError').textContent='';liveLooks();$('wIdea').focus()}});
 $('wPhotos').onchange=async e=>{
  const list=[...e.target.files];e.target.value='';if(!list.length)return;
  $('wPhotoText').textContent='Preparing…';$('wGo').disabled=true;
@@ -276,10 +278,11 @@ $('wLift').onchange=()=>{if(looksFor)paintLooks()};
 $('wGo').onclick=()=>{
  const text=$('wIdea').value.trim(),d=draft(text);
  if(!d.item||text.length<4){$('wError').textContent='Tell us what you sell, for example “I make soy candles and sell them for $24”.';$('wIdea').focus();return}
+ if(likeShop)Object.assign(d,{template:likeShop.template,scheme:likeShop.scheme});
  const set=newColors?.[+isDark(d.template)];if(set)Object.assign(d,set,{scheme:'Custom'});
  looksFor=d;const order=[d.template,...Object.keys(designs).filter(n=>n!==d.template)];
  $('stepOne').hidden=true;$('stepTwo').hidden=false;$('looksTitle').textContent=d.brand&&d.brand.length<26?'Pick a look for '+d.brand:'Pick a look';
- $('wLooks').innerHTML=order.map((n,i)=>'<button type=button data-look="'+n+'" style="--i:'+i+'"><span class=shotBox>'+frameHtml+'</span><b>'+n+(i?'':' <em>'+(set?'In your photo’s colors':'Suggested')+'</em>')+'</b><small>'+designs[n].note+'</small></button>').join('');
+ $('wLooks').innerHTML=order.map((n,i)=>'<button type=button data-look="'+n+'" style="--i:'+i+'"><span class=shotBox>'+frameHtml+'</span><b>'+n+(i?'':' <em>'+(set?'In your photo’s colors':likeShop?'Like '+esc(likeShop.name):'Suggested')+'</em>')+'</b><small>'+designs[n].note+'</small></button>').join('');
  $('wLiftBox').hidden=!newCut;paintLooks();
  $('welcome').scrollTop=0;$('looksTitle').focus({preventScroll:true})
 };

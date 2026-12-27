@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0
+
+### Added
+
+- "Make one like this" keeps the design and colors of the example, also when you write your own sentence over it.
+- The first page ends with short answers about accounts, hosting, payment and photos, and a button back to the sentence.
+- The page has a description for search engines and shared links, and an icon for the browser tab.
+
 ## 2.4.0
 
 ### Added
