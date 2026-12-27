@@ -1,8 +1,8 @@
 // Kinds of short video, made with the same painter as the ads, and the recorder that saves one without the Promo tab.
 // Every kind uses only what the seller typed. One that has nothing to show is not offered.
-const reels=[['Tour','The full promo'],['Reveal','Product reveal'],['Choices','One by one'],['Steps','How to order'],['Sale','Sale price']];
+const reels=[['Tour','The full promo'],['Reveal','Product reveal'],['Choices','One by one'],['Photos','Photo story'],['Steps','How to order'],['Sale','Sale price']];
 const reelSteps=d=>link(d).startsWith('mailto:')?(isService(d)?bookSteps:steps).map(([x,path])=>[tell(d,x),path]):[];
-const reelsFor=d=>reels.filter(([id])=>id==='Choices'?offers(d).length||adChoices(d).length>1:id==='Steps'?reelSteps(d).length:id!=='Sale'||onSale(d)).map(([id,label])=>[id,id==='Steps'?howTitle(d):label]);
+const reelsFor=d=>reels.filter(([id])=>id==='Choices'?offers(d).length||adChoices(d).length>1:id==='Photos'?frames(d).length>1:id==='Steps'?reelSteps(d).length:id!=='Sale'||onSale(d)).map(([id,label])=>[id,id==='Steps'?howTitle(d):label]);
 // A drawn product without its scene, so it can move by itself.
 function loneProduct(d){
  const c=look(d),dark=contrast(c.bg,'#000000')<4;
@@ -18,11 +18,13 @@ function reelModel(d,index=formatIndex,kind=d.reel){
  if(kind==='Reveal')return {...withHero(d,m),scenes:['reveal','offer'],still:2.7};
  // Every choice gets its moment, so a long list makes a longer video.
  if(kind==='Choices'){const n=Math.min(m.tiles.length,9);return {...m,tiles:m.tiles.slice(0,n),scenes:[...m.tiles.slice(0,n).map((_,i)=>'pick'+i),'offer'],duration:Math.max(m.duration,(n+1)*1.5),still:1.2}}
+ // Up to five photos. The headline first, then what is included, and a photo with nothing left to say stays clear.
+ if(kind==='Photos'){const n=Math.min(frames(d).length,5),said=[m.title,...listOf(d.features),...pairs(d.benefits).map(b=>b[0])].filter((x,i,all)=>x&&x.length<70&&all.indexOf(x)===i);return {...m,story:Array.from({length:n},(_,i)=>said[i]||''),scenes:[...Array.from({length:n},(_,i)=>'shot'+i),'offer'],duration:Math.max(m.duration,(n+1)*1.8),still:1.6}}
  if(kind==='Steps')return {...m,steps:reelSteps(d),scenes:['step0','step1','step2','offer'],still:1.4};
  if(kind==='Sale')return {...m,scenes:['drop','offer'],still:2.6};
  return m
 }
-const sceneName=(m,s,i)=>s.startsWith('pick')?m.tiles[+s.slice(4)].name:s.startsWith('step')?'Step '+(+s.slice(4)+1):{list:'Details',range:'Products',quote:'Words',reveal:'Reveal',drop:'Price',offer:'Offer'}[s]||(i?'Offer':'Intro');
+const sceneName=(m,s,i)=>s.startsWith('pick')?m.tiles[+s.slice(4)].name:s.startsWith('shot')?'Photo '+(+s.slice(4)+1):s.startsWith('step')?'Step '+(+s.slice(4)+1):{list:'Details',range:'Products',quote:'Words',reveal:'Reveal',drop:'Price',offer:'Offer'}[s]||(i?'Offer':'Intro');
 // The strip of kinds above the promo, each with a picture of its own.
 function paintReels(d,box){
  const list=reelsFor(d),now=list.some(([id])=>id===d.reel)?d.reel:'Tour',alive=()=>box.isConnected;

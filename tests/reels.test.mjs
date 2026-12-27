@@ -32,3 +32,20 @@ test('the kind is saved with the project, older projects get the full promo, and
 test('the names on the scene buttons are the seller’s own',()=>{
  const m='reelModel('+shop(candles)+',0,"Choices")';assert.deepEqual(get(m+'.scenes.map((s,i)=>sceneName('+m+',s,i))'),['Amber','Fig','Cedar','Offer']);
 });
+test('a photo story uses the shop’s own photos and words, one per photo, and needs two photos',()=>{
+ const pic=n=>'data:image/webp;base64,'+n.repeat(8),photos={media:'custom',layout:'gallery',picture:pic('A'),pictureB:pic('B'),pictureC:pic('C'),features:'Two wicks and gift box',headline:'Stay in.'},d=shop(candles,photos);
+ assert.ok(kinds(d).includes('Photos'));assert.ok(!kinds(shop(candles,{...photos,pictureB:'',pictureC:''})).includes('Photos'));assert.ok(!kinds(shop(candles)).includes('Photos'));
+ assert.deepEqual(scenes(d,'Photos'),['shot0','shot1','shot2','offer']);assert.deepEqual(get('reelModel('+d+',0,"Photos").story'),['Stay in.','Two wicks','Gift box']);
+ assert.deepEqual(get('reelModel('+shop(candles,{...photos,features:''})+',0,"Photos").story'),['Stay in.','',''],'nothing is made up for the others');
+});
+test('the moving first screen names each scent once, keeps the headline readable, and is off for older pages',()=>{
+ const d=shop(candles,{headline:'Light <one> & stay in.'}),html=b.run('studioPage('+d+')');
+ assert.equal(b.run('starter('+JSON.stringify(candles)+').entry'),'On');assert.equal(html.match(/class=turn /g).length,3);assert.match(html,/<div class=turns aria-hidden="true"/);assert.match(html,/&lt;one&gt;<\/span> <span/);
+ const h1=html.match(/<h1.*?<\/h1>/)[0].replace(/<[^>]*>/g,'');assert.equal(h1,'Light &lt;one&gt; &amp; stay in.');
+ assert.ok(html.includes('.turns{display:none}'),'nothing runs with reduced motion');
+ const off=b.run('studioPage('+shop(candles,{entry:'None'})+')');assert.ok(!/class=turn|class=w |@keyframes word/.test(off));
+ b.run('var d=fields();d.sales=[]');assert.equal(b.run('parseProjects({projects:[{...d,entry:undefined}]})[0].entry'),'None');assert.throws(()=>b.run('parseProjects({projects:[{...d,entry:"x"}]})'));
+ // Sizes have no color, and photos are never mixed with drawings.
+ assert.ok(!b.run('studioPage('+shop('T-shirts in small, medium and large for $25. Email hi@tee.example')+')').includes('class=turn '));
+ assert.ok(!b.run('studioPage('+shop(candles,{media:'custom',picture:'data:image/webp;base64,AAAAAAAA'})+')').includes('class=turn '));
+});

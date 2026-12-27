@@ -104,7 +104,7 @@ function motionPanel(d){
  stage.className='motionView';
  stage.innerHTML=(modern?'<div class=reels role=group aria-label="Kind of video"></div>':'')+'<div class="movie going"><canvas id=screen width="'+model.w+'" height="'+model.h+'" role=img aria-label="Promo preview"></canvas><i aria-hidden=true><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></i></div><div class="movieTools">'+(modern?adPicker(d):'')+'<label>Size<select id=movieSize>'+formats.map(([name,w,h],i)=>'<option value="'+i+'" '+(i===formatIndex?'selected':'')+'>'+name+' · '+w+' × '+h+'</option>').join('')+'</select></label><div class=row><button id=playMovie>Play</button><span id=elapsed></span></div><input aria-label="Preview position" type=range min=0 step=.01 max="'+model.duration+'" id=scrub><div class=sceneButtons>'+names.map(n=>'<button type=button>'+esc(n)+'</button>').join('')+'</div><button class=primary id=recordMovie>Save video</button><button id=htmlMovie>Save animated HTML</button><small id=movieStatus role=status>Loading preview…</small></div>';
  const canvas=$('screen'),movie=stage.querySelector('.movie'),play=$('playMovie'),record=$('recordMovie'),status=$('movieStatus'),slider=$('scrub');
- if(modern)paintReels(adAbout(d),stage.firstChild);$('opening').parentNode.hidden=modern&&model.scenes[0].match(/reveal|pick|step|drop/);
+ if(modern)paintReels(adAbout(d),stage.firstChild);$('opening').parentNode.hidden=modern&&model.scenes[0].match(/reveal|pick|shot|step|drop/);
  let stopped=false,raf=0,rec,stream,time=still,playing=false,images;
  function halt(){playing=false;sound?.stop();cancelAnimationFrame(raf);play.textContent='Play';movie.classList.remove('going')}
  function endStream(){stream?.getTracks().forEach(t=>t.stop())}

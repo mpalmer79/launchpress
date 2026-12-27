@@ -46,7 +46,7 @@ function deaf(doc){
 function wirePage(doc){
  const style=doc.createElement('style');style.dataset.tool='1';
  style.textContent='[data-edit]{cursor:pointer}@media(hover:hover){[data-edit]:hover{outline:2px dashed currentColor;outline-offset:5px}}';
- doc.head.append(style);setTimeout(()=>{style.textContent+='.hero .title,.hero .sub,.hero .act,.hero .shot,.hero .shot img,.lpObj,.lpBar{animation:none!important}'},1500);
+ doc.head.append(style);setTimeout(()=>{style.textContent+='.hero .title,.hero .sub,.hero .act,.hero .shot,.hero .shot img:not(.cut),.lpObj,.lpBar,.w,.badge{animation:none!important}'},2600);setTimeout(()=>{style.textContent+='.turns{display:none!important}'},13500);
  doc.addEventListener('click',e=>{
  const a=e.target.closest('a'),spot=e.target.closest('[data-edit]');
  if(a)e.preventDefault();
