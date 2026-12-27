@@ -46,7 +46,7 @@ return '<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport con
 function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 function render(){
 const d=fields(),stage=$('stage');
-disposeMotion();disposeMotion=()=>{};stylePanel(d);showMedia(d);persist(d);remember(d);paintShell(d);
+disposeMotion();disposeMotion=()=>{};stylePanel(d);showMedia(d);persist(d);remember(d);paintShell(d);followCoach();
 if(tab==='board'&&!studio(d))tab='web';
 if(paintLaunch(d)||panels(d))return;
 if(tab==='board')return showBoard(d);

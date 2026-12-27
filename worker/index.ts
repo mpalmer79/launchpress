@@ -39,9 +39,13 @@ import presets from '../frontend/presets.js?raw';
 import products from '../frontend/products.js?raw';
 import readiness from '../frontend/readiness.js?raw';
 import wizard from '../frontend/wizard.js?raw';
+import knowledge from '../frontend/knowledge.js?raw';
+import advisor from '../frontend/advisor.js?raw';
+import assistant from '../frontend/assistant.js?raw';
 import home from '../frontend/home.js?raw';
 import {workspace} from './storage.mjs';
 const assets = new Map([
+ ['/knowledge.js',[knowledge,'text/javascript']],['/advisor.js',[advisor,'text/javascript']],['/assistant.js',[assistant,'text/javascript']],
  ['/presets.js',[presets,'text/javascript']],['/products.js',[products,'text/javascript']],['/readiness.js',[readiness,'text/javascript']],['/wizard.js',[wizard,'text/javascript']],['/home.js',[home,'text/javascript']],
  ['/app.js',[app,'text/javascript']],['/music.js',[music,'text/javascript']],['/motion.js',[motion,'text/javascript']],
  ['/files.js',[vault,'text/javascript']],['/media.js',[media,'text/javascript']],['/photos.js',[photos,'text/javascript']],

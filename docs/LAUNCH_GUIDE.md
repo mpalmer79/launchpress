@@ -30,7 +30,7 @@ New saved fields, all empty in older projects: `launchStep`, `sells`, `bizType`,
 
 Points are all or nothing, so the same page always gets the same score. Sample names, stories, products and photos do not count as your own. Putting the page online is not scored, because Launchpress cannot see it.
 
-`readiness(d)` returns the score, the parts, what is done, what is missing and what to do next, each with the step and field it belongs to. A later assistant can use that without touching the screens.
+`readiness(d)` returns the score, the parts, what is done, what is missing and what to do next, each with the step and field it belongs to. The [Launch Assistant](ASSISTANT.md) uses it for every number and next step it names.
 
 ## Limits
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.10.0
+
+### Added
+
+- **Launch Assistant.** Ask about your business, brand, products, storefront, marketing or launch, and get an answer about the project you have open. It opens from the first page, the launch guide, the editor, the product list, the readiness score and the preview, and beside each example shop. See [docs/ASSISTANT.md](docs/ASSISTANT.md).
+- Answers show your score, your products, your colors and a list that ticks itself off, and lead to the exact field.
+- Suggested taglines, descriptions, colors, collections and policies are drafts. You edit one, see what it replaces and confirm. Undo takes it back.
+- One question, three answers: the first page asks each example shop how to promote itself.
+
+It is a built-in guide with fixed rules, not a generative AI. It uses no outside service, needs no account and saves no conversation. Pages, backups and cloud copies are unchanged.
+
 ## 2.9.0
 
 ### Added

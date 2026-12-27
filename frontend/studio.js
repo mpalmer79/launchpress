@@ -2,6 +2,8 @@
 const pageDefaults={template:'Classic',scheme:'',accent:'#6042ef',artKind:'auto',unit:'',subhead:'',benefits:'',about:'',aboutName:'',questionB:'',answerB:'',questionC:'',answerC:'',closing:'',opening:'Photo',reel:'Tour',entry:'None',logo:'Show',music:'None',logoTone:'',currency:'USD',others:'',shotNames:'',site:'',season:'',week:'',posted:'',basket:'None',quotes:'',social:'',cutouts:'',language:'en',sale:'',saleEnds:'',choices:'',extras:'None',details:'',collections:'',example:'',launchStep:'',sells:'',bizType:'',category:'',voice:'',typeset:'',accentB:'',catalog:'',sampleBusiness:''};
 const defaults={...styleDefaults,...pageDefaults,media:'auto',picture:'',pictureB:'',pictureC:'',logoImage:'',shotA:'',shotB:'',shotC:'',shotD:'',shotE:'',shotF:'',shotG:'',shotH:'',cover:'0',layout:'gallery',delivery:'',policy:'',goal:'5000',fee:'0',fixed:'0',variable:'0',overhead:'0',orders:'50',review:'',tested:''};
 ids.push(...Object.keys(defaults));
+// Counts every project that is opened, so the assistant knows when it looks at another one.
+let openings=0;
 let originalIdea="",projects=[],active=0,revision='',conflict=false,photosLost=false;
 function persist(d){
  d.sales=projects[active]?.sales||[];projects[active]=d;
@@ -14,7 +16,7 @@ function persist(d){
  }catch{$('save').className='bad';$('save').textContent='Not saved. Storage is full. Back up now.'}
 }
 function openProject(index){
- resetSales();forget();active=index;originalIdea=projects[index].idea||"";
+ openings++;resetSales();forget();active=index;originalIdea=projects[index].idea||"";
  $('project').replaceChildren(...projects.map((p,i)=>new Option(p.brand||'Untitled',i)));
  $('project').value=index;
  $('status').textContent='';
