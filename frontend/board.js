@@ -43,7 +43,7 @@ $('board').onclick=()=>{tab='board';welcomed=false;$('status').textContent='';re
 // A new design, color set and headline in one go, as one undo step. Words the seller wrote stay.
 function surprise(){
  const d=fields(),pick=list=>list[Math.floor(Math.random()*list.length)],name=pick(Object.keys(designs).filter(n=>n!==d.template)),lines=headlines(d);
- const change=()=>{$('template').value=name;$('scheme').value=pick(Object.keys(designs[name].sets));if(lines.includes(d.headline))$('headline').value=pick(lines);welcomed=false;render()};
+ const change=()=>{$('typeset').value=$('accentB').value='';$('template').value=name;$('scheme').value=pick(Object.keys(designs[name].sets));if(lines.includes(d.headline))$('headline').value=pick(lines);welcomed=false;render()};
  if(document.startViewTransition&&!easy())document.startViewTransition(change);else change()
 }
 $('surprise').onclick=surprise;
@@ -59,7 +59,7 @@ async function takeColors(source,what){
  try{set=await photoPalette(src,isDark(d.template))}catch{}
  if(active!==at||source(fields())!==src)return;
  if(!set){$('status').textContent='This '+what+' has no strong color to use. Try another '+what+'.';return}
- for(const k in set)$(k).value=set[k];setField('scheme','Custom');$('status').textContent='Colors taken from your '+what+'.'
+ for(const k in set)$(k).value=set[k];$('accentB').value='';setField('scheme','Custom');$('status').textContent='Colors taken from your '+what+'.'
 }
 $('photoColors').onclick=()=>takeColors(photoSource,'photo');
 $('logoColors').onclick=()=>takeColors(ownLogo,'logo');
@@ -102,7 +102,7 @@ function paintShots(d){
  paint($('shots'),listed.map(n=>{const src=shotOf(d,n),key=src&&shotKeys.find(k=>d[k]===src);return '<div>'+(src?'<img alt=""'+(isCut(d,src)?' class=cut':'')+' src="'+src+'">':'')+'<b>'+esc(n)+'</b>'+(src&&!isCut(d,src)?'<button type=button class=link data-lift='+key+' aria-label="Lift '+esc(n)+' off the background">Lift off</button>':'')+'<button type=button class=link data-shot="'+esc(n)+'" aria-label="'+(src?'Remove photo of ':'Add a photo of ')+esc(n)+'">'+(src?'Remove':'Add photo')+'</button></div>'}).join('')+missing.map(c=>'<small>Add a photo for every '+esc(c.name.toLowerCase())+' and your page shows them as pictures.</small>').join(''))
 }
 // A line edited in place keeps its photo under the new name.
-for(const id of ['others','choices'])$(id).addEventListener('input',()=>{
+for(const id of ['item','others','choices'])$(id).addEventListener('input',()=>{
  const d=fields(),now=photoNames(d);if(now.length!==listed.length)return;
  const slots=shotSlots(d);listed.forEach((was,i)=>{if(!now.some(n=>sameName(n,was)))for(const s of slots)if(s.name&&sameName(s.name,was))s.name=now[i]});
  keepNames(slots);listed=now

@@ -39,10 +39,10 @@ export function readSettings(given){
 }
 // Scripts and styles get their content in their name, so browsers keep them for good and still see every update.
 // Pictures and pages of the example shops, by the names the first page uses for them.
-const example=/showcase\/([\w-]+\.(?:webp|html))/g;
+const example=/(showcase|launch)\/([\w-]+\.(?:webp|html))/g;
 export function makeAssets(){
  const files=new Map(),put=(name,text)=>{const [stem,end]=name.split('.'),file=stem+'.'+createHash('sha256').update(text).digest('hex').slice(0,12)+'.'+end;files.set(file,text);return '/'+file};
- const html=read('index.html').replace('href="sales.css"',()=>'href="'+put('sales.css',read('sales.css'))+'"').replace(/<script src="([\w-]+\.js)">/g,(_,name)=>'<script src="'+put(name,(name==='media.js'?read('photos.js')+'\n':'')+read(name))+'">').replace(example,(_,name)=>put(name,readFileSync(new URL('../public/showcase/'+name,import.meta.url))));
+ const html=read('index.html').replace('href="sales.css"',()=>'href="'+put('sales.css',read('sales.css'))+'"').replace(/<script src="([\w-]+\.js)">/g,(_,name)=>'<script src="'+put(name,(name==='media.js'?read('photos.js')+'\n':'')+read(name))+'">').replace(example,(_,folder,name)=>put(name,readFileSync(new URL('../public/'+folder+'/'+name,import.meta.url))));
  files.set('_headers','/*\n  Cache-Control: public, max-age=31536000, immutable\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Strict-Transport-Security: max-age=31536000\n  Cross-Origin-Resource-Policy: same-origin\n'+[...files.keys()].filter(f=>f.endsWith('.html')).map(f=>'/'+f+'\n  Content-Security-Policy: sandbox allow-scripts; frame-ancestors \'self\'\n').join(''));
  return {html,files}
 }

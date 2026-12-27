@@ -6,7 +6,7 @@ const inside=page=>page.frameLocator('#shopStage iframe'),explore=(page,name)=>p
 // On the site OpenAI runs, and on the build that is live.
 for(const [where,url] of [['the main build',process.env.E2E_URL],['the production build',process.env.E2E_BARE_URL]])test('each example opens, takes an order and saves nothing, on '+where,async t=>{
  const calls=[],page=await visit(t,{url});page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api'))calls.push(r.url())});
- await page.getByRole('button',{name:'See three example shops'}).click();await page.waitForFunction(()=>document.activeElement.id==='storiesTitle');const before=await kept(page);
+ await page.getByRole('button',{name:'Explore Examples'}).click();await page.waitForFunction(()=>document.activeElement.id==='storiesTitle');const before=await kept(page);
  for(const name of names){
  await explore(page,name).click();const shop=inside(page);await page.getByRole('dialog',{name}).waitFor();await shop.getByText('Example shop.').waitFor();await shop.locator('header .brand').getByText(name).waitFor();
  // An origin of its own: the example cannot read what this visitor saved.
@@ -64,5 +64,5 @@ test('a page like an example starts in its look and colors, and a new sentence s
 });
 test('the first page ends with answers and a way back to the sentence',async t=>{
  const page=await visit(t,{width:390,height:844}),q=page.getByText('Where does my page live?');await q.click();await page.getByText('Launchpress makes the page but does not host it.').waitFor();
- await page.getByRole('button',{name:'Write your sentence'}).click();assert.deepEqual(await page.evaluate(()=>[document.activeElement.id,welcome.scrollTop]),['wIdea',0]);await page.locator('#wIdea').waitFor()
+ await page.getByRole('button',{name:'Write your sentence'}).click();assert.deepEqual(await page.evaluate(()=>[document.activeElement.id,wIdea.getBoundingClientRect().top>0&&wGo.getBoundingClientRect().bottom<innerHeight]),['wIdea',true]);await page.locator('#wIdea').waitFor()
 });

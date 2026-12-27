@@ -38,6 +38,10 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `frontend/basket.js` | Email order form on the page, customer quotes, social links |
 | `frontend/extras.js` | Strip of words, drawn colors and scents, small drawings for what is included, how to order, and the product in the last section |
 | `frontend/reels.js` | Kinds of short video, the video for each day of the launch week, and the recorder behind them |
+| `frontend/presets.js` | Launch guide: all choices, styles, voices, sample shops, and sample photos with credits. Data only |
+| `frontend/catalog.js` | The products as one list, read from and written to the old fields, and the shop section on the page |
+| `frontend/readiness.js` | What counts toward the readiness score, and what each step needs. No screen code |
+| `frontend/wizard.js` | The five steps and the preview beside them. See `docs/LAUNCH_GUIDE.md` |
 | `frontend/retouch.js` | Better light and background removal for photos, on the device |
 | `frontend/week.js` | Seven days of posts, calendar file and week ZIP |
 | `frontend/fonts.js` | Embedded fonts, generated. Notices in `docs/FONTS.md` |
@@ -59,7 +63,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Things that will bite you
 
-- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `tongues`, `templates`, `sale`, `basket`, `extras`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `stories`, `board`, `print`, `scenes`, `week`, `reels`, `studio`, `cloud`, `files`, `passkey`, `billing`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
+- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `tongues`, `templates`, `sale`, `basket`, `extras`, `media` (with `photos` prepended by the worker), `presets`, `catalog`, `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `stories`, `board`, `print`, `scenes`, `week`, `reels`, `readiness`, `wizard`, `studio`, `cloud`, `files`, `passkey`, `billing`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
 - `ids` in `app.js` is extended in `studio.js`. Every id is a saved project field and needs a matching element. New fields need a default so older backups still import, plus an input listener.
 - A project without a `template` is "Classic" and must keep its exact 1.7 output. `tests/fixtures/workspace-1.7.json` proves it. Never edit that file.
 - `drawPromo`, `drawStudio`, `drawMovie`, `loadFonts`, `loadFrames`, `composeSound`, `soundPlayer`, `basketOrder` and `endSale` are copied into exported HTML with `toString()`. They must not use outside variables.
@@ -67,6 +71,8 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - In saved browser text a photo is a `local:<id>` reference to IndexedDB. Write that text with `snapshot()` only, after `keepPhotos()`. References must never reach `projects` in use, backups or exports.
 - Moving parts of drawings have `lp` classes, animated in `pageCss`. The preview allows no scripts (Safari needs the permission for clicks, and the page's security policy still blocks them), so browser tests cannot retry clicks inside it: wait for animations first.
 - The example shops are made up and must say so, on the first page and inside each example. They run in a frame with `sandbox="allow-scripts"` only. Never add `allow-same-origin`: it would let them reach saved projects. Every photo there needs its line in `credits` and `docs/PHOTOS.md`.
+- Products live in the old fields: the first in `item`, `price` and so on, the others in `others`. `catalog` only adds notes by name. Change them with `writeProducts()`. A project without `catalog` must keep its exact page.
+- Sample photos in `public/launch` are recognized by `mark` in `presets.js`. After changing a file, update its mark, or a test fails. Their credits must stay on exported pages and in `docs/PHOTOS.md`.
 - `data-edit` attributes are for the preview only and must not reach exports.
 - Custom photos are data URLs in memory and in backups, but `cloud:<sha-256>` references in the cloud JSON. `cloud.js` swaps them on save and load. References must never reach `projects`, backups or exports.
 - Pictures are WebP, or JPEG and PNG from Safari. A product photo (`shotA` to `shotF`) belongs to the name on the same line of `shotNames`. The fields that hold a picture are `imageKeys` in `media.js` and `photoRefs` in `worker/photos.mjs`. Keep both lists the same, or cleanup deletes pictures in use.

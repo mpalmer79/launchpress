@@ -27,7 +27,7 @@ async function sure(task){
 }
 // Nobody can open a deleted account again, so its pages and customers must not stay behind on this device.
 async function clearDevice(){
- for(const k of ['press2','press1','pressRecovery','pressCloudVersion'])localStorage.removeItem(store(k));
+ for(const k of ['press2','press1','pressRecovery','pressCloudVersion','pressLaunch'])localStorage.removeItem(store(k));
  const scope=store('photo')+':';try{await photoTx('readwrite',s=>{s.delete(IDBKeyRange.bound(scope,scope+'\uffff'))})}catch{}
 }
 let accountCodes=[],afterCodes=()=>{};

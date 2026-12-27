@@ -14,14 +14,22 @@ const isHex=s=>/^#[0-9a-f]{6}$/i.test(s);
 const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
 // Text that sits on a color: whichever of the options reads best.
 const readable=(on,...options)=>[...options,'#ffffff','#000000'].find(c=>contrast(on,c)>=4.5);
+// How wide each heading typeface runs, compared with the others.
+const typeWidth={Atelier:.86,Poster:.78,Grid:1.06,Nocturne:1.14,Market:1,Fieldbook:1.08};
+// A design with the typeface of another one.
+function setType(design,name,from){
+ const other=designs[from];if(!other||from===name)return design;const fit=Math.min(1,typeWidth[name]/typeWidth[from]);
+ return {...design,fonts:other.fonts,head:other.head,body:other.body,weight:other.weight,...(fit<1?{fit}:{})}
+}
 function look(d){
- const design=designs[d.template]||designs.Atelier,sets=Object.values(design.sets);
+ const design=setType(designs[d.template]||designs.Atelier,d.template,d.typeset),sets=Object.values(design.sets);
  let set=design.sets[d.scheme]||sets[0];
  if(d.scheme==='Custom'&&[d.paper,d.typeInk,d.accent].every(isHex)){
   const ink=readable(d.paper,d.typeInk);
   set=[d.paper,ink,d.accent,mix(d.paper,d.accent,.14),mix(d.accent,ink,.25)]
  }
  let [bg,ink,accent,soft,pop]=set;
+ if(isHex(d.accentB||''))pop=d.accentB;
  if(contrast(soft,ink)<4.5)soft=mix(bg,ink,.05);
  return {bg,ink,accent,soft,pop,onAccent:readable(accent,bg,ink),onPop:readable(pop,ink,bg),
  // The accent as small text needs contrast against the page itself.

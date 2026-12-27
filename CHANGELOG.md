@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.6.0
+
+### Added
+
+- **Launch guide.** "Start My Launch" leads through five steps: business, brand, products, storefront and launch. The real page is beside the form the whole time. See [docs/LAUNCH_GUIDE.md](docs/LAUNCH_GUIDE.md).
+- Six sample shops to start from, and sample products for twelve kinds of business. Opening one makes a new page and never replaces another.
+- Six styles, a choice of typeface, and a primary and secondary color.
+- A product list where you add, edit, copy, feature and remove products. They can have a description, a group and a kind: physical, digital or service.
+- Storefronts made in the guide have a shop section with featured products, a filter, and a menu that also shows on phones.
+- A readiness score from 0 to 100. It counts what is filled in, says what is missing and leads there. It predicts nothing.
+- 39 bundled photos. A page that shows one of them credits the photographer, and the downloads include the credits.
+
+### Changed
+
+- The first page starts with "From idea to launch-ready", "Start My Launch" and "Explore Examples". The sentence box is right below.
+- The private cloud keeps only the name of a sample photo. Sample shops can be saved there even on a site without photo storage.
+
+Pages from earlier versions look exactly as they did.
+
 ## 2.5.0
 
 ### Added

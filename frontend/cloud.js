@@ -14,7 +14,7 @@ async function cloudFetch(url,type,method,body){
 }
 const api=async(data,method=data?'PUT':'GET')=>(await cloudFetch('/api/workspace','application/json',method,data?JSON.stringify(data):undefined)).json();
 // Photos stay inside projects in this browser and in backups. Only the cloud copy swaps them for 'cloud:<sha-256>' references.
-const isRef=v=>typeof v==='string'&&v.startsWith('cloud:');
+const isRef=v=>typeof v==='string'&&/^(cloud|sample):/.test(v);
 const photoValues=data=>[...new Set(data.projects.flatMap(p=>imageKeys.map(k=>p[k])).filter(Boolean))];
 const swapPhotos=(data,swap)=>({...data,projects:data.projects.map(p=>({...p,...Object.fromEntries(imageKeys.filter(k=>p[k]).map(k=>[k,swap(p[k])]))}))});
 const photoCall=(id,method,body)=>cloudFetch('/api/photos?id='+id,'image/webp',method,body);
@@ -27,6 +27,8 @@ function photoBytes(url){
 }
 // Skip only photos the current cloud copy already uses. Others are sent again, which also protects them from cleanup.
 async function packPhotos(data,known){
+ // A sample photo comes with Launchpress, so the copy only needs its name. This also works where no photos can be stored.
+ data=swapPhotos(data,v=>samplePhotos[sampleNameOf(v)]?'sample:'+sampleNameOf(v):v);
  const refs=new Map(),list=photoValues(data);
  for(const [i,url] of list.entries()){
  const bytes=photoBytes(url);if(!bytes)continue;
@@ -41,6 +43,7 @@ async function unpackPhotos(data){
  const urls=new Map(),list=photoValues(data).filter(isRef);let missing=0;
  for(const [i,ref] of list.entries()){
  cloudInfo.textContent='Loading photo '+(i+1)+' of '+list.length+'…';
+ if(ref.startsWith('sample:')){const url=await samplePhoto(ref.slice(7)).catch(()=>'');urls.set(ref,url);if(!url)missing++;continue}
  try{const bytes=new Uint8Array(await (await photoCall(ref.slice(6),'GET')).arrayBuffer());urls.set(ref,'data:image/'+(imageType(String.fromCharCode(...bytes.subarray(0,12)))||'webp')+';base64,'+b64(bytes).replaceAll('\r\n',''))}
  catch(e){if(e.code!==404)throw e;urls.set(ref,'');missing++}
  }

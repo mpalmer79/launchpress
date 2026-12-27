@@ -77,6 +77,7 @@ $('weekSave').onclick=async()=>{
  for(const [size,name] of [[0,'post.png'],[2,'story.png']])files.push([at+name,new Uint8Array(await (await dayPicture(d,p,size)).arrayBuffer())]);
  files.push([at+'words.txt',p.text])
  }
+ if(creditsFor(d).length)files.push(['photo-credits.txt',creditsText(d)]);
  files.push(['reminders.ics',weekCalendar(d)]);download(slug(d.brand)+'-launch-week.zip',zip(files),'application/zip');$('status').textContent='Your week is in your downloads: a post, a story and words for each day.'
  }catch{$('status').textContent='The week could not be made. Save the pictures one at a time.'}finally{b.disabled=false}
 };
