@@ -28,7 +28,7 @@ $('shopClose').onclick=()=>$('shopView').close();
 $('shopView').addEventListener('close',()=>{if($('shopView').open)return;shopFrame=null;$('shopStage').replaceChildren();if(!$('stepOne').contains(document.activeElement))(shopBack?.matches('button')?shopBack:shopButtons()[shopAt]).focus({preventScroll:true})});
 // Only fills in the sentence. A page is made when the visitor asks for one.
 $('shopLike').onclick=()=>{
- const b=shopButtons()[shopAt],text=b.dataset.like,[template,scheme]=b.dataset.look.split(',');likeShop={name:b.dataset.name,template,scheme};$('shopView').close();$('wIdea').value=text;$('wError').textContent='';liveLooks();$('welcome').scrollTop=0;$('wIdea').focus()
+ const b=shopButtons()[shopAt],text=b.dataset.like,[template,scheme]=b.dataset.look.split(',');likeShop={name:b.dataset.name,template,scheme};$('shopView').close();$('wIdea').value=text;$('wError').textContent='';liveLooks();$('stepOne').scrollIntoView();$('wIdea').focus({preventScroll:true})
 };
 // A project of its own, added beside the others. The example itself never changes.
 $('shopCopy').onclick=async()=>{
@@ -40,6 +40,6 @@ $('shopCopy').onclick=async()=>{
  finally{go.disabled=false;go.textContent='Use This Template'}
 };
 $('seeStories').onclick=()=>{$('storiesTitle').scrollIntoView({behavior:globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('storiesTitle').focus({preventScroll:true})};
-$('startNow').onclick=()=>{$('welcome').scrollTop=0;$('wIdea').focus()};
+$('startNow').onclick=()=>{$('stepOne').scrollIntoView();$('wIdea').focus({preventScroll:true})};
 // Escape inside the frame closes the window too. The example can say nothing else to this page.
 globalThis.addEventListener?.('message',e=>{if(shopFrame&&e.source===shopFrame.contentWindow&&e.data==='launchpress-example-close')$('shopView').close()});

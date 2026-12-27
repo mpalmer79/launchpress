@@ -9,11 +9,11 @@ const backup=async page=>{await page.click('#more summary');const [file]=await P
 const keep=({brand,item,price,picture,pictureB,cover,sales,pay})=>({brand,item,price,picture,pictureB,cover,sales,pay});
 test('1.7 pages, photos and orders move to the new photo store without loss',async t=>{
  const page=await visit(t,{seed});
- await page.locator('body:not(.loading)').waitFor();assert.equal(await page.isVisible('#welcome'),false);
+ await page.locator('body:not(.loading)').waitFor();assert.equal(await page.isVisible('#carryOn'),true);
  await settled(page);
  assert.match(await stored(page),/"picture":"local:/);
  await page.waitForFunction(()=>!localStorage.pressRecovery.includes('data:image'));
- await page.reload();await page.locator('body:not(.loading)').waitFor();
+ await page.reload();await page.locator('body:not(.loading)').waitFor();await page.click('#carryOn');
  const file=await backup(page);
  assert.deepEqual(file.projects.map(keep),old.workspace.projects.map(keep));assert.ok(!JSON.stringify(file).includes('local:'));
  await page.selectOption('#project','1');
@@ -24,7 +24,7 @@ test('1.7 pages, photos and orders move to the new photo store without loss',asy
 test('without IndexedDB everything stays in browser storage as before',async t=>{
  const page=await visit(t,{seed:{}});
  await page.addInitScript(([k,v])=>{Object.defineProperty(window,'indexedDB',{value:undefined});localStorage.setItem(k,v)},['press2',seed.press2]);
- await page.reload();await page.locator('body:not(.loading)').waitFor();
+ await page.reload();await page.locator('body:not(.loading)').waitFor();await page.click('#carryOn');
  assert.ok((await stored(page)).includes(old.workspace.projects[1].picture));assert.deepEqual((await backup(page)).projects.map(keep),old.workspace.projects.map(keep))
 });
 test('if photos cannot be opened, nothing is overwritten',async t=>{
@@ -57,14 +57,14 @@ test('a backup far bigger than text storage imports with every photo',async t=>{
  assert.ok(await page.evaluate(()=>projects.slice(-20).every((p,i)=>p.brand==='Shop '+i&&p.picture.length===600023&&p.picture.endsWith(String(i).padStart(4,'0')))))
 });
 test('two tabs never overwrite each other',async t=>{
- const page=await visit(t,{seed});await settled(page);const other=await page.context().newPage();await other.goto('/');await other.locator('body:not(.loading)').waitFor();
+ const page=await visit(t,{seed});await settled(page);const other=await page.context().newPage();await other.goto('/');await other.locator('body:not(.loading)').waitFor();await page.click('#carryOn');await other.click('#carryOn');
  await page.click('.ptabs [data-panel=words]');await page.fill('#brand','Tab one');await page.waitForFunction(()=>localStorage.press2.includes('Tab one'));
  await other.click('.ptabs [data-panel=words]');await other.fill('#brand','Tab two');await other.getByText('Another tab changed your pages').waitFor();
  assert.ok((await stored(page)).includes('Tab one'));assert.ok(!(await stored(page)).includes('Tab two'))
 });
 test('cloud copy moves pages, photos and orders to another device, and accounts stay apart',async t=>{
  const user='e2e-'+Date.now(),one=await visit(t,{user,allow:/404/,seed});
- await one.click('#adoptLegacy');await one.waitForFunction(()=>projects.length===2);assert.equal(await one.evaluate(()=>localStorage.press2),undefined);
+ await one.click('#carryOn');await one.click('#adoptLegacy');await one.waitForFunction(()=>projects.length===2);assert.equal(await one.evaluate(()=>localStorage.press2),undefined);
  await settled(one);
  await one.click('#more summary');await one.click('#cloudButton');await one.locator('#uploadCloud:enabled').click();await one.getByText('Saved. Cloud version 1').waitFor();
  const two=await visit(t,{user});await two.click('#skipWelcome');

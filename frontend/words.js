@@ -1,7 +1,12 @@
 // The words Launchpress adds around the seller's own: headings, buttons, the order form, ads and printed pieces.
 // What the seller typed is never translated. {} is filled with their words or numbers, in order.
 const languages=[['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['it','Italiano'],['pt','Português'],['nl','Nederlands']];
-const phrases=`What’s included|Qué incluye|Ce qui est inclus|Das ist dabei|Cosa include|O que inclui|Wat je krijgt
+const phrases=`Featured|Destacados|À la une|Empfohlen|In evidenza|Destaques|Uitgelicht
+Digital download|Descarga digital|Téléchargement|Digitaler Download|Download digitale|Download digital|Digitale download
+Service|Servicio|Service|Dienstleistung|Servizio|Serviço|Dienst
+Photos|Fotos|Photos|Fotos|Foto|Fotos|Foto’s
+cropped and resized|recortadas y redimensionadas|recadrées et redimensionnées|zugeschnitten und verkleinert|ritagliate e ridimensionate|recortadas e redimensionadas|bijgesneden en verkleind
+What’s included|Qué incluye|Ce qui est inclus|Das ist dabei|Cosa include|O que inclui|Wat je krijgt
 Why you’ll like it|Por qué te gustará|Pourquoi vous l’aimerez|Warum es dir gefällt|Perché ti piacerà|Por que vai gostar|Waarom je dit wilt
 The maker|Quién lo hace|Qui le fabrique|Wer es macht|Chi lo fa|Quem faz|De maker
 Good to know|Bueno saberlo|Bon à savoir|Gut zu wissen|Buono a sapersi|Bom saber|Goed om te weten

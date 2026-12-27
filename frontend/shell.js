@@ -26,6 +26,8 @@ function patchFrame(frame,html){
  else fresh.forEach((s,i)=>{if(old[i].textContent!==s.textContent)old[i].textContent=s.textContent});
  morph(doc.body,next.body)
 }
+// One preview answers for the browser, so later ones do not ask and load twice.
+let needsScripts=false;
 function putFrame(frame,html,wire){
  if(frame.shown===html)return;
  frame.shown=html;
@@ -33,8 +35,9 @@ function putFrame(frame,html,wire){
  if(frame.started)return;
  frame.started=true;
  frame.onload=()=>{if(!frame.contentDocument?.body)return;
- if(wire===wirePage&&!frame.sandbox.contains('allow-scripts')&&deaf(frame.contentDocument)){frame.sandbox.add('allow-scripts');html=frame.shown;frame.srcdoc=html;return}
+ if(wire===wirePage&&!frame.sandbox.contains('allow-scripts')&&deaf(frame.contentDocument)){needsScripts=true;frame.sandbox.add('allow-scripts');html=frame.shown;frame.srcdoc=html;return}
  frame.live=true;wire?.(frame.contentDocument);if(frame.shown!==html)patchFrame(frame,frame.shown)};
+ if(wire===wirePage&&needsScripts)frame.sandbox.add('allow-scripts');
  frame.srcdoc=html
 }
 // Safari runs no listeners, not even ours, in a frame without 'allow-scripts'. Only then is it added.
@@ -48,7 +51,7 @@ function wirePage(doc){
  style.textContent='[data-edit]{cursor:pointer}@media(hover:hover){[data-edit]:hover{outline:2px dashed currentColor;outline-offset:5px}}';
  doc.head.append(style);setTimeout(()=>{style.textContent+='.hero .title,.hero .sub,.hero .act,.hero .shot,.hero .shot img:not(.cut),.lpObj,.lpBar,.w,.badge{animation:none!important}'},2600);setTimeout(()=>{style.textContent+='.turns{display:none!important}'},13500);
  doc.addEventListener('click',e=>{
- const a=e.target.closest('a'),spot=e.target.closest('[data-edit]');
+ const a=e.target.closest('a'),spot=launchOpen&&e.target.closest('[data-edit^=product]')||e.target.closest('[data-edit]');
  if(a)e.preventDefault();
  if(e.target.closest('summary'))return;
  if(a?.hash&&!spot)return doc.getElementById(a.hash.slice(1))?.scrollIntoView();
@@ -114,7 +117,7 @@ function forget(){past=[];future=[];current=null}
 function remember(d){
  const next=Object.fromEntries(ids.map(k=>[k,d[k]]));
  if(!current){current=next;return paintUndo()}
- const changed=ids.filter(k=>current[k]!==next[k]);if(!changed.length)return;
+ const changed=ids.filter(k=>current[k]!==next[k]&&k!=='launchStep');if(!changed.length){current=next;return}
  const label=changed.join(),now=Date.now();
  // Typing in one field counts as one step until there is a pause.
  if(!(label===lastEdit[0]&&now-lastEdit[1]<1200&&past.length)){past.push(current);if(past.length>80)past.shift()}
@@ -124,7 +127,8 @@ function paintUndo(){$('undo').disabled=!past.length;$('redo').disabled=!future.
 function step(from,to){
  if(!from.length)return;
  to.push(current);current=from.pop();lastEdit=['',0];const target=current;
- for(const k of ids)$(k).value=target[k]??'';
+ // Undo changes the shop, not the step someone is looking at.
+ for(const k of ids)if(k!=='launchStep')$(k).value=target[k]??'';
  // Color and number inputs can normalize a value, so remember what the fields really hold.
  current=Object.fromEntries(ids.map(k=>[k,fields()[k]]));syncChecks();render();paintUndo()
 }
@@ -140,6 +144,8 @@ function openPanel(name,sheet=true){
  later(fitPage)
 }
 function editField(k){
+ if(launchOpen)return launchEdit(k);
+ const product=/^product(\d+)$/.exec(k);if(product)k=+product[1]?'others':'item';
  if(!['web','ads','motion','board'].includes(tab)){tab='web';render()}
  const el=k==='photos'?null:$(k),home=k==='photos'?'pictures':el.closest('.panel')?.dataset.panel||'words';
  openPanel(home);
@@ -148,10 +154,10 @@ function editField(k){
 $('editor').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.panel)return openPanel(b.dataset.panel);
- if(b.dataset.look){$('scheme').value=Object.keys(designs[b.dataset.look]?.sets||{})[0]||'';return setField('template',b.dataset.look)}
+ if(b.dataset.look){$('typeset').value=$('accentB').value='';$('scheme').value=Object.keys(designs[b.dataset.look]?.sets||{})[0]||'';return setField('template',b.dataset.look)}
  if(b.dataset.scheme){
  if(b.dataset.scheme==='Custom'){const l=look(fields());$('paper').value=l.bg;$('typeInk').value=l.ink;$('accent').value=l.accent}
- setField('scheme',b.dataset.scheme)
+ $('accentB').value='';setField('scheme',b.dataset.scheme)
  }
 });
 $('openSheet').onclick=()=>{openPanel(panel);$('closeSheet').focus()};
@@ -172,7 +178,7 @@ function nextStep(d){
  if(bad)return [bad[2],bad[1]];
  if(!link(d))return ['Buyers cannot order yet. Add a checkout link or email.','pay'];
  if(d.price==='')return ['No price yet. The page says “Price on request”.','price'];
- if(d.media!=='custom'&&frames(d).length)return ['These are sample photos. Add your own.','photos'];
+ if(frames(d).some(sampleNameOf))return ['These are sample photos. Add your own.','photos'];
  return d.pay?['Checkout linked. Check that its price matches.','pay']:['Buyers can ask by email. You arrange payment yourself.','email']
 }
 function paintShell(d){
@@ -194,7 +200,7 @@ $('notice').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 document.addEventListener?.('click',e=>{const b=e.target.closest('[data-go]');if(b&&!$('notice').contains(b)){$('kit').close();editField(b.dataset.go)}if(!e.target.closest('#more')||e.target.closest('#more div'))$('more').open=false});
 document.addEventListener?.('keydown',e=>{
  if(e.key==='Escape'){if($('more').open){$('more').open=false;$('more').querySelector('summary').focus()}else if(!document.querySelector('dialog[open]')&&document.body.classList.contains('sheet'))document.body.classList.remove('sheet');later(fitPage)}
- if(!(e.ctrlKey||e.metaKey)||e.altKey||document.querySelector('dialog[open]')||!$('welcome').hidden)return;
+ if(!(e.ctrlKey||e.metaKey)||e.altKey||document.querySelector('dialog[open]')||!$('welcome').hidden||launchOpen)return;
  const k=e.key.toLowerCase();
  // Search and order fields are not part of the page, so they keep the browser's own undo.
  if(['z','y'].includes(k)&&(!e.target.id||ids.includes(e.target.id)||!e.target.matches('input,textarea'))){e.preventDefault();k==='y'||e.shiftKey?step(future,past):step(past,future)}
@@ -213,7 +219,7 @@ $('download').onclick=()=>{
 $('closeKit').onclick=()=>$('kit').close();
 $('kitPage').onclick=()=>{download('index.html',page(fields()),'text/html');$('kitStatus').textContent='index.html is in your downloads.'};
 $('kitAll').onclick=async()=>{
- const d=fields(),files=[['index.html',page(d)],['words.txt',copy(d).map(([title,body])=>title.toUpperCase()+'\n\n'+body).join('\n\n\n')]];
+ const d=fields(),files=[['index.html',page(d)],['words.txt',copy(d).map(([title,body])=>title.toUpperCase()+'\n\n'+body).join('\n\n\n')],...(creditsFor(d).length?[['photo-credits.txt',creditsText(d)]]:[])];
  $('kitAll').disabled=true;
  try{
  if(studio(d)){
@@ -253,11 +259,11 @@ function openWelcome(){
  newPhotos=[];newColors=null;newCut='';likeShop=null;$('wLift').checked=false;$('wIdea').value='';$('wPhotoText').textContent='Add photos';$('wError').textContent='';
  $('stepOne').hidden=false;$('stepTwo').hidden=true;$('welcome').hidden=false;$('shell').inert=true;$('skipWelcome').textContent=firstRun()?'See an example':'Back to the editor';
  document.body.classList.add('welcoming');document.body.classList.remove('loading','sheet');
- $('wShow').innerHTML=[0,1,2].map(()=>'<div>'+frameHtml+'</div>').join('');liveLooks();$('wIdea').focus?.({preventScroll:true})
+ $('wShow').innerHTML=[0,1,2].map(()=>'<div>'+frameHtml+'</div>').join('');liveLooks();paintHome();$($('carryOn').hidden?'startLaunch':'carryOn').focus?.({preventScroll:true});$('welcome').scrollTop=0;markPlace()
 }
 // The editor never opens before the sample photos are in, so none can be missing from a page or download.
-function closeWelcome(){if(!samplesDone){withSamples(closeWelcome);return}$('welcome').hidden=true;$('shell').inert=false;document.body.classList.remove('welcoming');$('wShow').innerHTML='';$('wLooks').innerHTML='';later(fitPage)}
-const untouched=p=>isSample(p)||!p.sales?.length&&!p.brand&&!p.item;
+function closeWelcome(){if(!samplesDone){withSamples(closeWelcome);return}$('welcome').hidden=true;$('shell').inert=false;document.body.classList.remove('welcoming');$('wShow').innerHTML='';$('wLooks').innerHTML='';markPlace();later(fitPage)}
+const untouched=p=>isSample(p)||!p.launchStep&&!p.sales?.length&&!p.brand&&!p.item;
 const firstRun=()=>projects.length===1&&untouched(projects[0]);
 function finishWelcome(d){
  if(untouched(projects[active])){projects[active]={...defaults,...d};openProject(active)}else addProject(d);

@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.9.0
+
+### Added
+
+- **Launch guide.** "Start My Launch" leads through five steps: business, brand, products, storefront and launch. The real page is beside the form the whole time. See [docs/LAUNCH_GUIDE.md](docs/LAUNCH_GUIDE.md).
+- Six sample shops to start from, and sample products for twelve kinds of business. Opening one makes a new page and never replaces another.
+- Six styles, a choice of typeface, and a primary and secondary color.
+- A product list where you add, edit, copy, feature and remove products. Each can have a description, categories, facts, choices such as size or color, and a kind: physical, digital or service.
+- The guide and the editor share one product format. About each product and Collections hold what you write in the guide, so the example shops and older pages can go on in the guide without losing anything.
+- Up to three featured products stand large at the top of the shop. Digital products and services are marked as such.
+- A readiness score from 0 to 100. It counts what is filled in, says what is missing and leads there. It predicts nothing.
+- A Home button in the editor and the launch guide, also on phones. The Back button returns to the first page too. With a window open it closes only that window.
+- 39 bundled photos. A page that shows one of them credits the photographer, and the downloads include the credits.
+
+### Changed
+
+- The first page starts with "From idea to launch-ready", "Start My Launch" and "Explore Examples". The sentence box is right below.
+- The plain address always opens the first page, also for someone with saved pages. "Continue My Project" or "Resume My Launch" goes on where the work was. Refreshing, reopening a tab or saving the address of the editor (`/#editor`) or the guide (`/#launch`) still opens that view. Projects, drafts and sign-in are not touched.
+- The private cloud keeps only the name of a sample photo. Sample shops can be saved there even on a site without photo storage.
+- A product renamed in the editor keeps its words, its collections and its notes.
+
+### Fixed
+
+- Safari's engine wrote a notice each time the preview was drawn. Whether previews hear clicks is now asked once per visit.
+- Finished pages no longer glide when someone has asked their device for less motion. In Firefox a click during the glide could be lost.
+- A product whose name starts with the name of another, such as "Bowl" and "Bowl, large", no longer gets the words or the collections of the other.
+
+Pages from earlier versions look exactly as they did apart from that, unless two of their products have such names.
+
 ## 2.8.0
 
 ### Added

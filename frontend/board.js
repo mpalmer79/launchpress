@@ -43,7 +43,7 @@ $('board').onclick=()=>{tab='board';welcomed=false;$('status').textContent='';re
 // A new design, color set and headline in one go, as one undo step. Words the seller wrote stay.
 function surprise(){
  const d=fields(),pick=list=>list[Math.floor(Math.random()*list.length)],name=pick(Object.keys(designs).filter(n=>n!==d.template)),lines=headlines(d);
- const change=()=>{$('template').value=name;$('scheme').value=pick(Object.keys(designs[name].sets));if(lines.includes(d.headline))$('headline').value=pick(lines);welcomed=false;render()};
+ const change=()=>{$('typeset').value=$('accentB').value='';$('template').value=name;$('scheme').value=pick(Object.keys(designs[name].sets));if(lines.includes(d.headline))$('headline').value=pick(lines);welcomed=false;render()};
  if(document.startViewTransition&&!easy())document.startViewTransition(change);else change()
 }
 $('surprise').onclick=surprise;
@@ -59,7 +59,7 @@ async function takeColors(source,what){
  try{set=await photoPalette(src,isDark(d.template))}catch{}
  if(active!==at||source(fields())!==src)return;
  if(!set){$('status').textContent='This '+what+' has no strong color to use. Try another '+what+'.';return}
- for(const k in set)$(k).value=set[k];setField('scheme','Custom');$('status').textContent='Colors taken from your '+what+'.'
+ for(const k in set)$(k).value=set[k];$('accentB').value='';setField('scheme','Custom');$('status').textContent='Colors taken from your '+what+'.'
 }
 $('photoColors').onclick=()=>takeColors(photoSource,'photo');
 $('logoColors').onclick=()=>takeColors(ownLogo,'logo');
@@ -97,14 +97,26 @@ const shotSlots=d=>{const names=String(d.shotNames||'').split('\n');return shotK
 const shotOf=(d,name)=>{const s=shotSlots(d).find(x=>x.name&&sameName(x.name,name));return s?d[s.key]:''};
 const keepNames=slots=>{$('shotNames').value=slots.some(s=>s.name)?slots.map(s=>s.name||'-').join('\n'):''};
 let shotFor='',listed=[];
+// The products by name, as they were before the latest edit. While the name box is empty, the main one keeps the name it had.
+let named=[],namedIn=-1;
+const goodsOf=(d,same)=>[d.item||same&&named[0]||'',...offers(d).map(o=>o.name)];
 function paintShots(d){
- listed=photoNames(d);const missing=frames(d).length?picksOf(d).filter(c=>!photoChoice(d,c)):[];
+ named=goodsOf(d,namedIn===active);namedIn=active;listed=photoNames(d);const missing=frames(d).length?picksOf(d).filter(c=>!photoChoice(d,c)):[];
  paint($('shots'),listed.map(n=>{const src=shotOf(d,n),key=src&&shotKeys.find(k=>d[k]===src);return '<div>'+(src?'<img alt=""'+(isCut(d,src)?' class=cut':'')+' src="'+src+'">':'')+'<b>'+esc(n)+'</b>'+(src&&!isCut(d,src)?'<button type=button class=link data-lift='+key+' aria-label="Lift '+esc(n)+' off the background">Lift off</button>':'')+'<button type=button class=link data-shot="'+esc(n)+'" aria-label="'+(src?'Remove photo of ':'Add a photo of ')+esc(n)+'">'+(src?'Remove':'Add photo')+'</button></div>'}).join('')+missing.map(c=>'<small>Add a photo for every '+esc(c.name.toLowerCase())+' and your page shows them as pictures.</small>').join(''))
 }
+// What is written about a product goes with it when it gets a new name.
+function renameProduct(d,was,now){
+ const flat=x=>x.trim().split(/\s*,\s*/).join(', '),low=x=>flat(x).toLowerCase(),old=low(was),longer=productNames(d).filter(n=>low(n).length>old.length&&low(n).includes(old)).sort((a,b)=>b.length-a.length);
+ // "Mug, tall" and "Mug: small" are products of their own, so they are set aside while "Mug" changes.
+ const swap=(text,from,to)=>text.replace(RegExp('(^|, )'+from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=, |$)','gi'),(_,start)=>start+to);
+ $('details').value=String(d.details||'').split('\n').map(x=>{const line=x.trim(),starts=n=>line.toLowerCase().startsWith(n.trim().toLowerCase()+':');return starts(was)&&!longer.some(starts)?now+line.slice(was.trim().length):x}).join('\n');
+ $('collections').value=String(d.collections||'').split('\n').map(x=>{const m=x.match(/^([^:]{1,40}:\s*)(.+)$/);if(!m)return x;let list=flat(m[2]);longer.forEach((n,i)=>{list=swap(list,flat(n),'\u0001'+i+'\u0001')});list=swap(list,flat(was),now);return m[1]+list.replace(/\u0001(\d+)\u0001/g,(_,i)=>longer[i])}).join('\n')
+}
 // A line edited in place keeps its photo under the new name.
-for(const id of ['others','choices'])$(id).addEventListener('input',()=>{
- const d=fields(),now=photoNames(d);if(now.length!==listed.length)return;
- const slots=shotSlots(d);listed.forEach((was,i)=>{if(!now.some(n=>sameName(n,was)))for(const s of slots)if(s.name&&sameName(s.name,was))s.name=now[i]});
+for(const id of ['item','others','choices'])$(id).addEventListener('input',()=>{
+ const d=fields(),goods=goodsOf(d,true),before=named,slots=shotSlots(d),move=(was,to)=>{for(const s of slots)if(s.name&&sameName(s.name,was))s.name=to};named=goods;
+ if(goods.length===before.length)goods.forEach((to,i)=>{const was=before[i];if(was&&to&&!goods.some(n=>sameName(n,was))){renameProduct({...d,item:goods[0],details:$('details').value,collections:$('collections').value},was,to);move(was,to)}});
+ const now=photoNames(d);if(now.length===listed.length)listed.forEach((was,i)=>{if(!now[i]||now.some(n=>sameName(n,was)))return;move(was,now[i])});
  keepNames(slots);listed=now
 });
 $('shots').addEventListener('click',e=>{

@@ -34,8 +34,8 @@ if(planMode){
  $('closePlan').onclick=()=>$('planBox').close();
  // The address remembers where to go after signing in, unless the person changes their mind.
  $('planSignIn').onclick=()=>{history.replaceState(null,'','#plan');openAccount()};
- $('accountBox').addEventListener('close',()=>{if(location.hash==='#plan')history.replaceState(null,'',location.pathname)});
+ $('accountBox').addEventListener('close',()=>{if(location.hash==='#plan')history.replaceState(null,'',viewPath())});
  for(const [id,action] of [['planBuy','buy'],['planManage','manage']])$(id).onclick=()=>planTask(async()=>{const {go}=await accountCall(action);location.href=go});
  $('planAgain').onclick=()=>planTask(planLook);
- const to=location.hash;if(['#plan','#paid'].includes(to)){history.replaceState(null,'',location.pathname);if(to==='#paid'&&account)planPaidNow();else openPlan()}
+ const to=location.hash;if(['#plan','#paid'].includes(to)){history.replaceState(null,'',viewPath());if(to==='#paid'&&account)planPaidNow();else openPlan()}
 }
