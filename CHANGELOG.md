@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 2.3.0
 
 ### Added
 
+- The first page shows three example shops: Bloom & Wick, Summit Supply Co. and Nourish Kitchen. Each has its own look, photos, prices and a storefront to open and use, on a computer, tablet or phone, without an account. The shops, owners and quotes are fictional and say so.
+- The examples are ordinary Launchpress pages, made with `npm run showcase`. They run apart from the app, so they cannot change saved projects, and they send and store nothing.
+- "Make one like this" fills in the first sentence for a similar shop.
+- Photo credits on the first page and in [docs/PHOTOS.md](docs/PHOTOS.md).
 - The production site can be built by Cloudflare from GitHub. Each merge uploads a version, and the owner decides when visitors get it. See [docs/WORKERS_BUILDS.md](docs/WORKERS_BUILDS.md).
 - Two workflows at GitHub, started only by hand, run the migrations and the first deployment, so nothing has to run on your computer. See [docs/FIRST_DEPLOYMENT.md](docs/FIRST_DEPLOYMENT.md).
 - The build for OpenAI Sites refuses to run at Cloudflare, whose suggested commands would have published the wrong thing.

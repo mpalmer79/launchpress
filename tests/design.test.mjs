@@ -271,7 +271,7 @@ test('the ZIP can be read back',async()=>{
  at=bytes.readUInt32LE(at+42);assert.equal(bytes.readUInt32LE(at),0x04034b50);assert.equal(bytes.subarray(at+35,at+40).toString(),'hello')
 });
 test('no em dashes in the interface or docs',()=>{
- const files=[...readdirSync('frontend').filter(f=>/\.(js|css|html)$/.test(f)&&!['photos.js','fonts.js'].includes(f)).map(f=>'frontend/'+f),'README.md','CHANGELOG.md','CLAUDE.md','docs/OVERNIGHT_PLAN.md','docs/FONTS.md','DEPLOYMENT.md','docs/COSTS.md','docs/SECURITY.md','docs/TEST_RESULTS.md','docs/WORKERS_BUILDS.md','docs/FIRST_DEPLOYMENT.md'];
+ const files=[...readdirSync('frontend').filter(f=>/\.(js|css|html)$/.test(f)&&!['photos.js','fonts.js'].includes(f)).map(f=>'frontend/'+f),'README.md','CHANGELOG.md','CLAUDE.md','docs/OVERNIGHT_PLAN.md','docs/FONTS.md','DEPLOYMENT.md','docs/COSTS.md','docs/SECURITY.md','docs/TEST_RESULTS.md','docs/WORKERS_BUILDS.md','docs/FIRST_DEPLOYMENT.md','docs/PHOTOS.md','scripts/showcase/shops.mjs'];
  for(const f of files)assert.ok(!readFileSync(f,'utf8').includes('\u2014'),f)
 });
 test('promos record as H.264 MP4 when the browser can, and never as an odd MP4 while WebM works',()=>{

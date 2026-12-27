@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fits,make,visit} from './helpers.mjs';
+const names=['Bloom & Wick','Summit Supply Co.','Nourish Kitchen'],kept=page=>page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+const inside=page=>page.frameLocator('#shopStage iframe'),explore=(page,name)=>page.getByRole('button',{name:'Explore Example: '+name});
+// On the site OpenAI runs, and on the build that is live.
+for(const [where,url] of [['the main build',process.env.E2E_URL],['the production build',process.env.E2E_BARE_URL]])test('each example opens, takes an order and saves nothing, on '+where,async t=>{
+ const calls=[],page=await visit(t,{url});page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api'))calls.push(r.url())});
+ await page.getByRole('button',{name:'See three example shops'}).click();await page.waitForFunction(()=>document.activeElement.id==='storiesTitle');const before=await kept(page);
+ for(const name of names){
+ await explore(page,name).click();const shop=inside(page);await page.getByRole('dialog',{name}).waitFor();await shop.getByText('Example shop.').waitFor();await shop.locator('header .brand').getByText(name).waitFor();
+ // An origin of its own: the example cannot read what this visitor saved.
+ const frame=await (await page.locator('#shopStage iframe').elementHandle()).contentFrame();assert.deepEqual(await frame.evaluate(()=>{try{return [origin,localStorage.length]}catch{return [origin,'closed']}}),['null','closed']);
+ await shop.locator('#more .buy').first().click();await shop.locator('#order [data-part=sum]').getByText('$').waitFor();
+ await shop.locator('#order [data-part=send]').click();await shop.getByText('This is an example, so nothing is sent.').waitFor();
+ await page.getByRole('button',{name:'Close example'}).click();await page.waitForFunction(n=>document.activeElement.dataset.name===n&&!shopStage.firstChild,name)
+ }
+ assert.equal(await kept(page),before);assert.deepEqual(calls,[]);assert.equal(await page.evaluate(()=>projects.length),1)
+});
+test('the examples work with the keyboard: open, next, previous, phone size, Escape',async t=>{
+ const page=await visit(t),title=page.locator('#shopName'),is=async name=>{await title.getByText(name,{exact:true}).waitFor();await inside(page).locator('header .brand').getByText(name).waitFor()};
+ await explore(page,names[2]).focus();await page.keyboard.press('Enter');await is(names[2]);assert.equal(await page.evaluate(()=>document.activeElement.id),'shopClose');
+ await page.getByRole('button',{name:'Next example: '+names[0]}).focus();await page.keyboard.press('Enter');await is(names[0]);await page.getByRole('button',{name:'Previous example: '+names[2]}).press('Enter');await is(names[2]);
+ await page.getByRole('button',{name:'Phone',exact:true}).last().press('Enter');assert.equal(await page.locator('#shopStage iframe').evaluate(f=>f.clientWidth),390);
+ // Escape also works from inside the example, and the focus goes back to its button.
+ await inside(page).locator('h1').click();await page.keyboard.press('Escape');await page.waitForFunction(()=>!shopView.open&&document.activeElement.dataset.name==='Nourish Kitchen');
+ await page.keyboard.press('Enter');await is(names[2]);await page.keyboard.press('Escape');await page.waitForFunction(()=>!shopView.open);
+ // Opened again before the late close event of the first one: the new example stays.
+ assert.equal(await page.evaluate(async()=>{const b=document.querySelector('.explore');b.click();shopView.close();b.click();await new Promise(r=>setTimeout(r,300));return shopStage.children.length}),1)
+});
+test('looking at an example leaves a saved project alone, and making one like it starts from its sentence',async t=>{
+ const page=await visit(t);await make(page);await page.waitForFunction(()=>localStorage.press2?.includes('Ember'));const before=await kept(page);
+ await page.evaluate(()=>openWelcome());await explore(page,names[1]).click();await inside(page).getByText('Example shop.').waitFor();assert.equal(await kept(page),before);
+ await page.getByRole('button',{name:'Make one like this'}).click();assert.match(await page.locator('#wIdea').inputValue(),/Ridgeline 40L/);assert.equal(await page.evaluate(()=>document.activeElement.id),'wIdea');assert.equal(await kept(page),before);
+ await page.getByRole('button',{name:'Design my page'}).click();await page.getByRole('heading',{name:'Pick a look for Ridgeline 40L'}).waitFor();assert.equal(await page.locator('#stories').isVisible(),false)
+});
+for(const [width,height] of [[1440,900],[1024,768],[820,1180],[390,844],[320,640]])test('the stories fit a screen '+width+' wide, with every picture loaded',async t=>{
+ const page=await visit(t,{width,height});await fits(page);
+ for(const img of await page.locator('#stories img').all()){await img.scrollIntoViewIfNeeded();await img.evaluate(i=>i.complete&&i.naturalWidth||new Promise((ok,no)=>{i.onload=ok;i.onerror=()=>no(Error('missing '+i.src))}))}
+ const out=await page.evaluate(()=>[...document.querySelectorAll('#stories h2,#stories h3,#stories p,#stories blockquote,#stories li,#stories .explore')].filter(e=>e.checkVisibility()).filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'}).map(e=>e.textContent.slice(0,40)));assert.deepEqual(out,[]);
+ // Text and pictures share the width evenly on a computer, and stack on smaller screens.
+ const [text,art]=await page.locator('.bloom').evaluate(s=>[...s.children].map(c=>c.getBoundingClientRect().width));assert.ok(Math.abs(text-art)<2&&(width>1000?text<width*.52:text>width*.9));
+ // The button is never under a picture.
+ for(const name of names){const b=explore(page,name);await b.scrollIntoViewIfNeeded();await b.click();await inside(page).getByText('Example shop.').waitFor();const f=await page.locator('#shopStage iframe').boundingBox();assert.ok(f.x>=0&&f.x+f.width<=width&&f.height>height*.6);await page.getByRole('button',{name:'Close example'}).click()}
+});

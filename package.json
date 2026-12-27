@@ -1,6 +1,6 @@
 {
   "name": "launchpress",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -22,6 +22,7 @@
     "cloudflare:build": "node scripts/cloudflare.mjs build",
     "cloudflare:check": "node scripts/cloudflare.mjs check",
     "cloudflare:upload": "node scripts/cloudflare.mjs upload",
+    "showcase": "node scripts/showcase.mjs",
     "own:check": "wrangler deploy --config dist/own/wrangler.json --dry-run",
     "own:migrate": "wrangler d1 migrations apply DB --remote --config dist/own/wrangler.json",
     "own:deploy": "wrangler deploy --config dist/own/wrangler.json"

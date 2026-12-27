@@ -15,6 +15,14 @@ Launchpress picks out the name, the price and the three scents, draws the candle
 
 **[See the designs](#six-designs-one-sentence)** · **[See the ads](#ads-that-match)** · **[Try it](#try-it-without-installing-anything)** · **[Run it](#run-it)** · **[Where it stands](#where-it-stands)**
 
+## Three example shops to walk around in
+
+The first page shows three finished shops: a candle maker, an outdoor brand and a kitchen that sells recipes. Open one, fill a basket and try it on a phone. It needs no account and saves nothing.
+
+![Three stories on the first page, each beside its storefront: candles in warm dark brown, outdoor gear over a mountain lake, and recipes in fresh green](docs/screenshots/readme-examples.jpg)
+
+The shops, their owners and their quotes are fictional, and the page says so. The storefronts are real Launchpress output. Photo credits are in [docs/PHOTOS.md](docs/PHOTOS.md).
+
 ## Six designs, one sentence
 
 You never choose from someone else's demo shop. All six are already yours, with your product, your words and your price. Pick one, and switch whenever you like.

@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync,statSync} from 'node:fs';
+import {credits,examplePages,shops} from '../scripts/showcase.mjs';
+import {previewFile} from '../scripts/preview-file.mjs';
+const lf=s=>s.replaceAll('\r\n','\n'),html=lf(readFileSync('frontend/index.html','utf8')),stories=html.slice(html.indexOf('<section id=stories'),html.indexOf('<details class=photoCredits>')),parts=stories.split('<article ').slice(1);
+test('the first page tells three stories, in the agreed words, each marked as fictional',()=>{
+ assert.equal(parts.length,3);
+ for(const [i,words] of [['Bloom &amp; Wick','Artisan candle shop','Sarah Mitchell','From handmade products to a professional storefront, everything came together in one place.'],['Summit Supply Co.','Outdoor lifestyle brand','Alex Morgan','Launchpress helped me turn my product ideas into a brand I could actually showcase.'],['Nourish Kitchen','Digital products and wellness','Jessica Bennett','I finally have a professional way to present my digital products without building a website from scratch.']].entries()){
+ for(const x of [...words,'Fictional demonstration story','Fictional owner of '+words[0],'>Explore Example</button>','aria-label="Explore Example: '+words[0]+'"'])assert.ok(parts[i].includes(x),x);
+ for(const img of parts[i].match(/<img[^>]*>/g))assert.match(img,/ width=\d+ height=\d+ alt="[^"]*" loading=lazy/)
+ }
+});
+test('the example shops are what the page builder makes today. If this fails, run npm run showcase',()=>{
+ for(const [name,page] of examplePages())assert.ok(lf(page)===lf(readFileSync('public/showcase/'+name,'utf8')),name)
+});
+test('an example says it is fictional, asks no other site for anything and leads to no real address',()=>{
+ for(const [i,[name,page]] of examplePages().entries()){
+ assert.match(page,/<body[^>]*><p class=exampleBar><b>Example shop\.<\/b> .* fictional\. Nothing here is for sale\./,name);assert.ok(page.includes(', fictional owner'));assert.ok(page.includes("default-src 'none'"));
+ assert.ok(!/(?:src|href)="(?:https?:)?\/\//.test(page),name);assert.ok(!/localStorage|indexedDB|fetch\(/.test(page),name);
+ for(const m of page.matchAll(/mailto:([^?"']+)/g))if(m[1].includes('@'))assert.ok(m[1].endsWith('.example'),m[1]);
+ assert.ok(shops[i].d.email.endsWith('.example'))
+ }
+});
+test('every photo that is not ours is credited in the repository and on the first page',()=>{
+ const doc=readFileSync('docs/PHOTOS.md','utf8'),ours=['summit','bridge','map','bowl','herbs','lunches'],files=readdirSync('scripts/showcase').filter(f=>f.endsWith('.webp')).map(f=>f.slice(0,-5));
+ assert.deepEqual(files.filter(f=>!credits[f]).sort(),[...ours].sort());assert.ok(Object.keys(credits).every(f=>files.includes(f)));
+ for(const [title,by,url] of Object.values(credits))for(const text of [doc,html])assert.ok(text.includes(title)&&text.includes(by)&&text.includes(url),by)
+});
+test('the pictures stay small, all of them are there, and none is left over',()=>{
+ const asked=new Set([...html.matchAll(/showcase\/([\w-]+\.\w+)/g)].map(m=>m[1])),there=readdirSync('public/showcase');assert.deepEqual([...asked].sort(),there.sort());
+ const size=end=>there.filter(f=>f.endsWith(end)).map(f=>statSync('public/showcase/'+f).size);
+ assert.ok(size('.webp').reduce((a,b)=>a+b)<600000);assert.ok(Math.max(...size('.webp'))<100000);assert.ok(Math.max(...size('.html'))<900000)
+});
+test('the one-file preview carries the examples inside it',()=>{const file=previewFile();assert.ok(!file.includes('"showcase/'));assert.equal(file.split('data-shop="data:text/html;base64,').length-1,html.split('data-shop=').length-1)});
