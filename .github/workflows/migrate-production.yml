@@ -1,0 +1,79 @@
+# Runs the migrations on the production database. Only the owner starts it, by hand. See docs/FIRST_DEPLOYMENT.md.
+name: Migrate production database
+run-name: "Production database: ${{ inputs.operation }}"
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: check only reads. migrate changes the live database.
+        type: choice
+        options: [check, migrate]
+        default: check
+      confirm:
+        description: "For migrate, type: migrate the live database"
+        type: string
+        default: ""
+permissions: {}
+# One production operation at a time, and none is stopped halfway.
+concurrency:
+  group: production
+  cancel-in-progress: false
+jobs:
+  database:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production-database
+    permissions:
+      contents: read
+      checks: read
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Confirm what was typed
+        if: inputs.operation == 'migrate'
+        run: node scripts/launch.mjs confirm
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          CONFIRM_WANTED: migrate the live database
+      - name: Protected main, newest commit, six green checks
+        run: node scripts/launch.mjs repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: npm ci
+      - name: Build and check the production settings
+        run: npm run cloudflare:build
+      - name: Look at the database
+        run: node scripts/launch.mjs database-before
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_TOKEN }}
+      - name: Run the migrations
+        if: inputs.operation == 'migrate'
+        run: npm run own:migrate
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_TOKEN }}
+      - name: Look again
+        id: after
+        if: inputs.operation == 'migrate'
+        run: node scripts/launch.mjs database-after && npx wrangler d1 migrations list DB --remote --config dist/own/wrangler.json
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_TOKEN }}
+      # The deployment looks for this note. Its name stands for the account, the database and the migrations.
+      - name: Write down that the database is ready
+        if: inputs.operation == 'migrate'
+        run: echo "Migrations finished at commit $GITHUB_SHA" > database-ready.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.operation == 'migrate'
+        with:
+          name: ${{ steps.after.outputs.proof }}
+          path: database-ready.txt
+          if-no-files-found: error
+          retention-days: 30

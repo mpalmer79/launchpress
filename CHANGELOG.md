@@ -5,6 +5,7 @@
 ### Added
 
 - The production site can be built by Cloudflare from GitHub. Each merge uploads a version, and the owner decides when visitors get it. See [docs/WORKERS_BUILDS.md](docs/WORKERS_BUILDS.md).
+- Two workflows at GitHub, started only by hand, run the migrations and the first deployment, so nothing has to run on your computer. See [docs/FIRST_DEPLOYMENT.md](docs/FIRST_DEPLOYMENT.md).
 - The build for OpenAI Sites refuses to run at Cloudflare, whose suggested commands would have published the wrong thing.
 
 ## 2.2.0
