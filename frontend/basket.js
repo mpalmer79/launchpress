@@ -22,10 +22,10 @@ function paintChoices(d){
 }
 function basketItems(d){
  if(d.basket!=='On'||d.pay||!link(d))return [];
- const rest=offers(d).filter(o=>!o.url.startsWith('https'));picks=choicesOf(d);if(!rest.length&&!picks.length)return [];
+ const rest=offers(d).filter(o=>!o.url.startsWith('https'));picks=itemPicks(d,d.item||'',true);if(!rest.length&&!picks.length)return [];
  const main=d=>({name:d.item||tell(d,'Your offer'),price:d.price===''?'':cost(d),amount:d.price!==''&&d.term==='One time'&&countable(d.unit)?+(onSale(d)?d.sale:d.price):null}),plain=({name,price,amount})=>({name,price,amount:Number.isFinite(amount)?amount:null});
  // After the last day of a sale the form goes back to the full price.
- return [{...plain(main(d)),...(picks.length?{picks}:{}),...(onSale(d)&&d.saleEnds?{ends:d.saleEnds,full:plain(main(noSale(d)))}:{})},...rest.map(plain)]
+ return [{...plain(main(d)),...(picks.length?{picks}:{}),...(onSale(d)&&d.saleEnds?{ends:d.saleEnds,full:plain(main(noSale(d)))}:{})},...rest.map(o=>{const own=itemPicks(d,o.name);return {...plain(o),...(own.length?{picks:own}:{})}})]
 }
 // Copied into exported pages with toString(). It must not use outside variables.
 function basketOrder(o){

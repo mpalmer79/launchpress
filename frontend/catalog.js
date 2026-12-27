@@ -1,12 +1,14 @@
 // A shop window for several products: a card for each with its own words, facts, pages to look at and collections.
 // It takes the place of "Also available" as soon as one product has details or a collection. Without its script every
 // card still works: the details open in the card itself.
-// "Ridge boots: Words about them. | 1.1 kg a pair | Sample: line / line", one product per line.
+// "Ridge boots: Words about them. | 1.1 kg a pair | Choose size: 38, 39, 40 | Sample: line / line", one product per line.
 function detailsOf(d,name){
  const line=String(d.details||'').split('\n').map(x=>x.trim()).find(x=>x.toLowerCase().startsWith(name.trim().toLowerCase()+':'));if(!line||!name)return null;
- const [text,...rest]=line.slice(name.trim().length+1).split('|').map(x=>x.trim()),sample=rest.find(x=>/^sample:/i.test(x));
- return {text,facts:rest.filter(x=>x&&x!==sample).slice(0,8),sample:sample?sample.slice(7).split(' / ').map(x=>x.trim()).filter(Boolean).slice(0,14):[]}
+ const [text,...rest]=line.slice(name.trim().length+1).split('|').map(x=>x.trim()),sample=rest.find(x=>/^sample:/i.test(x)),choose=rest.filter(x=>/^choose\s+[^:]+:/i.test(x)),picks=choicesOf({...d,choices:choose.map(x=>x.replace(/^choose\s+(.)/i,(_,c)=>c.toUpperCase())).join('\n')});
+ return {text,facts:rest.filter(x=>x&&x!==sample&&!choose.includes(x)).slice(0,8),sample:sample?sample.slice(7).split(' / ').map(x=>x.trim()).filter(Boolean).slice(0,14):[],...(picks.length?{picks}:{})}
 }
+// The main product has its own box for choices. The others have theirs in their line.
+const itemPicks=(d,name,main)=>{const own=main?choicesOf(d):[];return own.length?own:detailsOf(d,name)?.picks||[]};
 // "Camp: Canvas bell tent, Red camp lantern". Names may hold commas, so each product is looked for in the line.
 const collectionLines=d=>String(d.collections||'').split('\n').map(x=>x.trim().match(/^([^:]{1,40}):\s*(.+)$/)).filter(Boolean).slice(0,6);
 function collectionsOf(d,names){return collectionLines(d).map(m=>({name:m[1].trim(),has:names.map(n=>(', '+m[2].replace(/\s*[;,]\s*/g,', ')+', ').toLowerCase().includes(', '+n.replace(/\s*[;,]\s*/g,', ').toLowerCase()+', '))})).filter(c=>c.has.includes(true))}
@@ -15,9 +17,9 @@ const hasShelf=d=>Boolean(designs[d.template])&&d.item&&offers(d).length>0&&(pro
 function shelfHtml(d,extra,arts,main,mark,preview){
  const t=(...x)=>tell(d,...x),list=[main,...extra.map((o,i)=>({...o,art:arts[i]||''}))],groups=collectionsOf(d,list.map(o=>o.name));
  const card=(o,i)=>{
- const x=detailsOf(d,o.name),mine=groups.flatMap((g,k)=>g.has[i]?[k]:[]);
+ const x=detailsOf(d,o.name),picks=itemPicks(d,o.name,!i),mine=groups.flatMap((g,k)=>g.has[i]?[k]:[]);
  return '<li data-in="'+mine.join(' ')+'">'+(o.shot?'<img alt="'+esc(o.name)+'"'+(isCut(d,o.shot)?' class=cut':'')+' loading=lazy src="'+o.shot+'">':o.art||'')+(mine.length?'<p class=tag'+mark('collections')+'>'+mine.map(k=>esc(groups[k].name)).join(' · ')+'</p>':'')+'<h3>'+esc(o.name)+'</h3>'+(x?.text?'<p class=about1'+mark('details')+'>'+esc(x.text)+'</p>':'')+
- (x&&(x.facts.length||x.sample.length)?'<details'+mark('details')+'><summary aria-label="'+esc(t('Details')+': '+o.name)+'">'+t('Details')+'</summary>'+(x.facts.length?'<ul class=specs>'+x.facts.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul>':'')+(x.sample.length?'<div class=sample><b>'+t('Look inside')+'</b>'+x.sample.map((s,n)=>n?'<p>'+esc(s)+'</p>':'<h4>'+esc(s)+'</h4>').join('')+'</div>':'')+'</details>':'')+
+ (picks.length||x&&(x.facts.length||x.sample.length)?'<details'+mark('details')+'><summary aria-label="'+esc(t('Details')+': '+o.name)+'">'+t('Details')+'</summary>'+(picks.length?'<div class=picking>'+picks.map(p=>'<div data-pick="'+esc(p.name)+'"><b>'+esc(p.name)+'</b><p>'+p.values.map(v=>{const dye=dyeOf(p.name,v.label);return '<span>'+(dye?'<i style="background:'+dye+'"></i>':'')+esc(v.label)+'</span>'}).join('')+'</p></div>').join('')+'</div>':'')+(x?.facts.length?'<ul class=specs>'+x.facts.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul>':'')+(x?.sample.length?'<div class=sample><b>'+t('Look inside')+'</b>'+x.sample.map((s,n)=>n?'<p>'+esc(s)+'</p>':'<h4>'+esc(s)+'</h4>').join('')+'</div>':'')+'</details>':'')+
  '<div class=pay>'+(o.price?'<span class=cost>'+o.price+'</span>':'')+(o.url?'<a class="buy sm" data-item="'+esc(o.name)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(t(o.url.startsWith('https')?'Order {}':'Ask about {}',o.name))+'" href="'+esc(o.url)+'">'+t(o.url.startsWith('https')?'Order':'Ask')+'</a>':'')+'</div></li>'
  };
  return '<section class="also shelf" id=more><h2>'+t('The shop')+'</h2>'+(groups.length?'<div class=chips role=group aria-label="'+t('Collections')+'"'+(preview?'':' hidden')+'><button type=button aria-pressed=true>'+t('Everything')+'</button>'+groups.map((g,k)=>'<button type=button aria-pressed=false data-in='+k+'>'+esc(g.name)+'</button>').join('')+'</div>':'')+'<ul class="cards'+(list.length%4?'':' four')+'"'+mark('others')+'>'+list.map(card).join('')+'</ul></section>'
@@ -33,7 +35,15 @@ function shelfViews(){
  find('pic').replaceChildren(...pic?[pic.cloneNode(true)]:[]);view.classList.toggle('plain',!pic);find('tag').textContent=c.querySelector('.tag')?.textContent||'';view.querySelector('h2').textContent=c.querySelector('h3').textContent;find('text').textContent=c.querySelector('.about1')?.textContent||'';
  find('more').replaceChildren(...more?[...more.children].slice(1).map(x=>x.cloneNode(true)):[]);find('pay').replaceChildren(...copy.childNodes);
  // Adding to the order happens on the card's own button, so both count the same.
- const mine=find('pay').querySelector('.buy');if(mine&&!mine.getAttribute('href').startsWith('https:'))mine.onclick=e=>{e.preventDefault();e.stopPropagation();view.close();buy.click()};
+ const mine=find('pay').querySelector('.buy');if(mine&&!mine.getAttribute('href').startsWith('https:'))mine.onclick=e=>{e.preventDefault();e.stopPropagation();view.close();buy.click();
+ // What was picked here goes into the row of menus the order form just made.
+ const row=[...document.querySelectorAll('#order li')].find(li=>li.querySelector('b').textContent===buy.dataset.item)?.querySelector('.picks>div:last-child');
+ row?.querySelectorAll('select').forEach((menu,k)=>{const on=chosen[k]?.querySelector('[aria-pressed=true]');if(on){menu.value=on.textContent;menu.dispatchEvent(new Event('change'))}})};
+ const chosen=[...find('more').querySelectorAll('[data-pick]')];
+ if(mine?.onclick&&document.getElementById('order'))for(const group of chosen){
+ group.setAttribute('role','group');group.setAttribute('aria-label',group.dataset.pick);
+ group.querySelectorAll('span').forEach(s=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed','false');b.append(...s.childNodes);b.onclick=()=>group.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));s.replaceWith(b)})
+ }
  if(!view.open){view.showModal();find('shut').focus({preventScroll:true})}view.scrollTop=view.querySelector('.words').scrollTop=0
  };
  const step=by=>{const list=cards.map((c,i)=>i).filter(i=>!cards[i].hidden&&cards[i].querySelector('summary'));open(list[(list.indexOf(at)+by+list.length)%list.length])};
@@ -45,6 +55,7 @@ const shelfCss=(l,line,quiet)=>{
  return `[hidden]{display:none!important}main>.shelf>*{grid-column:1/-1!important}.shelf h2{margin-bottom:clamp(16px,2vw,28px)}.chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:clamp(24px,3vw,40px)}.chips button,.browse button{${button}}.chips [aria-pressed=true]{background:${l.ink};color:${l.bg};border-color:${l.ink}}.shelf button:focus-visible,#itemView button:focus-visible{outline:3px solid ${l.link};outline-offset:3px}
 .also.shelf .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(36px,4vw,60px) clamp(16px,2.4vw,36px)}.shelf .cards>li{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;max-width:none;gap:8px}.shelf .cards>li>h3{flex:none}.shelf .cards>li>svg{width:100%;height:auto;aspect-ratio:1;border-radius:${r}px}.tag{font-size:14px;font-weight:600;color:${l.link}}.tag:empty{display:none}.about1{color:${quiet};font-size:16px;line-height:1.5}
 .shelf details,.shelf details:last-child{border:0;background:none;border-radius:0;padding:0;margin:0}.shelf summary{display:inline-block;padding:9px 0;font-family:inherit;font-weight:600;font-size:16px;line-height:1.4;text-decoration:underline;text-underline-offset:5px;color:${l.link}}.shelf summary:after{content:none}.shelf .pay{margin-top:auto}.pay{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:6px}.pay s{opacity:.7;font-weight:400}
+.picking>div{padding:4px 0 18px}.picking b{font-size:15px}.picking p{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;padding:0;max-width:none}.picking span,.picking button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:46px;min-height:36px;padding:5px 12px;border:1.5px solid ${mix(l.bg,l.ink,.5)};border-radius:${Math.min(r,18)}px;font-family:inherit;font-weight:600;font-size:15px;line-height:1.3;color:${l.ink};background:none}.picking button{min-height:46px;padding:9px 15px;cursor:pointer}.picking [aria-pressed=true]{background:${l.ink};color:${l.bg};border-color:${l.ink}}.picking i{width:18px;height:18px;border-radius:50%;border:1px solid ${mix(l.bg,l.ink,.5)};flex:none}
 .specs li{display:block!important;min-height:0!important;padding:9px 0!important;border:0!important;border-top:1px solid ${line}!important;font-size:16px;line-height:1.45}.sample{margin-top:18px;padding:22px 24px;background:#fffdf8;color:#262320;border-radius:${Math.min(r,14)}px;box-shadow:0 2px 14px #0000001f;font-size:15px;line-height:1.55}.sample b{display:block;font-size:13px;margin-bottom:10px;color:#6b635a}.sample h4{margin:0 0 8px;font:${l.design.weight} 24px/1.15 "${l.design.head}",serif}.sample p{padding:0;color:inherit;border-top:1px dashed #d9d2c6;padding:6px 0;max-width:none}
 #itemView{width:min(1080px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);padding:0;border:0;border-radius:${r}px;background:${l.bg};color:${l.ink};overflow:hidden}#itemView[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#itemView.plain[open]{grid-template-columns:minmax(0,1fr)}#itemView.plain .itemPic{display:none}#itemView::backdrop{background:#0009}#itemView .itemPic{background:${l.soft};min-height:min(560px,calc(100dvh - 32px))}#itemView .itemPic>*{position:absolute;inset:0;width:50%;height:100%;object-fit:cover}#itemView .words{padding:clamp(24px,3.4vw,48px);overflow:auto;max-height:calc(100dvh - 32px)}#itemView h2{font-size:clamp(30px,3.2vw,46px);line-height:1.05;margin:6px 40px 14px 0;text-align:left}#itemView .words>[data-part=text]{color:${quiet};margin-bottom:16px}#itemView .words>.pay{padding:20px 0;border-top:1px solid ${line};margin-top:18px}#itemView .cost{font-size:24px}.browse{display:flex;gap:10px}.browse button{flex:1}.shut{position:absolute;top:12px;right:12px;width:46px;height:46px;border:0;border-radius:50%;background:${l.ink};color:${l.bg};font:400 26px/1 system-ui;cursor:pointer}
 @media(min-width:1001px){.also.shelf .four{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -56,6 +67,6 @@ const shelfCss=(l,line,quiet)=>{
 // Says when a line does not belong to a product, for example after renaming one.
 function paintShelf(d){
  const names=productNames(d),lines=String(d.details||'').split('\n').map(x=>x.trim()).filter(Boolean),lost=lines.find(x=>!names.some(n=>x.toLowerCase().startsWith(n.toLowerCase()+':'))),odd=String(d.collections||'').split('\n').map(x=>x.trim()).filter(Boolean).find(x=>!collectionsOf({...d,collections:x},names).length),few=(lines.length||d.collections)&&!offers(d).length?'Shown once you have more than one thing for sale.':'';
- $('detailsNote').textContent=few||(lost?'“'+lost.slice(0,40)+'” does not start with the name of a product and a colon.':'One product per line. Add facts after a bar. Start one with Sample: to show a page from inside, with a slash between lines.');
+ $('detailsNote').textContent=few||(lost?'“'+lost.slice(0,40)+'” does not start with the name of a product and a colon.':'One product per line. Add facts after a bar. Start one with Choose size: to let buyers pick, with commas between. Start one with Sample: to show a page from inside, with a slash between lines.');
  $('collectionsNote').textContent=few||(odd?'“'+odd.slice(0,40)+'” needs a name, a colon and at least one of your products.':'Buyers can look at one collection at a time.')
 }
