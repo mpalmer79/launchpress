@@ -11,6 +11,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - `npm run own`: build for a site of your own in `dist/own`. Setup in `DEPLOYMENT.md`. Never deploys. `npm run own:check` is a dry run. `own:migrate` and `own:deploy` change the live site: only when the owner asks.
 - `npm run cloudflare:build`, `cloudflare:check`: the production site from `cloudflare.production.json`, without R2. `cloudflare:upload` is for Cloudflare's own builds: it uploads a version and never makes it live. See `docs/WORKERS_BUILDS.md`.
 - `scripts/launch.mjs`: the checks in the two production workflows, `migrate-production.yml` and `deploy-production.yml`. Only the owner starts those, by hand. Never start them, and never add another trigger. See `docs/FIRST_DEPLOYMENT.md`.
+- `npm run showcase`: makes the example shops in `public/showcase` again from `scripts/showcase`. Run it after changing a design, or a test fails. `npm run showcase pictures` also takes their pictures again (Chromium and ImageMagick).
 - `npm run e2e:own`: the browser tests against that build.
 - `npm run preview`: the whole app in one file that opens from disk, in `dist/preview/`.
 - `npm run dev`: local app. Mock sign-in at `/signin-with-chatgpt?return_to=/`.
@@ -27,6 +28,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `frontend/store.js` | Photos in IndexedDB |
 | `frontend/shell.js` | Preview, undo, panels, downloads, first run |
 | `frontend/board.js` | Launch board, Surprise me, photo colors, logo and board files |
+| `frontend/stories.js` | The three fictional example shops on the first page, and the window they open in |
 | `frontend/print.js` | Things to print, QR codes and the PDF writer |
 | `frontend/scenes.js` | Drawn scenes holding the printed pieces |
 | `frontend/season.js` | Garland and greeting for holidays and seasons |
@@ -57,13 +59,14 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Things that will bite you
 
-- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `tongues`, `templates`, `sale`, `basket`, `extras`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `board`, `print`, `scenes`, `week`, `reels`, `studio`, `cloud`, `files`, `passkey`, `billing`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
+- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `tongues`, `templates`, `sale`, `basket`, `extras`, `media` (with `photos` prepended by the worker), `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `stories`, `board`, `print`, `scenes`, `week`, `reels`, `studio`, `cloud`, `files`, `passkey`, `billing`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
 - `ids` in `app.js` is extended in `studio.js`. Every id is a saved project field and needs a matching element. New fields need a default so older backups still import, plus an input listener.
 - A project without a `template` is "Classic" and must keep its exact 1.7 output. `tests/fixtures/workspace-1.7.json` proves it. Never edit that file.
 - `drawPromo`, `drawStudio`, `drawMovie`, `loadFonts`, `loadFrames`, `composeSound`, `soundPlayer`, `basketOrder` and `endSale` are copied into exported HTML with `toString()`. They must not use outside variables.
 - The page has a Content Security Policy. Inline scripts and outside hosts are blocked.
 - In saved browser text a photo is a `local:<id>` reference to IndexedDB. Write that text with `snapshot()` only, after `keepPhotos()`. References must never reach `projects` in use, backups or exports.
 - Moving parts of drawings have `lp` classes, animated in `pageCss`. The preview allows no scripts (Safari needs the permission for clicks, and the page's security policy still blocks them), so browser tests cannot retry clicks inside it: wait for animations first.
+- The example shops are made up and must say so, on the first page and inside each example. They run in a frame with `sandbox="allow-scripts"` only. Never add `allow-same-origin`: it would let them reach saved projects. Every photo there needs its line in `credits` and `docs/PHOTOS.md`.
 - `data-edit` attributes are for the preview only and must not reach exports.
 - Custom photos are data URLs in memory and in backups, but `cloud:<sha-256>` references in the cloud JSON. `cloud.js` swaps them on save and load. References must never reach `projects`, backups or exports.
 - Pictures are WebP, or JPEG and PNG from Safari. A product photo (`shotA` to `shotF`) belongs to the name on the same line of `shotNames`. The fields that hold a picture are `imageKeys` in `media.js` and `photoRefs` in `worker/photos.mjs`. Keep both lists the same, or cleanup deletes pictures in use.
