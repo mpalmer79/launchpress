@@ -8,7 +8,7 @@ const viewNow=()=>!$('welcome').hidden?'':launchOpen?'launch':'editor';
 const viewPath=()=>location.pathname+location.search+(viewNow()&&'#'+viewNow());
 // Going to work and going home are steps for the Back button. Between editor and guide the address only changes.
 function markPlace(fresh=false){
- const now=viewNow(),was=placeOf();if(was==='link'&&!fresh)return;
+ if(coachOn)later(placeCoach);followCoach();const now=viewNow(),was=placeOf();if(was==='link'&&!fresh)return;
  if(now==='editor')rememberLaunch(false);
  if(typeof history==='undefined'||now===was)return;
  try{history[fresh||now&&was?'replaceState':'pushState'](null,'',viewPath())}catch{}
@@ -34,6 +34,7 @@ globalThis.addEventListener?.('popstate',()=>{
  // With a window open, Back closes that window and nothing else.
  const box=document.querySelector('dialog[open]');
  if(box){if(box.dispatchEvent(new Event('cancel',{cancelable:true})))box.close()}
+ else if(coachOn&&!coachWide())closeCoach();
  else if(!to)goHome();
  else if(to==='launch'&&!launchOpen){if(projects[active].launchStep)resumeLaunch();else openLaunch()}
  else if(to==='editor'){if(launchOpen){if(leaveProduct())closeLaunch()}else closeWelcome()}

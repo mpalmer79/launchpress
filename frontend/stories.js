@@ -7,7 +7,7 @@ function showShop(i,kind=shopKind){
  const all=shopButtons(),n=all.length,b=all[shopAt=(i+n)%n],near=k=>all[(shopAt+k+n)%n].dataset.name,stage=$('shopStage');shopKind=kind;
  $('shopName').textContent=b.dataset.name;$('shopNote').textContent='Fictional example. Nothing here is for sale.';$('shopNote').className='';$('shopPrev').setAttribute('aria-label','Previous example: '+near(-1));$('shopNext').setAttribute('aria-label','Next example: '+near(1));
  for(const x of $('shopKind').children)x.setAttribute('aria-pressed',x.dataset.show===kind);
- $('shopSize').hidden=kind!=='page';stage.classList.toggle('ads',kind==='ads');stage.scrollTop=0;
+ if(coachOn)openCoachShop(shopAt);$('shopSize').hidden=kind!=='page';stage.classList.toggle('ads',kind==='ads');stage.scrollTop=0;
  // The ads are plain pictures, kept beside each story until someone asks for them.
  if(kind==='ads'){shopFrame=null;stage.classList.remove('waiting');stage.replaceChildren(b.closest('article').querySelector('template').content.cloneNode(true));return}
  // A new frame each time, so the browser's back button does not step through the examples.
