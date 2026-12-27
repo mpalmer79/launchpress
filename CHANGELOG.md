@@ -24,9 +24,10 @@
 ### Fixed
 
 - Safari's engine wrote a notice each time the preview was drawn. Whether previews hear clicks is now asked once per visit.
+- Finished pages no longer glide when someone has asked their device for less motion. In Firefox a click during the glide could be lost.
 - A product whose name starts with the name of another, such as "Bowl" and "Bowl, large", no longer gets the words or the collections of the other.
 
-Pages from earlier versions look exactly as they did, unless two of their products have such names.
+Pages from earlier versions look exactly as they did apart from that, unless two of their products have such names.
 
 ## 2.8.0
 

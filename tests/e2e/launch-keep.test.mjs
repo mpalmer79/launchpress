@@ -35,7 +35,16 @@ test('a signed-in seller keeps old pages, and sample photos come back from the c
  await page.locator('#readCloud:enabled').click();await page.getByText('Loaded. Cloud version 1').waitFor();assert.deepEqual(await page.evaluate(()=>products(fields()).map(p=>sampleNameOf(p.photo))),['mug','ramekins','bowls']);assert.deepEqual(await page.evaluate(()=>frames(fields()).map(sampleNameOf)),['wheel'])
 });
 test('the browser is asked once whether previews hear clicks, not again for the guide',async t=>{
- const page=await visit(t);await page.evaluate(()=>{window.asked=0;deaf=()=>{window.asked++;return true}});
+ const page=await visit(t);const known=await page.evaluate(()=>{window.asked=0;deaf=()=>{window.asked++;return true};return needsScripts});
+ // WebKit has its answer from loading the page, so there it is not asked at all.
  await make(page);await page.waitForFunction(()=>pageFrame?.live);await page.click('#plan');await page.click('#guideButton');await at(page,1);await page.waitForFunction(()=>launchFrame?.live);
- assert.deepEqual(await page.evaluate(()=>[window.asked,launchFrame.sandbox.value,pageFrame.sandbox.value]),[1,'allow-same-origin allow-scripts','allow-same-origin allow-scripts'])
+ assert.deepEqual(await page.evaluate(()=>[window.asked,launchFrame.sandbox.value,pageFrame.sandbox.value]),[known?0:1,'allow-same-origin allow-scripts','allow-same-origin allow-scripts'])
+});
+test('a renamed product keeps its words, however fast or slow it is typed',async t=>{
+ const page=await visit(t);await make(page);await page.click('[data-panel=words]');await page.evaluate(()=>{setField('item','Mug');setField('details','Mug: Round');setField('collections','Table: Mug')});
+ // Both before the page is drawn again.
+ await page.evaluate(()=>{for(const [k,v] of [['others','Bowl: 30'],['item','Cup']]){$(k).value=v;$(k).dispatchEvent(new Event('input',{bubbles:true}))}});assert.equal(await page.inputValue('#details'),'Cup: Round');
+ // Emptied first, then typed letter by letter.
+ await page.fill('#item','');await page.waitForTimeout(300);await page.locator('#item').pressSequentially('Tall jug',{delay:20});assert.deepEqual(await page.evaluate(()=>[fields().details,fields().collections]),['Tall jug: Round','Table: Tall jug']);
+ await page.fill('#others','Dish: 30');await page.fill('#others','Dish: 31\nPlate: 9');assert.equal(await page.inputValue('#details'),'Tall jug: Round')
 });

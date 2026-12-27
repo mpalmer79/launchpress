@@ -97,8 +97,11 @@ const shotSlots=d=>{const names=String(d.shotNames||'').split('\n');return shotK
 const shotOf=(d,name)=>{const s=shotSlots(d).find(x=>x.name&&sameName(x.name,name));return s?d[s.key]:''};
 const keepNames=slots=>{$('shotNames').value=slots.some(s=>s.name)?slots.map(s=>s.name||'-').join('\n'):''};
 let shotFor='',listed=[];
+// The products by name, as they were before the latest edit. While the name box is empty, the main one keeps the name it had.
+let named=[],namedIn=-1;
+const goodsOf=(d,same)=>[d.item||same&&named[0]||'',...offers(d).map(o=>o.name)];
 function paintShots(d){
- listed=photoNames(d);const missing=frames(d).length?picksOf(d).filter(c=>!photoChoice(d,c)):[];
+ named=goodsOf(d,namedIn===active);namedIn=active;listed=photoNames(d);const missing=frames(d).length?picksOf(d).filter(c=>!photoChoice(d,c)):[];
  paint($('shots'),listed.map(n=>{const src=shotOf(d,n),key=src&&shotKeys.find(k=>d[k]===src);return '<div>'+(src?'<img alt=""'+(isCut(d,src)?' class=cut':'')+' src="'+src+'">':'')+'<b>'+esc(n)+'</b>'+(src&&!isCut(d,src)?'<button type=button class=link data-lift='+key+' aria-label="Lift '+esc(n)+' off the background">Lift off</button>':'')+'<button type=button class=link data-shot="'+esc(n)+'" aria-label="'+(src?'Remove photo of ':'Add a photo of ')+esc(n)+'">'+(src?'Remove':'Add photo')+'</button></div>'}).join('')+missing.map(c=>'<small>Add a photo for every '+esc(c.name.toLowerCase())+' and your page shows them as pictures.</small>').join(''))
 }
 // What is written about a product goes with it when it gets a new name.
@@ -111,8 +114,9 @@ function renameProduct(d,was,now){
 }
 // A line edited in place keeps its photo under the new name.
 for(const id of ['item','others','choices'])$(id).addEventListener('input',()=>{
- const d=fields(),now=photoNames(d);if(now.length!==listed.length)return;
- const slots=shotSlots(d);listed.forEach((was,i)=>{if(!now[i]||now.some(n=>sameName(n,was)))return;for(const s of slots)if(s.name&&sameName(s.name,was))s.name=now[i];if(sameName(now[i],d.item||'')||offers(d).some(o=>sameName(o.name,now[i])))renameProduct({...d,details:$('details').value,collections:$('collections').value},was,now[i])});
+ const d=fields(),goods=goodsOf(d,true),before=named,slots=shotSlots(d),move=(was,to)=>{for(const s of slots)if(s.name&&sameName(s.name,was))s.name=to};named=goods;
+ if(goods.length===before.length)goods.forEach((to,i)=>{const was=before[i];if(was&&to&&!goods.some(n=>sameName(n,was))){renameProduct({...d,item:goods[0],details:$('details').value,collections:$('collections').value},was,to);move(was,to)}});
+ const now=photoNames(d);if(now.length===listed.length)listed.forEach((was,i)=>{if(!now[i]||now.some(n=>sameName(n,was)))return;move(was,now[i])});
  keepNames(slots);listed=now
 });
 $('shots').addEventListener('click',e=>{
