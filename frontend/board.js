@@ -121,7 +121,7 @@ $('uploadShot').onchange=async e=>{
  // A place whose product is gone can be used again.
  const d=fields(),slots=shotSlots(d),now=photoNames(d),free=slots.find(s=>s.name&&sameName(s.name,name))||slots.find(s=>!s.name)||slots.find(s=>!now.some(n=>sameName(n,s.name)));
  if(!now.some(n=>sameName(n,name)))return;
- if(!free){$('status').textContent='There is room for six photos here. Remove one first.';return}
+ if(!free){$('status').textContent='There is room for eight photos here. Remove one first.';return}
  $(free.key).value=url;free.name=name;keepNames(slots);markCut([free.key],false);setField(free.key,url)
  }catch{$('status').textContent='Choose a JPG, PNG or WebP photo up to 12 MB.'}finally{e.target.value=''}
 };

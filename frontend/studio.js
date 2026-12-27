@@ -1,6 +1,6 @@
 // Fields added with the designs. Projects saved before them have no template and stay on the 1.7 page, called Classic.
-const pageDefaults={template:'Classic',scheme:'',accent:'#6042ef',artKind:'auto',unit:'',subhead:'',benefits:'',about:'',aboutName:'',questionB:'',answerB:'',questionC:'',answerC:'',closing:'',opening:'Photo',reel:'Tour',entry:'None',logo:'Show',music:'None',logoTone:'',currency:'USD',others:'',shotNames:'',site:'',season:'',week:'',posted:'',basket:'None',quotes:'',social:'',cutouts:'',language:'en',sale:'',saleEnds:'',choices:'',extras:'None'};
-const defaults={...styleDefaults,...pageDefaults,media:'auto',picture:'',pictureB:'',pictureC:'',logoImage:'',shotA:'',shotB:'',shotC:'',shotD:'',shotE:'',shotF:'',cover:'0',layout:'gallery',delivery:'',policy:'',goal:'5000',fee:'0',fixed:'0',variable:'0',overhead:'0',orders:'50',review:'',tested:''};
+const pageDefaults={template:'Classic',scheme:'',accent:'#6042ef',artKind:'auto',unit:'',subhead:'',benefits:'',about:'',aboutName:'',questionB:'',answerB:'',questionC:'',answerC:'',closing:'',opening:'Photo',reel:'Tour',entry:'None',logo:'Show',music:'None',logoTone:'',currency:'USD',others:'',shotNames:'',site:'',season:'',week:'',posted:'',basket:'None',quotes:'',social:'',cutouts:'',language:'en',sale:'',saleEnds:'',choices:'',extras:'None',details:'',collections:'',example:''};
+const defaults={...styleDefaults,...pageDefaults,media:'auto',picture:'',pictureB:'',pictureC:'',logoImage:'',shotA:'',shotB:'',shotC:'',shotD:'',shotE:'',shotF:'',shotG:'',shotH:'',cover:'0',layout:'gallery',delivery:'',policy:'',goal:'5000',fee:'0',fixed:'0',variable:'0',overhead:'0',orders:'50',review:'',tested:''};
 ids.push(...Object.keys(defaults));
 let originalIdea="",projects=[],active=0,revision='',conflict=false,photosLost=false;
 function persist(d){
@@ -112,8 +112,11 @@ let legacy=[];
 if(account)try{legacy=(JSON.parse(localStorage.getItem('press2')||'null')?.projects||[]).filter(p=>!isSample(p))}catch{}
 if(hasRefs(projects)){
  waiting=projects;projects=[];
- findPhotos(waiting).then(({list,missing})=>{projects=list;start();if(missing)$('status').textContent=missing+' photo(s) are no longer in this browser. Add them again or load a backup.'},()=>{conflict=photosLost=true;projects=waiting.map(p=>({...p,...Object.fromEntries(imageKeys.map(k=>[k,localRef.test(p[k])?'':p[k]]))}));start()}).then(settlePhotos)
-}else{start();settlePhotos()}
+ withSamples(()=>findPhotos(waiting).then(({list,missing})=>{projects=list;start();if(missing)$('status').textContent=missing+' photo(s) are no longer in this browser. Add them again or load a backup.'},()=>{conflict=photosLost=true;projects=waiting.map(p=>({...p,...Object.fromEntries(imageKeys.map(k=>[k,localRef.test(p[k])?'':p[k]]))}));start()}).then(settlePhotos))
+}else if(!samplesDone&&!old&&!legacy.length&&!conflict&&(!projects.length||firstRun())){
+ // Someone new sees the first page at once. The sample photos come in behind it, before the editor can open.
+ start();withSamples(()=>{render();if(!$('stepOne').hidden)liveLooks();else if(looksFor)paintLooks();settlePhotos()})
+}else withSamples(()=>{start();settlePhotos()})
 $('legacy').hidden=!legacy.length;
 $('legacyInfo').textContent='This browser has '+legacy.length+' page(s) that are not linked to an account. Add them only if they are yours.';
 $('skipLegacy').onclick=()=>{$('legacy').hidden=true};
@@ -146,7 +149,7 @@ function parseProjects(data,reset=true){return data.projects.map(p=>({sales:vali
  }
  if(Object.hasOwn(pageDefaults,k)){
  const v=p[k]??pageDefaults[k];
- if(typeof v!=='string'||v.length>2000||k==='accent'&&!isHex(v)||k==='template'&&v!=='Classic'&&!Object.hasOwn(designs,v)||k==='artKind'&&!['auto','shape',...kinds.map(x=>x[0])].includes(v)||k==='opening'&&!['Photo','Split','Headline'].includes(v)||k==='entry'&&!['On','None'].includes(v)||k==='reel'&&!reels.some(r=>r[0]===v)||k==='logo'&&!['Show','Only','None'].includes(v)||k==='logoTone'&&v&&!isHex(v)||k==='currency'&&!isCurrency(v)||k==='language'&&!languages.some(l=>l[0]===v)||['music','basket','extras'].includes(k)&&!['On','None'].includes(v)||k==='season'&&v&&!seasons.some(s=>s[0]===v)||['week','saleEnds'].includes(k)&&v&&!isDay(v)||k==='sale'&&v&&!/^\d{1,9}(\.\d+)?$/.test(v)||k==='posted'&&!/^([1-7](,[1-7])*)?$/.test(v)||k==='cutouts'&&v&&!v.split(',').every(x=>imageKeys.includes(x))||k==='scheme'&&!/^[A-Za-z]{0,20}$/.test(v))throw Error('Invalid design setting.');
+ if(typeof v!=='string'||v.length>(k==='details'?6000:2000)||k==='accent'&&!isHex(v)||k==='template'&&v!=='Classic'&&!Object.hasOwn(designs,v)||k==='artKind'&&!['auto','shape',...kinds.map(x=>x[0])].includes(v)||k==='opening'&&!['Photo','Split','Headline'].includes(v)||k==='entry'&&!['On','None'].includes(v)||k==='reel'&&!reels.some(r=>r[0]===v)||k==='logo'&&!['Show','Only','None'].includes(v)||k==='logoTone'&&v&&!isHex(v)||k==='currency'&&!isCurrency(v)||k==='language'&&!languages.some(l=>l[0]===v)||['music','basket','extras'].includes(k)&&!['On','None'].includes(v)||k==='season'&&v&&!seasons.some(s=>s[0]===v)||['week','saleEnds'].includes(k)&&v&&!isDay(v)||k==='sale'&&v&&!/^\d{1,9}(\.\d+)?$/.test(v)||k==='posted'&&!/^([1-7](,[1-7])*)?$/.test(v)||k==='cutouts'&&v&&!v.split(',').every(x=>imageKeys.includes(x))||k==='scheme'&&!/^[A-Za-z]{0,20}$/.test(v))throw Error('Invalid design setting.');
  return [k,v]
  }
  if(k==='layout'||k==='cover'){

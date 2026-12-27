@@ -5,7 +5,7 @@ const shopButtons=()=>[...$('stories').querySelectorAll('button[data-promo]')];
 let shopAt=0,shopKind='page',shopFrame=null,shopBack=null;
 function showShop(i,kind=shopKind){
  const all=shopButtons(),n=all.length,b=all[shopAt=(i+n)%n],near=k=>all[(shopAt+k+n)%n].dataset.name,stage=$('shopStage');shopKind=kind;
- $('shopName').textContent=b.dataset.name;$('shopPrev').setAttribute('aria-label','Previous example: '+near(-1));$('shopNext').setAttribute('aria-label','Next example: '+near(1));
+ $('shopName').textContent=b.dataset.name;$('shopNote').textContent='Fictional example. Nothing here is for sale.';$('shopNote').className='';$('shopPrev').setAttribute('aria-label','Previous example: '+near(-1));$('shopNext').setAttribute('aria-label','Next example: '+near(1));
  for(const x of $('shopKind').children)x.setAttribute('aria-pressed',x.dataset.show===kind);
  $('shopSize').hidden=kind!=='page';stage.classList.toggle('ads',kind==='ads');stage.scrollTop=0;
  // The ads are plain pictures, kept beside each story until someone asks for them.
@@ -29,6 +29,15 @@ $('shopView').addEventListener('close',()=>{if($('shopView').open)return;shopFra
 // Only fills in the sentence. A page is made when the visitor asks for one.
 $('shopLike').onclick=()=>{
  const b=shopButtons()[shopAt],text=b.dataset.like,[template,scheme]=b.dataset.look.split(',');likeShop={name:b.dataset.name,template,scheme};$('shopView').close();$('wIdea').value=text;$('wError').textContent='';liveLooks();$('welcome').scrollTop=0;$('wIdea').focus()
+};
+// A project of its own, added beside the others. The example itself never changes.
+$('shopCopy').onclick=async()=>{
+ const b=shopButtons()[shopAt],go=$('shopCopy');go.disabled=true;go.textContent='Making your copy…';
+ try{
+ const res=await fetch(b.dataset.copy);if(!res.ok)throw Error();const [d]=parseProjects({projects:[{...blank(),...await res.json()}]});await keepPhotos([d]);
+ withSamples(()=>{if($('shopView').open)$('shopView').close();welcomed=true;finishWelcome(d);$('status').textContent='This is your own copy of '+b.dataset.name+'. Put in your name, words and photos.'})
+ }catch{$('shopNote').className='bad';$('shopNote').textContent='The copy could not be made. Check your connection and try again.'}
+ finally{go.disabled=false;go.textContent='Use This Template'}
 };
 $('seeStories').onclick=()=>{$('storiesTitle').scrollIntoView({behavior:globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('storiesTitle').focus({preventScroll:true})};
 $('startNow').onclick=()=>{$('welcome').scrollTop=0;$('wIdea').focus()};

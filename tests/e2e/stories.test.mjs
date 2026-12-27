@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fits,make,visit} from './helpers.mjs';
+import {fits,make,old,visit} from './helpers.mjs';
 const names=['Bloom & Wick','Summit Supply Co.','Nourish Kitchen'],kept=page=>page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
 const inside=page=>page.frameLocator('#shopStage iframe'),explore=(page,name)=>page.getByRole('button',{name:'Explore Example: '+name});
 // On the site OpenAI runs, and on the build that is live.
@@ -8,12 +8,12 @@ for(const [where,url] of [['the main build',process.env.E2E_URL],['the productio
  const calls=[],page=await visit(t,{url});page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api'))calls.push(r.url())});
  await page.getByRole('button',{name:'See three example shops'}).click();await page.waitForFunction(()=>document.activeElement.id==='storiesTitle');const before=await kept(page);
  for(const name of names){
- await explore(page,name).click();const shop=inside(page);await page.getByRole('dialog',{name}).waitFor();await shop.getByText('Example shop.').waitFor();await shop.locator('header .brand').getByText(name).waitFor();
+ await explore(page,name).click();const shop=inside(page);await page.getByRole('dialog',{name}).waitFor();await page.locator('#shopStage:not(.waiting) iframe').waitFor();await shop.getByText('Example shop.').waitFor();await shop.locator('header .brand').getByText(name).waitFor();
  // An origin of its own: the example cannot read what this visitor saved.
  const frame=await (await page.locator('#shopStage iframe').elementHandle()).contentFrame();assert.deepEqual(await frame.evaluate(()=>{try{return [origin,localStorage.length]}catch{return [origin,'closed']}}),['null','closed']);
- await shop.locator('#more .buy').first().click();await shop.locator('#order [data-part=sum]').getByText('$').waitFor();
+ await shop.locator('#more .buy').nth(1).click();await shop.locator('#order [data-part=sum]').getByText('$').waitFor();
  await shop.locator('#order [data-part=send]').click();await shop.getByText('This is an example, so nothing is sent.').waitFor();
- await page.getByRole('button',{name:'Close example'}).click();await page.waitForFunction(n=>document.activeElement.dataset.name===n&&!shopStage.firstChild,name)
+ await page.getByRole('button',{name:'Return to Launchpress'}).click();await page.waitForFunction(n=>document.activeElement.dataset.name===n&&!shopStage.firstChild,name)
  }
  assert.equal(await kept(page),before);assert.deepEqual(calls,[]);assert.equal(await page.evaluate(()=>projects.length),1)
 });
@@ -41,7 +41,7 @@ for(const [width,height] of [[1440,900],[1024,768],[820,1180],[390,844],[320,640
  // Text and pictures share the width evenly on a computer, and stack on smaller screens.
  const [text,art]=await page.locator('.bloom').evaluate(s=>[...s.children].map(c=>c.getBoundingClientRect().width));assert.ok(Math.abs(text-art)<2&&(width>1000?text<width*.52:text>width*.9));
  // The button is never under a picture.
- for(const name of names){const b=explore(page,name);await b.scrollIntoViewIfNeeded();await b.click();await inside(page).getByText('Example shop.').waitFor();const f=await page.locator('#shopStage iframe').boundingBox();assert.ok(f.x>=0&&f.x+f.width<=width&&f.height>height*.6);await page.getByRole('button',{name:'Close example'}).click()}
+ for(const name of names){const b=explore(page,name);await b.scrollIntoViewIfNeeded();await b.click();await inside(page).getByText('Example shop.').waitFor();const f=await page.locator('#shopStage iframe').boundingBox();assert.ok(f.x>=0&&f.x+f.width<=width&&f.height>height*.6);await page.getByRole('button',{name:'Return to Launchpress'}).click()}
 });
 test('each shop shows its ads and plays its promo, and keeps to that when stepping on',async t=>{
  const page=await visit(t),calls=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api'))calls.push(r.url())});const before=await kept(page);
@@ -65,4 +65,54 @@ test('a page like an example starts in its look and colors, and a new sentence s
 test('the first page ends with answers and a way back to the sentence',async t=>{
  const page=await visit(t,{width:390,height:844}),q=page.getByText('Where does my page live?');await q.click();await page.getByText('Launchpress makes the page but does not host it.').waitFor();
  await page.getByRole('button',{name:'Write your sentence'}).click();assert.deepEqual(await page.evaluate(()=>[document.activeElement.id,welcome.scrollTop]),['wIdea',0]);await page.locator('#wIdea').waitFor()
+});
+// Holds back the sample photos, and gives the page while it is still loading.
+function slowPhotos(t,options={}){
+ let release,page;const held=new Promise(r=>release=r),opened=new Promise(ready=>{options.prepare=async p=>{page=p;await p.route(/photos[.\w]*\.js/,async r=>{await held;await (options.fail?r.abort():r.continue())});ready()}}),done=visit(t,options);
+ return opened.then(()=>({page,release,done}))
+}
+test('someone new sees the first page before the sample photos are in, and the editor waits for them',async t=>{
+ const {page,release,done}=await slowPhotos(t);await page.getByRole('heading',{name:'Say what you sell.'}).waitFor();await explore(page,names[0]).waitFor();
+ await page.getByRole('button',{name:'Hiking guide',exact:true}).click();await page.locator('#wGo').click();await page.locator('#wLooks button').first().waitFor();assert.equal(await page.evaluate(()=>samplesDone),false);
+ await page.locator('#wLooks button').first().click();await page.waitForTimeout(300);assert.equal(await page.locator('#welcome').isVisible(),true);
+ release();await done;await page.locator('#welcome').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>frames(projects[active]).length),3);assert.ok(await page.evaluate(()=>page(fields()).includes(samplePhotos[0])))
+});
+test('saved pages with sample photos wait for them, and look the same as before',async t=>{
+ const seed={press2:JSON.stringify(old.workspace)},{page,release,done}=await slowPhotos(t,{seed});await page.waitForFunction(()=>typeof withSamples==='function'&&document.readyState==='interactive');await page.waitForTimeout(300);
+ assert.equal(await page.evaluate(()=>$('brand').value+localStorage.press2),JSON.stringify(old.workspace),'nothing is shown or saved yet');release();await done;await page.waitForFunction(()=>$('brand').value==='Trail Notes');assert.equal(await page.evaluate(()=>frames(projects[active]).length),3)
+});
+test('without the sample photos the app still opens, with drawings',async t=>{
+ const {page,release,done}=await slowPhotos(t,{fail:true,allow:/Failed to load resource|ERR_FAILED|photos/});release();await done;await page.getByRole('button',{name:'Hiking guide',exact:true}).click();await page.locator('#wGo').click();await page.locator('#wLooks button').first().click();await page.locator('#board').waitFor();await page.locator('#welcome').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>frames(projects[active]).length),0)
+});
+test('in each example a visitor sorts by collection, opens a product, steps on and adds it to the order',async t=>{
+ const page=await visit(t);await page.emulateMedia({reducedMotion:'reduce'});const plan=[[names[0],'Autumn evenings',3,'Amber & Clove pillar','Seasonal, one batch a year','$34'],[names[1],'At camp',3,'Canvas bell tent','Sleeps four','$420'],[names[2],'Bundles',2,'Whole kitchen bundle','6 guides, 294 pages','$59']];
+ for(const [name,group,many,item,fact,cost] of plan){
+ await explore(page,name).click();await page.locator('#shopStage:not(.waiting) iframe').waitFor();const shop=inside(page),view=shop.getByRole('dialog');
+ await shop.getByRole('button',{name:group,exact:true}).click();assert.equal(await shop.locator('.cards>li:visible').count(),many);assert.equal(await shop.getByRole('button',{name:group,exact:true}).getAttribute('aria-pressed'),'true');
+ await shop.locator('summary[aria-label="Details: '+item+'"]').click();await view.getByRole('heading',{name:item}).waitFor();await view.getByText(fact).waitFor();await view.getByText(cost,{exact:true}).waitFor();await view.locator('[data-part=pic] img').evaluate(i=>i.decode());
+ // Only the products of this collection come next, and Escape closes the product, not the shop.
+ await view.getByRole('button',{name:'Next'}).click();assert.notEqual(await view.locator('h2').textContent(),item);await view.getByRole('button',{name:'Previous'}).click();await view.getByRole('heading',{name:item}).waitFor();
+ await page.keyboard.press('Escape');await view.waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>shopView.open),true);
+ await shop.locator('summary[aria-label="Details: '+item+'"]').press('Enter');await view.getByRole('link',{name:'Add '+item+' to your order'}).click();await view.waitFor({state:'hidden'});await shop.locator('#order [data-part=sum]').getByText(cost).waitFor();
+ await page.getByRole('button',{name:'Return to Launchpress'}).click();await page.waitForFunction(()=>!shopView.open)
+ }
+});
+test('Nourish Kitchen shows pages from inside its guides',async t=>{
+ const page=await visit(t,{width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await explore(page,names[2]).click();await page.locator('#shopStage:not(.waiting) iframe').waitFor();const shop=inside(page);await shop.locator('summary[aria-label="Details: Four-week meal planner"]').click();const view=shop.getByRole('dialog');await view.getByRole('heading',{name:'Four-week meal planner'}).waitFor();assert.equal(await view.evaluate(v=>v.scrollTop),0);await view.getByText('Look inside').scrollIntoViewIfNeeded();await view.getByText('Monday: sesame chicken bowl').waitFor();
+ const b=await view.boundingBox();assert.ok(b.x>=0&&b.width<=390);await view.getByRole('button',{name:'Next'}).click();await page.waitForTimeout(100);assert.equal(await view.evaluate(v=>v.scrollTop),0,'a product opens at its top');await view.getByRole('button',{name:'Close'}).click();await view.waitFor({state:'hidden'})
+});
+for(const [where,url] of [['the main build',process.env.E2E_URL],['the production build',process.env.E2E_BARE_URL]])test('Use This Template adds a project of its own and leaves saved work alone, on '+where,async t=>{
+ const page=await visit(t,{url}),calls=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api'))calls.push(r.url())});await make(page);await page.waitForFunction(()=>localStorage.press2?.includes('Ember'));const mine=await page.evaluate(()=>JSON.stringify(projects[0]));
+ for(const [i,name] of names.entries()){
+ await page.evaluate(()=>openWelcome());await explore(page,name).click();await page.getByRole('button',{name:'Use This Template'}).click();await page.locator('#welcome').waitFor({state:'hidden'});await page.getByText('This is your own copy of '+name).waitFor();
+ assert.deepEqual(await page.evaluate(()=>[projects.length,active,$('brand').value,$('email').value,hasShelf(fields())]),[i+2,i+1,name,'',true])
+ }
+ // Changing the copy changes neither the first project nor the next copy, and it is all still there after a reload.
+ await page.evaluate(()=>setField('brand','My Kitchen'));await page.waitForFunction(()=>localStorage.press2.includes('My Kitchen'));assert.equal(await page.evaluate(()=>JSON.stringify(projects[0])),mine);await page.reload();await page.waitForFunction(()=>projects.length===4&&$('brand').value==='My Kitchen');
+ assert.deepEqual(await page.evaluate(()=>projects.map(p=>[p.brand,shotKeys.filter(k=>validPhoto(p[k])).length])),[[JSON.parse(mine).brand,0],[names[0],5],[names[1],5],['My Kitchen',8]]);assert.deepEqual(calls,[])
+});
+test('someone new can start from a template, and a failed one says so',async t=>{
+ const page=await visit(t,{allow:/Failed to load|ERR_FAILED|404/});await page.route(/bloom-and-wick[.\w]*\.json/,r=>r.abort());await explore(page,names[0]).click();await page.getByRole('button',{name:'Use This Template'}).click();await page.getByText('The copy could not be made.').waitFor();assert.equal(await page.evaluate(()=>projects.length),1);
+ await page.getByRole('button',{name:'Next example: '+names[1]}).click();await page.getByRole('button',{name:'Use This Template'}).click();await page.locator('#welcome').waitFor({state:'hidden'});assert.deepEqual(await page.evaluate(()=>[projects.length,projects[0].brand]),[1,names[1]]);
+ await page.locator('#download').click();await page.getByText('made-up name or story').waitFor()
 });

@@ -34,13 +34,15 @@ test('the saved animated promo plays its music once, in step, and pauses with th
  await alone.click('button');assert.deepEqual(await alone.evaluate(()=>log),['start0','stop'])
 });
 test('when sound cannot start, the promo still saves, silent, and says so',async t=>{
- const page=await visit(t);await page.evaluate(()=>{AudioContext.prototype.resume=()=>new Promise(()=>{})});
+ const page=await visit(t);await page.evaluate(()=>{AudioContext.prototype.resume=()=>new Promise(()=>{});
+  // A video still reading from an address when it is released can fail to load.
+  window.early=0;const films=[],make=document.createElement,drop=URL.revokeObjectURL;document.createElement=function(...a){const e=make.apply(this,a);if(a[0]==='video')films.push(e);return e};URL.revokeObjectURL=u=>{if(films.some(v=>v.getAttribute('src')===u))early++;drop.call(URL,u)}});
  await make(page);await page.click('#motion');await page.selectOption('#seconds','6');
  if(engine==='webkit')return page.waitForFunction(()=>/Use animated HTML/.test(document.querySelector('#movieStatus').textContent));
  await page.waitForFunction(()=>!document.querySelector('#recordMovie').disabled);
  const [file]=await Promise.all([page.waitForEvent('download',{timeout:25000}),page.click('#recordMovie')]);
  await page.getByText('Saved without music, because sound could not start on this device.').waitFor();
- assert.ok(!(await readFile(await file.path())).includes('A_OPUS'),'no empty sound track')
+ assert.ok(!(await readFile(await file.path())).includes('A_OPUS'),'no empty sound track');assert.equal(await page.evaluate(()=>early),0,'the check lets go of the video first')
 });
 test('leaving the promo while its sound is still waking up causes no error',async t=>{
  const page=await visit(t);await make(page,idea,0,false);await page.click('#motion');await page.waitForFunction(()=>!document.querySelector('#playMovie').disabled);

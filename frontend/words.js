@@ -48,6 +48,13 @@ Sale|Oferta|Promo|Angebot|Offerta|Promoção|Actie
 Until {}|Hasta el {}|Jusqu’au {}|Bis {}|Fino al {}|Até {}|Tot en met {}
 Normal price:|Precio normal:|Prix normal :|Normalpreis:|Prezzo normale:|Preço normal:|Normale prijs:
 {} instead of {}|{} en vez de {}|{} au lieu de {}|{} statt {}|{} invece di {}|{} em vez de {}|{} in plaats van {}
+The shop|La tienda|La boutique|Der Laden|Il negozio|A loja|De winkel
+Everything|Todo|Tout|Alles|Tutto|Tudo|Alles
+Collections|Colecciones|Collections|Kollektionen|Collezioni|Coleções|Collecties
+Look inside|Mira dentro|Un aperçu|Blick hinein|Guarda dentro|Veja por dentro|Kijk erin
+Previous|Anterior|Précédent|Zurück|Precedente|Anterior|Vorige
+Next|Siguiente|Suivant|Weiter|Successivo|Próximo|Volgende
+Close|Cerrar|Fermer|Schließen|Chiudi|Fechar|Sluiten
 Also available|También disponible|Également disponible|Auch erhältlich|Disponibili anche|Também disponível|Ook verkrijgbaar
 Kind words|Palabras amables|Mots gentils|Nette Worte|Parole gentili|Palavras gentis|Lieve woorden
 Order|Pedir|Commander|Bestellen|Ordina|Encomendar|Bestel
