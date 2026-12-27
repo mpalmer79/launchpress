@@ -35,7 +35,9 @@ $('stage').addEventListener('click',e=>{const id=e.target.closest('button')?.dat
 
 // Recording runs in real time, in a small window that shows it. A format that does not play back is dropped and the next one tried.
 let filmStop=null;
-const videoPlays=(blob,m)=>new Promise(done=>{const v=document.createElement('video'),url=URL.createObjectURL(blob),end=ok=>{clearTimeout(late);URL.revokeObjectURL(url);done(ok)},late=setTimeout(()=>end(false),8000);v.onloadeddata=()=>end(v.videoWidth===m.w&&v.videoHeight===m.h);v.onerror=()=>end(false);v.muted=true;v.preload='auto';v.src=url});
+// The player stops reading before its address goes, or the browser reports a file it cannot find.
+const letGo=(v,url)=>{v.onloadeddata=v.onerror=null;v.removeAttribute('src');v.load();URL.revokeObjectURL(url)};
+const videoPlays=(blob,m)=>new Promise(done=>{const v=document.createElement('video'),url=URL.createObjectURL(blob),end=ok=>{clearTimeout(late);letGo(v,url);done(ok)},late=setTimeout(()=>end(false),8000);v.onloadeddata=()=>end(v.videoWidth===m.w&&v.videoHeight===m.h);v.onerror=()=>end(false);v.muted=true;v.preload='auto';v.src=url});
 async function film(m,label,state){
  const canvas=$('filmScreen'),images=await readyModel(m);canvas.width=m.w;canvas.height=m.h;$('filmLabel').textContent=label;$('filming').hidden=false;
  const sound=m.music&&typeof AudioContext==='function'?soundPlayer(m.name,m.duration):null;

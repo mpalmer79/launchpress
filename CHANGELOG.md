@@ -11,6 +11,10 @@
 - Return to Launchpress, in words, in every example.
 - Room for eight product photos instead of six.
 
+### Fixed
+
+- After a promo or launch week video is saved, the check that plays it back stops reading before the file is let go. A slow device could report a missing file.
+
 ## 2.6.0
 
 ### Changed

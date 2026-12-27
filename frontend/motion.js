@@ -153,7 +153,7 @@ function motionPanel(d){
  if(!blob.size){finish(drop());record.disabled=!mime;return}
  const video=document.createElement('video'),url=URL.createObjectURL(blob);
  record.disabled=true;
- const done=ok=>{URL.revokeObjectURL(url);record.disabled=false;if(stopped)return;
+ const done=ok=>{letGo(video,url);record.disabled=false;if(stopped)return;
  if(ok)download('promo-'+size+(mime.includes('mp4')?'.mp4':'.webm'),blob,blob.type);
  finish(ok?sound&&!heard?'Saved without music, because sound could not start on this device.':'Video verified and download started.':drop());record.disabled=!mime};
  video.onloadeddata=()=>done(video.videoWidth===model.w&&video.videoHeight===model.h);video.onerror=()=>done(false);video.muted=true;video.preload='auto';video.src=url
