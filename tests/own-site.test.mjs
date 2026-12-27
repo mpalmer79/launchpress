@@ -30,7 +30,7 @@ test('the build for workers.dev has the right address, no preview copies, and fi
  try{
  const make=async(name,s)=>JSON.parse(readFileSync(await ownSite(readSettings({database:id,...s}),join(dir,name)),'utf8')),c=await make('dev',{address:dev,dayWrites:50}),d=await make('own',{domain:'app.shop.example',bucket:''});
  assert.deepEqual([c.workers_dev,c.preview_urls,c.routes,c.vars.ORIGIN,c.vars.TIDY,c.vars.DAY_WRITES],[true,false,undefined,'https://'+dev,'1','50']);assert.deepEqual([d.workers_dev,d.preview_urls,d.routes,d.vars.ORIGIN,d.vars.TIDY],[false,false,[{pattern:'app.shop.example',custom_domain:true}],'https://app.shop.example',undefined]);
- assert.equal(d.r2_buckets,undefined);assert.equal(d.vars.NO_FILES,'1');assert.ok(existsSync(join(dir,'dev',c.d1_databases[0].migrations_dir,'0004_usage_limits.sql')));assert.deepEqual(c.ratelimits.map(r=>r.name),['LIMIT','WORK']);
+ assert.equal(d.r2_buckets,undefined);assert.equal(d.vars.NO_FILES,'1');assert.ok(existsSync(resolve(dir,'dev',c.d1_databases[0].migrations_dir,'0004_usage_limits.sql')));assert.deepEqual(c.ratelimits.map(r=>r.name),['LIMIT','WORK']);
  // The page asks for exactly the files that are there. The pictures and fonts are not in the worker, which has to start fast.
  const {html,files}=makeAssets(),asked=[...html.matchAll(/(?:src|href)="\/([\w.-]+)"/g)].map(m=>m[1]),there=readdirSync(join(dir,'dev/assets'));
  assert.deepEqual([...asked,'_headers'].sort(),[...there].sort());assert.equal(files.size,there.length);assert.ok(asked.every(f=>/\.[0-9a-f]{12}\.(js|css)$/.test(f)));assert.ok(!/<script src="[^/]/.test(html));
