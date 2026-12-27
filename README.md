@@ -51,7 +51,7 @@ Every ad uses the same design, words and colors as the page: up to six layouts, 
 
 ![Seven ads for different shops, including square posts and a tall story](docs/screenshots/readme-ads.jpg)
 
-There are promo videos too, with original music for each design: the full promo, a product reveal, every color or scent one by one, how to order, and a sale price.
+There are promo videos too, with original music for each design: the full promo, a product reveal, every color or scent one by one, your own photos as a story, how to order, and a sale price.
 
 ## Off the screen as well
 
@@ -81,7 +81,7 @@ Launchpress uses only what you typed. It never invents reviews, ratings, custome
 |---|---|
 | **Storefront** | Six designs, 24 color sets, click to edit, several products, sizes, colors and scents, your own logo, holiday and season themes |
 | **Selling** | Email order form, or your own payment links. Sales with a last day that end by themselves. 23 currencies |
-| **Ads and promo** | Up to six layouts in four sizes, five kinds of promo video with music, and captions, email and ad wording |
+| **Ads and promo** | Up to six layouts in four sizes, up to six kinds of promo video with music, and captions, email and ad wording |
 | **Print** | Flyer, price sign, business card, thank you card, sticker and price list, with files for a print shop |
 | **Languages** | Pages, ads and print in English, Spanish, French, German, Italian, Portuguese and Dutch. The first sentence can be in any of them |
 | **Launch** | Checklist, profit planner and a week of posts, each with a picture, words and a short tall video |

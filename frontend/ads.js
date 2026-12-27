@@ -46,8 +46,8 @@ function drawStudio(canvas,m,images,scene,s=99){
  return f.total
  }
  function picture(i,x,y,bw,bh,clip){
- const img=images[i%images.length],zoom=s>=9?1:1+.14*(1-ease(s/1.3))+s*.016,r=zoom*Math.max(bw/img.naturalWidth,bh/img.naturalHeight),cut=m.cuts?.includes(i),fit=cut?zoom*Math.min(bw/img.naturalWidth,bh/img.naturalHeight):r,iw=img.naturalWidth*fit,ih=img.naturalHeight*fit;
- c.save();clip();c.clip();if(cut){c.fillStyle=k.soft;c.fillRect(x,y,bw,bh)}c.drawImage(img,x+(bw-iw)/2,y+(bh-ih)/2,iw,ih);c.restore()
+ const img=images[i%images.length],zoom=s>=9?1:1+.14*(1-ease(s/1.3))+s*.016,r=zoom*Math.max(bw/img.naturalWidth,bh/img.naturalHeight),cut=m.cuts?.includes(i),own=!m.drawn&&!cut&&s<9,go=own?(i+m.scenes.indexOf(scene)+4)%4:0,far=Math.min(1,s/4.5),near=[zoom,1.13,1.13,1.17-.13*far][go]+(go?.1*(1-ease(s/1.3)):0),fit=cut?zoom*Math.min(bw/img.naturalWidth,bh/img.naturalHeight):r/zoom*near,iw=img.naturalWidth*fit,ih=img.naturalHeight*fit,mx=go===1?(far-.5)*.12*bw:0,my=go===2?(.5-far)*.12*bh:0;
+ c.save();clip();c.clip();if(cut){c.fillStyle=k.soft;c.fillRect(x,y,bw,bh);if(s<9){c.translate(x+bw/2,y+bh/2);c.rotate(Math.sin(s*1.4)*.022);c.translate(-x-bw/2,-y-bh/2+Math.sin(s*2)*bh*.011)}}c.drawImage(img,x+(bw-iw)/2+mx,y+(bh-ih)/2+my,iw,ih);c.restore()
  }
  function shaped(i,x,y,bw,bh){
  picture(i,x,y,bw,bh,()=>{
@@ -270,6 +270,16 @@ function drawStudio(canvas,m,images,scene,s=99){
  const price=t.price?(tall?78:66)*u:0;write(t.name,x,y+62*u,bw,bh-62*u-price,{rise:true,size:(tall?190:150)*u,head:true,color:ink,lh:m.lh,max:3,mid:wide||plain});
  if(t.price)enter(3,()=>write(t.price,x,y+bh,bw,56*u,{size:50*u,color:ink,max:1,up:true}));
  for(let q=0;q<n;q++){c.save();c.globalAlpha=q===i?1:.25;box(x+q*(each+gap),y+bh+30*u,each,9*u,5*u,plain?ink:k.link);c.restore()}
+ }
+ // The seller's photos, full size, with one true line on each.
+ if(scene.startsWith('shot')){
+ const i=Number(scene.slice(4)),n=m.story.length,text=m.story[i],odd=i%2,back=odd?k.bg:k.accent,ink=odd?k.ink:k.onAccent,edge=pad*.7,bw=wide?w*.46:w-2*edge,size=(tall?104:wide?84:88)*u;
+ picture(i,0,0,w,h,()=>box(0,0,w,h,0));
+ if(text){
+ const f=fit(text,bw-2*edge,h*.3,{size,head:true,lh:m.lh}),bh=f.total+150*u,y=h-bh-(tall?low*.75:edge),come=s>=9?1:ease((s-.25)/.6),was=s;c.save();c.globalAlpha=come;c.translate(0,(1-come)*70*u);box(edge,y,bw,bh,{Market:44*u,Nocturne:28*u,Fieldbook:14*u}[name]||0,back);
+ s=s>=9?s:Math.max(0,s-.45);write(m.brand,edge*2,y+40*u,bw-2*edge,40*u,{size:32*u,color:ink,max:1});write(text,edge*2,y+100*u,bw-2*edge,f.total+10*u,{rise:true,size,head:true,color:ink,lh:m.lh});c.restore();s=was
+ }
+ const each=(w-2*edge-(n-1)*12*u)/n;for(let q=0;q<n;q++){c.save();c.fillStyle='#ffffff';c.shadowColor='#00000080';c.shadowBlur=8*u;c.globalAlpha=q<=i?1:.45;c.fillRect(edge+q*(each+12*u),(tall?top*.8:edge*.6)+hang,each,6*u);c.restore()}
  }
  // How to order, one step at a time. The drawing writes itself.
  if(scene.startsWith('step')){

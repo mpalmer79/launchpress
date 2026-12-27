@@ -107,3 +107,23 @@ main>.close{padding-bottom:0!important}.peek{height:clamp(190px,24vw,350px);marg
 @media(prefers-reduced-motion:no-preference){@supports(animation-timeline:view()){@media screen{.band p{animation:band linear both;animation-timeline:view()}@keyframes band{from{transform:none}to{transform:translateX(-22%)}}}}}
 @media(max-width:760px){.peek.pic img{aspect-ratio:1}.how li{padding-top:18px}.how ol{gap:18px}${/Atelier|Nocturne|Market/.test(l.name)?`.hero{display:grid;grid-template-columns:minmax(0,1fr);row-gap:0;padding-top:${l.name==='Nocturne'?20:12}px!important;justify-items:${l.name==='Nocturne'?'center':'start'}}.hero .copy{display:contents}.hero .eyebrow{margin-bottom:12px}.hero .title{margin-top:0}.hero .sub{margin-top:14px}.hero .shot,.hero .wrap{width:100%;margin-top:22px;aspect-ratio:1}.hero .wrap .shot{margin-top:0}.hero .act{order:1;width:100%;margin-top:24px}`:''}}`
 }
+// The first screen arrives like the start of a film: the headline word by word, then the product once through its colors
+// or scents, each with its name, and back. All of it is CSS, plays once, and is off for older pages and reduced motion.
+const hasEntry=d=>d.entry==='On'&&Boolean(designs[d.template]);
+const entryWords=title=>title.trim().split(/\s+/);
+const entryTitle=(title,name)=>entryWords(title).map((x,i,all)=>{const tag=name==='Atelier'&&i===all.length-1?'em':'span';return '<'+tag+' class=w style="--i:'+i+'">'+esc(x)+'</'+tag+'>'}).join(' ');
+function entryTurns(d){
+ if(frames(d).length)return '';
+ const c=choicesOf(d).find(c=>c.values.length>1&&c.values.length<=6&&c.values.every(v=>toneOf(c.name,v.label)));if(!c)return '';
+ return '<div class=turns aria-hidden="true" style="--n:'+c.values.length+'">'+c.values.map((v,i)=>'<div class=turn style="--i:'+i+'">'+choiceArt({...d,extras:'On'},c.name,v.label).replace('viewBox="100 100 800 800"','viewBox="0 0 1000 1000"')+'<b>'+esc(plainLabel(v.label))+'</b></div>').join('')+'</div>'
+}
+function entryCss(l,title){
+ const {bg,ink}=l,after=(.35+Math.min(entryWords(title).length,14)*.075).toFixed(2),high=l.name==='Fieldbook';
+ return `.w{display:inline-block}${l.name==='Nocturne'?'.w{background:inherit;-webkit-background-clip:text;background-clip:text;padding-bottom:.08em;margin-bottom:-.08em}':''}.turns{display:none}
+@media screen and (prefers-reduced-motion:no-preference){.hero .title{animation:none}.w{animation:word .75s calc(var(--i)*75ms + .1s) cubic-bezier(.2,.8,.2,1) backwards}@keyframes word{from{transform:translateY(.7em) rotate(3deg);clip-path:inset(-20% -20% 100% -20%)}to{transform:none;clip-path:inset(-20%)}}
+.hero .sub{animation-delay:${after}s}.hero .act{animation-delay:calc(${after}s + .12s)}.badge{animation:stamp .7s calc(${after}s + .3s) cubic-bezier(.3,1.6,.5,1) backwards}@keyframes stamp{from{scale:0;rotate:-80deg}}
+.shot{position:relative}.turns{display:block;position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}.turn{position:absolute;inset:0;opacity:0;animation:turn 2.1s calc(2s + var(--i)*1.45s) cubic-bezier(.4,0,.2,1)}@keyframes turn{0%{opacity:1;clip-path:circle(0 at 50% 56%)}32%,84%{opacity:1;clip-path:circle(75% at 50% 56%)}to{opacity:0;clip-path:circle(75% at 50% 56%)}}
+.turn .lpObj{animation:none}.turn b{position:absolute;left:50%;${high?'top':'bottom'}:7%;transform:translateX(-50%);background:${bg};color:${ink};padding:8px 20px;border-radius:${{Poster:0,Grid:0,Fieldbook:'8px'}[l.name]??'99px'};font:600 18px/1.3 "${l.design.body}",sans-serif;white-space:nowrap;max-width:88%;overflow:hidden;text-overflow:ellipsis}
+.photo .hero .shot img:not(.cut){animation:lens 1.3s .1s cubic-bezier(.3,.7,.2,1) backwards,drift 16s ease-out backwards}@keyframes lens{from{clip-path:circle(0 at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}@keyframes drift{from{transform:scale(1.16) translate(2.4%,-2%)}}.photo .hero .shot img.cut{animation:pop 1s cubic-bezier(.3,1.5,.5,1) .15s backwards,float 4.5s 1.2s ease-in-out infinite alternate}@keyframes float{to{transform:translateY(-2.6%) rotate(1.2deg)}}
+@supports(animation-timeline:view()){.shot>svg{animation:sink linear both;animation-timeline:view();animation-range:exit}@keyframes sink{to{transform:translateY(9%) scale(1.05)}}}}`
+}

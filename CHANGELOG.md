@@ -4,8 +4,11 @@
 
 ### Added
 
-- Five kinds of promo video: the full promo, a product reveal, one by one for every color, scent or product, how to order, and the sale price. Only the kinds your shop has facts for are offered.
+- More kinds of promo video: the full promo, a product reveal, one by one for every color, scent or product, how to order, and the sale price. Only the kinds your shop has facts for are offered.
 - A short video for each day of the launch week, in the tall size for Reels, TikTok and Stories. Play it in place, save one, or save all seven in one ZIP.
+- New pages open like a film: the headline arrives word by word, then the product shows each of its colors or scents once, by name, and comes to rest. Off for pages made before, until you turn on "Moving first screen" under Design.
+- A photo story video for shops with two or more photos, with one line from the page on each.
+- Photos in videos pan and zoom in different ways, and products lifted off their background float.
 - The launch board plays your videos in a larger picture, one kind after the other.
 - Out in the world: your flyer on a lit street poster, your sign at a market stall and your sticker on a packed parcel, on the board, in Ads and in the launch kit.
 - More than one product. "Mugs for £24, bowls for £30 and plates for £18" becomes a page with all three. Each can have its own price, photo and checkout link, and there is a price list to print.

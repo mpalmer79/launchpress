@@ -136,7 +136,7 @@ function starter(raw){
  for(const k of ['brand','item','who'])d[k]=back(d[k]);items=items.map(x=>capital(back(x.replace(/^with\s+/i,''))));d.others=d.others.split('\n').map(line=>{const at=line.lastIndexOf(': ');return at<0?line:back(line.slice(0,at))+line.slice(at)}).join('\n')
  }
  const kind=kindOf({...d,extras:'On',features:items.join('\n')});
- const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On',basket:'On',extras:'On'};
+ const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On',basket:'On',extras:'On',entry:'On'};
  return {...full,headline:headlines(full)[0]||''}
 }
 // How to buy, in one line: the page once it is online, else the checkout link, else email.
