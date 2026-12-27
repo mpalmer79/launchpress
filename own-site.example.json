@@ -1,9 +1,12 @@
 {
-  "name": "launchpress",
-  "domain": "app.example.com",
+  "address": "launchpress.palmerai.workers.dev",
   "database": "paste the database id here",
   "bucket": "launchpress",
-  "accounts": 100,
-  "fileMB": 250,
-  "photoMB": 100
+  "accounts": 200,
+  "fileMB": 20,
+  "photoMB": 10,
+  "uploadMB": 8,
+  "workspaceKB": 500,
+  "joinPlace": 5,
+  "joinDay": 50
 }

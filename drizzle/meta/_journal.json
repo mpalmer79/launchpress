@@ -29,6 +29,13 @@
       "when": 1798310154480,
       "tag": "0003_paid_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798337033899,
+      "tag": "0004_usage_limits",
+      "breakpoints": true
     }
   ]
 }

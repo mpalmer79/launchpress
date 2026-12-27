@@ -1,5 +1,6 @@
 import {accountTag,Refused} from './account.mjs';
 import {checkout,hasBilling,hasPlan,planCall,stopPlans} from './billing.mjs';
+import {mayJoin,metered,place} from './limits.mjs';
 import {listPhotos,removePhotos} from './photos.mjs';
 // Sign-in for a site of your own: passkeys, backup codes and sessions, all in D1. No password, email or name is kept.
 // worker/own.ts puts this in front of the app. The app itself still reads one owner header, which only guard() may set.
@@ -16,8 +17,9 @@ function decode(text,most=2000){
 const random=size=>encode(crypto.getRandomValues(new Uint8Array(size)));
 const sha=async data=>new Uint8Array(await crypto.subtle.digest('SHA-256',data));
 const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
-// How much one account can keep, and how many accounts there can be. own-site.json can change these.
-const limits={FILE_MB:250,PHOTO_MB:100,ACCOUNTS:100};
+// How much one account can keep, how many accounts there can be, how many can join in a day from one place and in all, and how often
+// photos and files can be written and read: by one account in a day, and by everyone in a month. own-site.json can change these.
+const limits={FILE_MB:250,PHOTO_MB:100,UPLOAD_MB:8,WORKSPACE_KB:1500,ACCOUNTS:100,JOIN_PLACE:5,JOIN_DAY:50,DAY_WRITES:600,DAY_READS:1500,MONTH_WRITES:300000,MONTH_READS:600000};
 const cookie=(value,age)=>cookieName+'='+value+'; Path=/; Max-Age='+age+'; HttpOnly; Secure; SameSite=Lax';
 
 // Only a hash of the session is stored, so a leaked database cannot be used to sign in.
@@ -102,13 +104,13 @@ async function account(request,env,origin,session){
  const body=await request.json().catch(()=>null),action=body?.do;if(!body||typeof action!=='string')return reply({},400);
  const site={name:'Launchpress',id:new URL(origin).hostname};
  // Open to anyone.
- if(['start','create','enter','code','price'].includes(action)&&env.LIMIT&&!(await env.LIMIT.limit({key:request.headers.get('cf-connecting-ip')||'none'})).success)throw new Refused(429,'Too many tries. Wait a minute, then try again.');
+ if(['start','create','enter','code','price'].includes(action)&&env.LIMIT&&!(await env.LIMIT.limit({key:place(request.headers.get('cf-connecting-ip'))})).success)throw new Refused(429,'Too many tries. Wait a minute, then try again.');
  if(action==='price')return reply(await planCall(action,env));
  if(action==='start'&&body.kind==='enter')return reply({challenge:await newChallenge(db,'enter'),site});
  const full=async()=>{if((await db.prepare('SELECT COUNT(*) AS n FROM accounts').bind().first()).n>=env.ACCOUNTS)throw new Refused(403,'New accounts are closed right now.')};
  if(action==='start'&&body.kind==='create'){await full();const owner='lp_'+random(18);return reply({challenge:await newChallenge(db,'create',owner),site,user:encode(bytes(owner)),known:[]})}
  if(action==='create'){
- const {owner,row}=await newPasskey(db,origin,body,'create'),codes=await freshCodes(db,owner);
+ const {owner,row}=await newPasskey(db,origin,body,'create'),codes=await freshCodes(db,owner);await mayJoin(env,request.headers.get('cf-connecting-ip'));
  // Past the limit the id is empty, which the table refuses, and then none of the batch is written.
  try{await db.batch([db.prepare('INSERT INTO accounts(id,created) SELECT CASE WHEN (SELECT COUNT(*) FROM accounts)<? THEN ? END,?').bind(env.ACCOUNTS,owner,Date.now()),row,...codes.rows])}catch(e){await full();throw e}
  return reply({codes:codes.list},201,await openSession(db,owner))
@@ -150,45 +152,68 @@ async function account(request,env,origin,session){
  }
  if(action==='codes'){const codes=await freshCodes(db,owner);await db.batch(codes.rows);return reply({codes:codes.list})}
  if(action==='erase'){
- // A paid plan stops first, then files go. If that fails the account is still there, and the person can try again.
- if(!env.BUCKET)throw new Refused(503);
- await stopPlans(env,owner);
- const files=(await db.prepare('SELECT id FROM products WHERE owner=?').bind(owner).all()).results.map(r=>r.id);
- for(let i=0;i<files.length;i+=1000)await env.BUCKET.delete(files.slice(i,i+1000));
- await removePhotos(env.BUCKET,await listPhotos(env.BUCKET,owner));
- // Owner names are random and never given out twice, so no stale device can match the workspace row later.
- await db.batch(wipe(db,owner,['checkouts','plans','products','workspace','codes','challenges','passkeys','sessions','accounts']));
+ await erase(env,owner);
  return reply({},200,cookie('',0))
  }
  return reply({},400)
 }
 // Adding to the cloud needs the plan where there is one. Reading and deleting never do, so nobody is locked out of their own work.
 const paidCalls=['PUT /api/workspace','PUT /api/photos','POST /api/products'];
+// Everything of one account, for good. A paid plan stops first, then files go. If that fails the account is still there.
+async function erase(env,owner){
+ // Without file storage there can be no files. NO_FILES says that is on purpose, and not a missing setting.
+ if(!env.BUCKET&&!env.NO_FILES)throw new Refused(503);
+ await stopPlans(env,owner);
+ if(env.BUCKET){
+ const files=(await env.DB.prepare('SELECT id FROM products WHERE owner=?').bind(owner).all()).results.map(r=>r.id);
+ for(let i=0;i<files.length;i+=1000)await env.BUCKET.delete(files.slice(i,i+1000));
+ await removePhotos(env.BUCKET,await listPhotos(env.BUCKET,owner))
+ }
+ // Owner names are random and never given out twice, so no stale device can match the workspace row later.
+ await env.DB.batch([...wipe(env.DB,owner,['checkouts','plans','products','workspace','codes','challenges','passkeys','sessions','accounts']),env.DB.prepare("DELETE FROM usage WHERE id LIKE '%:'||?||':%'").bind(await accountTag(owner))])
+}
+// A demonstration makes room for new visitors: accounts nobody opened for thirty days go, and after seven days those that never saved
+// anything, so nobody can keep the site full with empty ones. A few at a time, because a free worker
+// may only ask the database fifty things in one go. The random order keeps one that fails from blocking the rest.
+export async function tidy(env){
+ const db=env.DB,now=Date.now(),old=now-sessionDays*day,week=now-7*day;let gone=0;
+ await db.batch(['usage','sessions','challenges'].map(t=>db.prepare('DELETE FROM '+t+' WHERE '+(t==='usage'?'until':'expires')+'<?').bind(now)));
+ if(env.TIDY!=='1')return gone;
+ const list=(await db.prepare('SELECT id FROM accounts WHERE created<? AND NOT EXISTS (SELECT 1 FROM sessions WHERE owner=accounts.id) AND NOT EXISTS (SELECT 1 FROM passkeys WHERE owner=accounts.id AND used>=?) OR created<? AND NOT EXISTS (SELECT 1 FROM passkeys WHERE owner=accounts.id AND used>=?) AND NOT EXISTS (SELECT 1 FROM workspace WHERE owner=accounts.id) AND NOT EXISTS (SELECT 1 FROM products WHERE owner=accounts.id) ORDER BY RANDOM() LIMIT 3').bind(old,old,week,week).all()).results;
+ for(const {id} of list)try{await erase(env,id);gone++}catch(e){console.error('An idle account could not be removed: '+(e.message||e.status))}
+ return gone
+}
 // Every request to a site of your own comes through here. Whoever a visitor claims to be is thrown away first.
 export async function guard(request,given,app){
  // A missing or broken limit falls back to the default, never to no limit.
- const env={...given,...Object.fromEntries(Object.entries(limits).map(([k,n])=>[k,Number.isSafeInteger(Number(given[k]))&&Number(given[k])>=(k==='ACCOUNTS'?0:1)&&given[k]!==''?Number(given[k]):n]))};
+ const env={...given,...Object.fromEntries(Object.entries(limits).map(([k,n])=>[k,Number.isSafeInteger(Number(given[k]))&&Number(given[k])>=(k==='ACCOUNTS'?0:1)&&given[k]!==''?Number(given[k]):n])),CHECK_FILES:true};
  let origin='';try{const url=new URL(env.ORIGIN);origin=url.protocol==='https:'||url.hostname==='localhost'?url.origin:''}catch{}
- if(!origin||!env.DB)return new Response('This site is not set up yet. See docs/OWN_SITE.md.',{status:503,headers});
+ if(!origin||!env.DB)return new Response('This site is not set up yet. See DEPLOYMENT.md.',{status:503,headers});
  const url=new URL(request.url),api=url.pathname.startsWith('/api/');
  // Passkeys belong to one address, so there is only one.
  if(url.origin!==origin)return api||!['GET','HEAD'].includes(request.method)?reply({},421):Response.redirect(origin+url.pathname,308);
  const clean=new Headers(request.headers);for(const name of [...clean.keys()])if(name.startsWith('oai-')||name==='cookie')clean.delete(name);
- const page=['/','/index.html'].includes(url.pathname);
+ const page=['/','/index.html'].includes(url.pathname),from=request.headers.get('origin');
+ // The page only ever talks to its own address, and always says how much it sends.
+ if(api&&request.method!=='GET'&&from&&from!==origin)return reply({},403);
+ if(api&&request.body&&!/^\d+$/.test(request.headers.get('content-length')||''))return reply({},411);
  try{
  const session=api||page?await readSession(request,env.DB):null;
+ if(api&&session&&env.WORK&&!(await env.WORK.limit({key:session.owner})).success)throw new Refused(429,'That was a lot at once. Wait a minute, then try again.');
  if(url.pathname==='/api/account')return await account(request,env,origin,session);
- const billing=hasBilling(env),payment=billing&&request.method==='GET'?checkout(url.pathname,env):null;if(payment)return payment;
- if(billing&&session&&paidCalls.includes(request.method+' '+url.pathname)&&!await hasPlan(env,session.owner))return reply({error:'Saving to your private account is part of the plan. Open Plan in the menu.'},402);
+ // A demonstration can show the plan without asking anyone to take it.
+ const billing=hasBilling(env),open=env.PLAN_OPEN==='1',payment=billing&&request.method==='GET'?checkout(url.pathname,env):null;if(payment)return payment;
+ if(billing&&!open&&session&&paidCalls.includes(request.method+' '+url.pathname)&&!await hasPlan(env,session.owner))return reply({error:'Saving to your private account is part of the plan. Open Plan in the menu.'},402);
+ if(env.NO_FILES&&!env.BUCKET&&session&&['/api/photos','/api/products'].includes(url.pathname))throw new Refused(501,'This site does not store photos and files. They stay in this browser, and pages without your own photos can be saved.');
  if(session)clean.set(ownerHeader,session.owner);
- const res=await app(new Request(request,{headers:clean}),env),out=new Headers(res.headers);
- out.set('Strict-Transport-Security','max-age=31536000');
+ const res=await app(new Request(request,{headers:clean}),session?{...env,BUCKET:metered(env,session.owner)}:env),out=new Headers(res.headers);
+ out.set('Strict-Transport-Security','max-age=31536000');out.set('Cross-Origin-Resource-Policy','same-origin');
  if(!page||!res.ok)return new Response(res.body,{status:res.status,headers:out});
- out.set('Content-Security-Policy',(out.get('Content-Security-Policy')||"default-src 'none'")+"; frame-ancestors 'none'");
- // Someone who keeps coming back stays signed in.
- if(session&&session.expires-Date.now()<sessionDays*day/2){await env.DB.prepare('UPDATE sessions SET expires=? WHERE id=?').bind(Date.now()+sessionDays*day,session.id).run();out.set('Set-Cookie',cookie(session.token,sessionDays*86400))}
- const html=(await res.text()).replace('<meta name=signin content="">','<meta name=signin content=passkey>');
- return new Response(billing?html.replace('<meta name=plan content="">','<meta name=plan content='+(session&&await hasPlan(env,session.owner)?'paid':'free')+'>'):html,{status:res.status,headers:out})
+ out.set('Content-Security-Policy',(out.get('Content-Security-Policy')||"default-src 'none'")+"; frame-ancestors 'none'");out.set('X-Frame-Options','DENY');out.set('Cross-Origin-Opener-Policy','same-origin');out.set('Permissions-Policy','camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+ // Someone who keeps coming back stays signed in. Written at most once a day.
+ if(session&&session.expires-Date.now()<(sessionDays-1)*day){await env.DB.prepare('UPDATE sessions SET expires=? WHERE id=?').bind(Date.now()+sessionDays*day,session.id).run();out.set('Set-Cookie',cookie(session.token,sessionDays*86400))}
+ const html=(await res.text()).replace('<meta name=signin content="">','<meta name=signin content=passkey>').replace('<meta name=demo content="">','<meta name=demo content='+(env.TIDY==='1'?'yes':'no')+'>').replace('<span id=cloudMost>1.5 MB','<span id=cloudMost>'+(env.WORKSPACE_KB<1000?env.WORKSPACE_KB+' KB':env.WORKSPACE_KB/1000+' MB')).replace('<span id=fileMost>8 MB','<span id=fileMost>'+env.UPLOAD_MB+' MB');
+ return new Response(billing?html.replace('<meta name=plan content="">','<meta name=plan content='+(open?'demo':session&&await hasPlan(env,session.owner)?'paid':'free')+'>'):html,{status:res.status,headers:out})
  }catch(e){
  if(e instanceof Refused)return reply({error:e.message||'That did not work. Try again.',...(e.code?{code:e.code}:{})},e.status);
  return api?reply({error:'Sign-in is unavailable. Try again.'},503):new Response('Launchpress is unavailable. Try again in a minute.',{status:503,headers})

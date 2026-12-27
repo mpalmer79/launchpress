@@ -51,6 +51,7 @@ function openAccount(note=''){
  if(account)accountTask(()=>showAccount(note));else if(!window.PublicKeyCredential){$('passNew').disabled=$('passIn').disabled=true;$('accountInfo').textContent='This browser does not support passkeys. Update it, or try another one.'}
 }
 if(ownSignIn){
+ $('accountDemo').hidden=document.querySelector('meta[name=demo]')?.content!=='yes';
  $('wSignIn').hidden=Boolean(account);$('wSignIn').onclick=()=>openAccount();
  $('accountButton').hidden=false;$('accountButton').textContent=account?'Your account':'Sign in';$('accountButton').onclick=()=>openAccount();
  for(const a of document.querySelectorAll('.signIn a')){a.href='#account';a.removeAttribute('target');a.onclick=e=>{e.preventDefault();openAccount()}}

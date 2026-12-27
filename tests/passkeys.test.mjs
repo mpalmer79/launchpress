@@ -79,7 +79,7 @@ test('one address only, nothing without setup, and the page knows it has passkey
 });
 test('each account has its own room for files, even when uploads arrive together',async()=>{
  const s=site({FILE_MB:'1'}),ana=person(s),bo=person(s);await ana.make(await softKey());await bo.make(await softKey());
- const send=async(me,method='POST',id='')=>s.fetch('/api/products'+id,{method,...method==='POST'&&{body:new Uint8Array(400000)},headers:{'x-launchpress':'1','x-launchpress-account':await accountTag(me.owner),cookie:me.cookie,'content-length':'400000','x-filename':'a.pdf','x-offer':'Guide'}});
+ const send=async(me,method='POST',id='')=>s.fetch('/api/products'+id,{method,...method==='POST'&&{body:Buffer.concat([Buffer.from('%PDF-1.7\n'),Buffer.alloc(399991)])},headers:{'x-launchpress':'1','x-launchpress-account':await accountTag(me.owner),cookie:me.cookie,'content-length':'400000','x-filename':'a.pdf','x-offer':'Guide'}});
  assert.deepEqual((await Promise.all([1,2,3,4].map(()=>send(ana)))).map(r=>r.status).sort(),[201,201,507,507]);assert.equal(s.objects.size,2,'refused files are not kept');assert.equal((await send(bo)).status,201);
  const list=await send(ana,'GET');assert.equal(list.headers.get('x-room'),'1000000');await send(ana,'DELETE','?id='+(await list.json())[0].id);assert.equal((await send(ana)).status,201)
 });

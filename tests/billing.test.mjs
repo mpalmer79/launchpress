@@ -26,7 +26,7 @@ test('without billing settings nothing changes',async t=>{
 test('the plan opens saving after a payment, and only for the one who paid',async t=>{
  const {s,pay,ana,buy,save}=await shop(t),bo=person(s);await bo.make(await softKey());
  assert.deepEqual({...await person(s).call('price')},{status:200,amount:'1200',currency:'USD',every:'month',count:1});assert.equal(await page(s,ana),'free');
- const send=async(path,method)=>(await s.fetch(path,{method,body:method==='GET'?undefined:'x',headers:{'x-launchpress':'1','x-launchpress-account':await accountTag(ana.owner),cookie:ana.cookie,'content-type':'application/json'}})).status;
+ const send=async(path,method)=>(await s.fetch(path,{method,body:method==='GET'?undefined:'x',headers:{'x-launchpress':'1','x-launchpress-account':await accountTag(ana.owner),cookie:ana.cookie,'content-type':'application/json','content-length':'1'}})).status;
  assert.deepEqual([await save(0),await send('/api/photos?id=1','PUT'),await send('/api/products','POST')],[402,402,402]);assert.equal((await ana.save()).status,200);
  const id=await buy();assert.equal(await buy(),id,'the same payment page is used again, so nobody pays twice');assert.equal((await ana.call('plan')).paid,false);
  pay.paid(id,true);assert.equal((await ana.call('plan')).waiting,true);assert.equal((await ana.call('buy')).status,409);

@@ -1,6 +1,6 @@
 import {files} from './files.mjs';
 import {photos as photoFiles} from './photos.mjs';
-import {accountTag} from './account.mjs';
+import {page} from './page';
 import app from '../frontend/app.js?raw';
 import vault from '../frontend/files.js?raw';
 import music from '../frontend/music.js?raw';
@@ -53,7 +53,6 @@ function etag(path:string,body:string){
  }
  return tag
 }
-const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; media-src blob:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'";
 const worker={
  async fetch(request:Request,env:Cloudflare.Env){
   const path=new URL(request.url).pathname;
@@ -64,10 +63,7 @@ const worker={
   if(!file)return new Response('Not found',{status:404});
   const [body,type]=file;
   const headers:Record<string,string>={'Content-Type':type+'; charset=utf-8','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
-  if(type==='text/html'){
-   const tag=await accountTag(request.headers.get('oai-authenticated-user-id'));
-   return new Response(body.replace('<meta name=account content="">','<meta name=account content="'+tag+'">'),{headers:{...headers,'Cache-Control':'private, no-store','Content-Security-Policy':policy}});
-  }
+  if(type==='text/html')return page(request,body);
   // Browsers keep the asset but check it on every load, so deploys show up at once.
   const tag=etag(path,body);
   headers.ETag=tag;headers['Cache-Control']='private, no-cache';

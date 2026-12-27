@@ -96,7 +96,7 @@ Work is saved in that browser only. Cloud copies and private product files need 
 
 ## Where it stands
 
-Version 2.1. The app is complete enough to use, and automatic checks run in Chromium, Firefox and Safari's engine on every change. A few things to know:
+Version 2.2. The app is complete enough to use, and automatic checks run in Chromium, Firefox and Safari's engine on every change. A few things to know:
 
 - It makes your page but does not host it. You put the file online yourself.
 - It never takes payments and never sends email. Orders come through your own payment link or inbox.
@@ -136,9 +136,26 @@ Runs the tests, type check, lint and build. After a build, `npm run e2e` tests t
 
 ## Host it
 
-Built for OpenAI Sites, which signs users in and sets the `oai-authenticated-user-id` header. **The API trusts that header.** On any other host, anyone could forge it and read another user's customers and files. Never put that build anywhere else.
+**Your own copy on Cloudflare.** Launchpress runs on its own at a free `workers.dev` address: real accounts with passkeys, private cloud copies and file storage, with limits that keep a demonstration inside Cloudflare's free allowances. No passwords, and no names or emails kept.
 
-For your own domain on Cloudflare there is a separate build with a passkey sign-in: no passwords, and no names or emails kept. See [docs/OWN_SITE.md](docs/OWN_SITE.md). It can sell a plan through Paddle, in test mode only for now: [docs/BILLING.md](docs/BILLING.md).
+![Creating an account on a phone, the eight backup codes, and work saved to the private cloud](docs/screenshots/readme-account.jpg)
+
+```mermaid
+flowchart LR
+  V[Visitor] -->|scripts and styles| A[Static files, free]
+  V -->|page and API| G[Sign-in and limits]
+  G --> W[Launchpress API]
+  W --> D[(D1: accounts and pages)]
+  W --> R[(R2: photos and files)]
+```
+
+- [DEPLOYMENT.md](DEPLOYMENT.md): every step, with the Cloudflare dashboard and PowerShell
+- [docs/COSTS.md](docs/COSTS.md): free allowances, what could cost money, and the limits that prevent it
+- [docs/SECURITY.md](docs/SECURITY.md): what was reviewed, fixed and left open
+- [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md): what was tested, and what was not
+- [docs/BILLING.md](docs/BILLING.md): the plan, in Paddle's test mode only
+
+**OpenAI Sites.** The first home of Launchpress. It signs users in and sets the `oai-authenticated-user-id` header. **The API trusts that header.** On any other host, anyone could forge it and read another user's customers and files. Never put that build anywhere else.
 
 ## More
 

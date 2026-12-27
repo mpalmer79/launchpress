@@ -17,7 +17,9 @@ When a plan ends, nothing is deleted. People can still load or delete what they 
 
 ## Set it up
 
-First set up the site itself with [OWN_SITE.md](OWN_SITE.md). Use a trial address, not one real customers visit: while this is on, they could only "pay" with test cards.
+First set up the site itself with [DEPLOYMENT.md](../DEPLOYMENT.md). Use a trial address, not one real customers visit: while this is on, they could only "pay" with test cards.
+
+**On a demonstration site nobody has to subscribe.** A `workers.dev` address shows the plan window and lets people try a test payment, but every download and cloud save stays open. Set `"open": false` inside `billing` to require the plan, or `"open": true` to open it on your own domain.
 
 1. Make a sandbox account at Paddle. It is separate from a live one.
 2. In the sandbox, make a product with a monthly or yearly price. Copy the price id. It starts with `pri_`.
@@ -30,8 +32,8 @@ First set up the site itself with [OWN_SITE.md](OWN_SITE.md). Use a trial addres
    "billing": {"price": "pri_...", "token": "test_..."}
    ```
 
-7. Run steps 4 to 6 of OWN_SITE.md again. The database step matters: there are two new tables.
-8. Store the API key as a secret. Never put it in a file: `npx wrangler secret put PADDLE_KEY --config dist/own/wrangler.json`.
+7. Build, migrate and deploy again, as under Updates in DEPLOYMENT.md.
+8. Store the API key as a secret. Never put it in a file: `npx.cmd wrangler secret put PADDLE_KEY --config dist/own/wrangler.json`.
 
 Then make an account on your site, choose Plan in the menu, and pay with a test card from Paddle's documentation.
 

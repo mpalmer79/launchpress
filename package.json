@@ -1,6 +1,6 @@
 {
   "name": "launchpress",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -17,7 +17,11 @@
     "db:generate": "drizzle-kit generate",
     "e2e": "node tests/e2e/run.mjs",
     "preview": "node scripts/preview-file.mjs",
-    "own": "node scripts/own-site.mjs"
+    "e2e:own": "node tests/e2e/run.mjs --own access make output week reels promo retouch logo",
+    "own": "node scripts/own-site.mjs",
+    "own:check": "wrangler deploy --config dist/own/wrangler.json --dry-run",
+    "own:migrate": "wrangler d1 migrations apply DB --remote --config dist/own/wrangler.json",
+    "own:deploy": "wrangler deploy --config dist/own/wrangler.json"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

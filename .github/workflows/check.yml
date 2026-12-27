@@ -36,6 +36,35 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - run: npm run e2e
+  # The build for a site of your own on Cloudflare, with its static files and demonstration limits.
+  own-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run e2e:own
+  # The deployment guide is written for Windows, so its steps run there, up to the ones that need a Cloudflare account.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm.cmd ci
+      - run: node --test tests/own-site.test.mjs tests/passkeys.test.mjs tests/storage.test.mjs tests/photos.test.mjs
+      - run: |
+          Copy-Item own-site.example.json own-site.json
+          (Get-Content own-site.json) -replace 'paste the database id here','1a2b3c4d-0000-4000-8000-1a2b3c4d5e6f' | Set-Content own-site.json
+          npm.cmd run own
+          npm.cmd run own:check
   other-browsers:
     runs-on: ubuntu-latest
     strategy:
