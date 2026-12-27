@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.0
+
+### Added
+
+- Choices for every product in the shop, not only the main one. Write `Choose size: 36, 37, 38` after a bar in About each product. A plus and a number adds to the price.
+- Buyers pick them as buttons in the product window. The choice, and any extra cost, goes into the email order. Anything left open is asked for before the order can be sent.
+- Boot sizes and colors in the Summit Supply Co. example, and candle colors in Bloom & Wick.
+
 ## 2.7.0
 
 ### Added

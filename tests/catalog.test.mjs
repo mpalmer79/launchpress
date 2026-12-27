@@ -21,3 +21,10 @@ test('typed words stay words, and a line that fits no product is pointed out',()
  assert.match(note("details:'Vases: Tall.'",'detailsNote'),/Vases: Tall.*does not start/);assert.match(note("collections:'Gifts: Vases'",'collectionsNote'),/needs a name/);assert.match(note("others:''",'detailsNote'),/more than one thing/);assert.match(note('','detailsNote'),/One product per line/)
 });
 test('the shop speaks the language of the page',()=>{const b=browser();for(const [l,word] of [['es','La tienda'],['de','Der Laden'],['nl','De winkel']]){const html=b.run('page('+of(b,"language:'"+l+"'")+')');assert.ok(html.includes(word)&&!/>(The shop|Everything|Look inside|Previous|Next)</.test(html),l)}});
+test('every product can have its own choices, in its card and in the email order',()=>{
+ const b=browser(),more="details:'Mugs: Thrown by hand.\\nBowls, large: Wide. | 22 cm | Choose size: 20, 24 +6, <b>\\nPlates: Flat. | Choose glaze: Sage'",html=b.run('page('+of(b,more)+')');
+ assert.deepEqual(get(b,'basketItems('+of(b,more)+').map(x=>[x.name,(x.picks||[]).map(p=>[p.name,p.values.map(v=>v.label+"/"+v.extra)])])'),[['Mugs',[]],['Bowls, large',[['Size',['20/0','24 +$6/6','<b>/0']]]],['Plates',[]]],'one choice is no choice');
+ assert.ok(html.includes('<div data-pick="Size">')&&html.includes('<span>24 +$6</span>')&&!html.includes('<span><b>'));assert.ok(html.includes('<li>22 cm</li>')&&!html.includes('Choose size'));
+ // The main product keeps its own box, and one without a box can use its line.
+ assert.deepEqual(get(b,"itemPicks("+of(b,"choices:'Color: Red, Blue',details:'Mugs: Nice. | Choose size: S, L'")+",'Mugs',true).map(p=>p.name)"),['Color']);assert.deepEqual(get(b,"itemPicks("+of(b,"details:'Mugs: Nice. | Choose size: S, L'")+",'Mugs',true).map(p=>p.name)"),['Size'])
+});
