@@ -4,7 +4,7 @@ Run on 27 December 2026, on Linux with Node 22 and Chromium. GitHub Actions repe
 
 | Check | Command | Result |
 |---|---|---|
-| Unit and security tests | `npm test` | 150 passed, 0 failed (131 before this version) |
+| Unit and security tests | `npm test` | 151 passed, 0 failed (131 before this version) |
 | Types, lint, OpenAI Sites build | `npm run check` | Passed |
 | Browser tests, both builds | `npm run e2e` | 62 passed, 0 failed |
 | Browser tests on the build for your own site | `npm run e2e:own` | 42 passed, 0 failed |
@@ -21,6 +21,7 @@ Run on 27 December 2026, on Linux with Node 22 and Chromium. GitHub Actions repe
 - **Other sites:** seven kinds of wrong request are refused.
 - **Limits:** accounts, sign-ups, uploads that arrive together, daily and monthly storage requests, page size, file size and file type.
 - **Clearing and deleting:** what goes, what stays, and what happens when storage fails halfway.
+- **The address:** sign-up and sign-in work at `https://launchpress.palmerai.workers.dev`, and passkeys from any other address, also on the same subdomain, are refused.
 - **Settings:** wrong addresses, unsafe limits, live payment keys and secrets are refused by the build.
 
 ## Not tested

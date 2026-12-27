@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';import {join,resolve} from 'node:path';
-import {accountTag} from '../worker/account.mjs';import {place} from '../worker/limits.mjs';import {tidy} from '../worker/passkeys.mjs';
+import {accountTag} from '../worker/account.mjs';import {place} from '../worker/limits.mjs';import {guard,tidy} from '../worker/passkeys.mjs';
 import {free,makeAssets,ownSite,readSettings} from '../scripts/own-site.mjs';
 import {ORIGIN,person,site} from './own.mjs';import {softKey} from './softkey.mjs';import {fakePaddle} from './paddle.mjs';
 const id='1a2b3c4d-0000-4000-8000-1a2b3c4d5e6f',dev='launchpress.ana.workers.dev',data={active:0,projects:[{brand:'Example',item:'Guide'}]},day=86400000;
@@ -36,6 +36,15 @@ test('the build for workers.dev has the right address, no preview copies, and fi
  assert.deepEqual([...asked,'_headers'].sort(),[...there].sort());assert.equal(files.size,there.length);assert.ok(asked.every(f=>/\.[0-9a-f]{12}\.(js|css)$/.test(f)));assert.ok(!/<script src="[^/]/.test(html));
  const js=readFileSync(join(dir,'dev/index.js'),'utf8');assert.ok(js.length<200000,String(js.length));assert.ok(js.includes(asked[0]));assert.match(files.get('_headers'),/immutable[\s\S]*nosniff/)
  }finally{rmSync(dir,{recursive:true})}
+});
+test('sign-in belongs to exactly the address in the settings',async()=>{
+ const {address}=JSON.parse(readFileSync('own-site.example.json','utf8')),set=readSettings({address,database:id}),origin='https://launchpress.palmerai.workers.dev',s=site({ORIGIN:'https://'+set.address});assert.equal(s.env.ORIGIN,origin);assert.equal(set.name,'launchpress');
+ const call=async(body,from=origin,at=origin)=>{const text=JSON.stringify(body);return guard(new Request(at+'/api/account',{method:'POST',body:text,headers:{'content-type':'application/json','content-length':String(text.length),'x-launchpress':'1',origin:from}}),s.env,()=>assert.fail('not reached'))};
+ const start=async()=>(await call({do:'start',kind:'create'})).json(),key=await softKey(),first=await start();assert.deepEqual(first.site,{name:'Launchpress',id:'launchpress.palmerai.workers.dev'});
+ // A passkey made at another address is refused, also at a neighbour on the same subdomain.
+ for(const other of ['https://launchpress.example.workers.dev','https://shop.palmerai.workers.dev','https://palmerai.workers.dev']){const c=await start();assert.equal((await call({do:'create',...await key.create({...c,origin:other})})).status,400,other);assert.equal((await call({do:'start',kind:'create'},other)).status,403);assert.equal((await call({do:'start',kind:'create'},other,other)).status,421)}
+ const made=await call({do:'create',...await key.create({challenge:first.challenge,user:first.user,origin})});assert.equal(made.status,201);assert.match(made.headers.get('set-cookie'),/^__Host-launchpress=[\w-]{43}; Path=\/; Max-Age=\d+; HttpOnly; Secure; SameSite=Lax$/);
+ const enter=await (await call({do:'start',kind:'enter'})).json();assert.equal(enter.site.id,'launchpress.palmerai.workers.dev');assert.equal((await call({do:'enter',...await key.get({challenge:enter.challenge,origin})})).status,200)
 });
 test('the build command says what is wrong in plain words, also when Notepad saved the file',()=>{
  const dir=mkdtempSync(join(tmpdir(),'lp-own-')),run=text=>{if(text)writeFileSync(join(dir,'own-site.json'),text);try{return execFileSync(process.execPath,[resolve('scripts/own-site.mjs')],{cwd:dir,stdio:'pipe'}).toString()}catch(e){return String(e.stderr)}};

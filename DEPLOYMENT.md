@@ -1,6 +1,6 @@
 # Put Launchpress online with Cloudflare
 
-This guide puts Launchpress at a free address such as `https://launchpress.your-name.workers.dev`. It uses the Cloudflare dashboard and PowerShell on Windows. Allow about half an hour.
+This guide puts Launchpress at `https://launchpress.palmerai.workers.dev`. The settings in this project are filled in for that address. For a copy of your own, use your own subdomain wherever this guide says `palmerai`. It uses the Cloudflare dashboard and PowerShell on Windows. Allow about half an hour.
 
 Nothing here is bought. One service, R2 file storage, asks for a payment method before it can be turned on. Read [step 3](#3-turn-on-file-storage) before you decide. There is a way to run without it.
 
@@ -22,9 +22,17 @@ In PowerShell, type `npm.cmd` and `npx.cmd` as written here. The versions withou
 
 ## 1. Choose your free address
 
-1. In the dashboard, open **Workers & Pages**.
-2. If Cloudflare asks for a subdomain, choose one. Otherwise find **Subdomain** on that page and choose **Change**.
-3. Your address will be `launchpress.` followed by that subdomain, for example `launchpress.your-name.workers.dev`.
+1. In the dashboard, open **Workers & Pages** and look at **Subdomain**. For this site it is `palmerai`.
+2. For another site, choose a subdomain there. The address is always `launchpress.`, your subdomain, and `.workers.dev`.
+3. Check that the account has no other worker called `launchpress`. Deploying would replace it.
+
+Everything about sign-in follows from this one address. `npm run own` writes it into the build, and nothing else has to be set:
+
+| What | Value |
+|---|---|
+| Origin that requests and passkeys must come from | `https://launchpress.palmerai.workers.dev` |
+| Passkey relying party (the site a passkey belongs to) | `launchpress.palmerai.workers.dev` |
+| Session cookie | This address only, over HTTPS only |
 
 **Choose it once.** A passkey works only at the address it was made for. If you change the subdomain later, nobody can sign in to their old account.
 
@@ -44,7 +52,7 @@ R2 holds visitors' photos and private product files.
 2. Choose **Create bucket**, name it `launchpress`, and keep the **Standard** storage class.
 3. Leave public access off. Visitors reach their files only through Launchpress.
 
-**Without a payment method:** skip this step and set `"bucket": ""` in step 5. Everything works except private product files and cloud copies of pages with uploaded photos. Those photos stay in the visitor's browser.
+**Without a payment method, or until you decide:** skip this step and set `"bucket": ""` in step 5. Everything works except private product files and cloud copies of pages with uploaded photos. Those photos stay in the visitor's browser. To turn it on later, make the bucket, set `"bucket": "launchpress"`, then build and deploy again. Accounts and saved pages stay as they are.
 
 ## 4. Install and sign in
 
@@ -65,11 +73,11 @@ Copy-Item own-site.example.json own-site.json
 notepad own-site.json
 ```
 
-Put in your address and the database id:
+The address is already there. Paste the Database ID from step 2:
 
 ```json
 {
-  "address": "launchpress.your-name.workers.dev",
+  "address": "launchpress.palmerai.workers.dev",
   "database": "1a2b3c4d-0000-0000-0000-1a2b3c4d5e6f",
   "bucket": "launchpress"
 }
