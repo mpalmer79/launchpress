@@ -42,6 +42,8 @@ test('the moving first screen names each scent once, keeps the headline readable
  const d=shop(candles,{headline:'Light <one> & stay in.'}),html=b.run('studioPage('+d+')');
  assert.equal(b.run('starter('+JSON.stringify(candles)+').entry'),'On');assert.equal(html.match(/class=turn /g).length,3);assert.match(html,/<div class=turns aria-hidden="true"/);assert.match(html,/&lt;one&gt;<\/span> <span/);
  const h1=html.match(/<h1.*?<\/h1>/)[0].replace(/<[^>]*>/g,'');assert.equal(h1,'Light &lt;one&gt; &amp; stay in.');
+ // Firefox drops the space between two moving words where the line wraps, so the heading carries its whole text.
+ assert.match(html,/<h1[^>]* aria-label="Light &lt;one&gt; &amp; stay in\."/);
  assert.ok(html.includes('.turns{display:none}'),'nothing runs with reduced motion');
  const off=b.run('studioPage('+shop(candles,{entry:'None'})+')');assert.ok(!/class=turn|class=w |@keyframes word/.test(off));
  b.run('var d=fields();d.sales=[]');assert.equal(b.run('parseProjects({projects:[{...d,entry:undefined}]})[0].entry'),'None');assert.throws(()=>b.run('parseProjects({projects:[{...d,entry:"x"}]})'));

@@ -35,6 +35,6 @@ test('the finished page opens with the headline and every scent, then rests, and
  const page=await visit(t);await make(page,idea,0,false);const html=await page.evaluate(()=>studioPage(fields())),alone=await page.context().newPage();await alone.emulateMedia({reducedMotion:'no-preference'});await alone.setContent(html);
  const at=time=>alone.evaluate(time=>{for(const a of document.getAnimations())if(a.timeline===document.timeline){a.pause();a.currentTime=time}return [...document.querySelectorAll('.turn')].map(x=>getComputedStyle(x).opacity)},time);
  // The later one covers the one before it while that is still there.
- assert.deepEqual(await at(3000),['1','0','0']);assert.equal((await at(4600))[1],'1');assert.deepEqual(await at(9000),['0','0','0']);assert.equal(await alone.locator('h1').innerText(),await page.evaluate(()=>fields().headline));await fits(alone);
+ assert.deepEqual(await at(3000),['1','0','0']);assert.equal((await at(4600))[1],'1');assert.deepEqual(await at(9000),['0','0','0']);const headline=await page.evaluate(()=>fields().headline);assert.equal(await alone.locator('h1').textContent(),headline);assert.equal(await alone.getByRole('heading',{level:1,name:headline,exact:true}).count(),1);await fits(alone);
  await alone.emulateMedia({reducedMotion:'reduce'});assert.ok(await alone.locator('.turns').isHidden());await alone.close();
 });

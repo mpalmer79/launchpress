@@ -46,7 +46,7 @@ function studioPage(d,preview){
  const hero=list.length?picture(list[0],0):illustration(d,1000,1000).replace('width="1000" height="1000"','');
  const buy=(extra='')=>c.url?'<a class="buy'+extra+'"'+mark('callout')+' target="_blank" rel="noopener noreferrer" href="'+esc(c.url)+'">'+esc(c.cta)+'</a>':'<span class="buy soon'+extra+'"'+mark('pay')+'>'+esc(c.cta)+'</span>';
  const size=c.title.length>58?' xl':c.title.length>30?' lg':'';
- const title='<h1 class="title'+size+'"'+mark('headline')+'>'+(hasEntry(d)?entryTitle(c.title,name):name==='Atelier'?esc(c.title).replace(/(\S+)$/,'<em>$1</em>'):esc(c.title))+'</h1>';
+ const title='<h1 class="title'+size+'"'+mark('headline')+(hasEntry(d)?' aria-label="'+esc(c.title)+'"':'')+'>'+(hasEntry(d)?entryTitle(c.title,name):name==='Atelier'?esc(c.title).replace(/(\S+)$/,'<em>$1</em>'):esc(c.title))+'</h1>';
  const eyebrow=c.eyebrow&&c.eyebrow!==c.title?'<p class=eyebrow'+mark('item')+'>'+esc(c.eyebrow)+'</p>':'';
  const sub=c.sub?'<p class=sub'+mark('subhead')+'>'+esc(c.sub)+'</p>':'';
  const price='<p class=price'+mark('price')+'>'+priced+'</p>';
