@@ -11,6 +11,10 @@
 
 It is a built-in guide with fixed rules, not a generative AI. It uses no outside service, needs no account and saves no conversation. Pages, backups and cloud copies are unchanged.
 
+### Hosting
+
+- New versions of the production site are uploaded by a workflow at GitHub, started only by hand, and never go live by themselves. It takes the place of Cloudflare's own builds, which did not offer a restricted token. The app is unchanged. See [docs/UPLOAD_VERSION.md](docs/UPLOAD_VERSION.md).
+
 ## 2.9.0
 
 ### Added

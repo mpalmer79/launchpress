@@ -1,5 +1,7 @@
 # Production through Cloudflare Workers Builds
 
+> **Not in use.** The connection form did not offer the restricted token from below, and the one Cloudflare makes by itself can do more than it should. New versions go through GitHub instead: [UPLOAD_VERSION.md](UPLOAD_VERSION.md). Do not connect Workers Builds while that is so. This page stays for the day the form takes a restricted token.
+
 How `https://launchpress.palmerai.workers.dev` is built from GitHub. Every merge to `main` uploads a new version. **Nobody sees it until you promote it.** Database changes are always a step of their own.
 
 ```mermaid

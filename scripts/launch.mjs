@@ -1,5 +1,5 @@
-// The checks around the first deployment, for the two workflows in .github/workflows that the owner starts by hand.
-// See docs/FIRST_DEPLOYMENT.md. Everything here only reads, apart from one sign-in question put to the finished site.
+// The checks around the production workflows in .github/workflows that the owner starts by hand.
+// See docs/FIRST_DEPLOYMENT.md and docs/UPLOAD_VERSION.md. Everything here only reads, apart from one sign-in question put to the finished site.
 //   repo             started by hand, on the newest commit of the protected main branch, with all six checks green
 //   confirm          the words the owner typed
 //   database-before  the right database, and nothing in it that is not ours
@@ -7,6 +7,8 @@
 //   database-proof   the migration workflow finished for this very account, database and set of migrations
 //   worker-before    the right account, and no worker that would be overwritten
 //   worker-after     the worker as Cloudflare now has it, and the public address
+//   version-before   the right account and the site that is live there, and what visitors get now
+//   version-after    the uploaded version and its commit, written down, and visitors still getting the same
 import {createHash} from 'node:crypto';
 import {appendFileSync,readdirSync,readFileSync} from 'node:fs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -37,8 +39,14 @@ export function launch(env){
  const look=async()=>{const d=await cloudflare('/d1/database/'+database);if(d.uuid!==database)no('Cloudflare answered with another database.');
  const ask=async sql=>(await cloudflare('/d1/database/'+database+'/query',{sql}))[0].results,tables=(await ask("SELECT name FROM sqlite_master WHERE type='table'")).map(r=>r.name),done=tables.includes('d1_migrations')?(await ask('SELECT name FROM d1_migrations ORDER BY id')).map(r=>r.name):[];
  say('Database: '+d.name+'. Migrations recorded: '+done.length+' of '+files.length+'.');return readDatabase(tables,done)};
- const worker=async()=>{const s=await cloudflare('/workers/scripts/'+name+'/settings'),b=s.bindings||[],find=n=>b.find(x=>x.name===n);return {ours:find('ORIGIN')?.text===origin&&(find('DB')?.id||find('DB')?.database_id)===database,storage:b.some(x=>x.type==='r2_bucket')}};
- const output=(k,v)=>{if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,k+'='+v+'\n')};
+ const judge=(b=[])=>{const find=n=>b.find(x=>x.name===n);return {ours:find('ORIGIN')?.text===origin&&(find('DB')?.id||find('DB')?.database_id)===database,storage:b.some(x=>x.type==='r2_bucket')}};
+ const worker=async()=>judge((await cloudflare('/workers/scripts/'+name+'/settings')).bindings);
+ const rightAccount=async()=>{const mine=await cloudflare('/workers/subdomain');if(mine.subdomain!==sub)no('This account has '+mine.subdomain+'.workers.dev, not '+sub+'.workers.dev. It is the wrong account.');say('Account: the one with '+sub+'.workers.dev.')};
+ // One uploaded version, and the versions visitors get now. The newest deployment comes first.
+ const version=async id=>{const v=await cloudflare('/workers/scripts/'+name+'/versions/'+id);return {...judge(v.resources?.bindings),tag:v.annotations?.['workers/tag']}};
+ const live=async()=>{const d=(await cloudflare('/workers/scripts/'+name+'/deployments')).deployments?.[0];if(!d?.versions?.length)no('Cloudflare shows no deployment of '+name+', so what visitors get is unknown.');
+ return {ids:d.versions.map(v=>v.version_id),text:[d.id,...d.versions.map(v=>v.version_id+'@'+v.percentage).sort()].join(' ')}};
+ const output=(k,v)=>{if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,k+'='+v+'\n')},summary=text=>{if(env.GITHUB_STEP_SUMMARY)appendFileSync(env.GITHUB_STEP_SUMMARY,text+'\n\n')};
  // What is wrong with the worker as Cloudflare has it, or nothing.
  const finished=async()=>{const w=await worker(),address=await cloudflare('/workers/scripts/'+name+'/subdomain'),{schedules}=await cloudflare('/workers/scripts/'+name+'/schedules');
  return !w.ours||w.storage?'it does not have the right address, database or storage.':address.enabled!==true||address.previews_enabled!==false?'workers.dev should be on and preview addresses off.':schedules.some(s=>s.cron==='17 * * * *')?'':'the hourly job is not set.'};
@@ -58,17 +66,33 @@ export function launch(env){
  if(run.path.split('@')[0]==='.github/workflows/migrate-production.yml'&&run.event==='workflow_dispatch'&&run.head_branch==='main'&&run.conclusion==='success')return say('The database was made ready by run '+run.id+'.')}
  no('No finished run of "Migrate production database" for this account, this database and these migrations. Run that first.')},
  async 'worker-before'(){
- const mine=await cloudflare('/workers/subdomain');if(mine.subdomain!==sub)no('This account has '+mine.subdomain+'.workers.dev, not '+sub+'.workers.dev. It is the wrong account.');say('Account: the one with '+sub+'.workers.dev.');
+ await rightAccount();
  if(!await cloudflare('/workers/services/'+name,null,true)){if(env.RESUME==='yes')no('There is no worker called '+name+' to finish. Choose deploy instead.');output('go','yes');return say('No worker is called '+name+', so none can be overwritten.')}
  const w=await worker();if(!w.ours)no('A worker called '+name+' is already there and is not this site. Nothing was changed.');
- if(env.RESUME!=='yes')no('This site has already been deployed. If the first deployment stopped halfway, choose finish. Later versions go through Workers Builds.');
+ if(env.RESUME!=='yes')no('This site has already been deployed. If the first deployment stopped halfway, choose finish. Later versions go through Upload production version.');
  // A site that works is never deployed over.
  const wrong=await finished()||await answers(1);if(!wrong){output('go','no');return say('The first deployment is already finished and the site works. Nothing is left to do.')}
  output('go','yes');say('Found the worker of this site from a deployment that stopped. Still to do: '+wrong)},
  async 'worker-after'(){
  const wrong=await finished();if(wrong)no('The worker is deployed, but '+wrong);say('Cloudflare has: the right address and database, no R2, no preview addresses, the hourly job.');
  const late=await answers(Number(env.TRIES||20));if(late)no('The worker is deployed, but '+origin+' does not answer as it should: '+late+'. A new address can take a few minutes. Choose finish to check again, or turn workers.dev off in its settings.');
- say('Live: '+origin+' answers, asks for a passkey, reaches its database and ignores a forged sign-in.')}
+ say('Live: '+origin+' answers, asks for a passkey, reaches its database and ignores a forged sign-in.')},
+ async 'version-before'(){
+ await rightAccount();if(!await cloudflare('/workers/services/'+name,null,true))no('There is no worker called '+name+'. The first deployment comes first.');
+ const wrong=await finished();if(wrong)no('The worker called '+name+' is not as it should be: '+wrong+' Nothing was uploaded.');
+ const now=await live();for(const id of now.ids){const v=await version(id);if(!v.ours||v.storage)no('Visitors get version '+id+', which does not have the right address, database or storage. Nothing was uploaded.')}
+ output('live',now.text);say('Found the production site: the right address and database, no R2, no preview addresses, the hourly job. Visitors get '+now.ids.join(' and ')+'.')},
+ async 'version-after'(){
+ // Wrangler writes down what it uploaded. Without a version it can still end well, so this is what counts.
+ let lines=[];try{lines=readFileSync(env.WRANGLER_OUTPUT_FILE_PATH||'','utf8').split('\n').filter(Boolean).map(l=>JSON.parse(l))}catch{}
+ const done=lines.filter(l=>l.type==='version-upload'),id=done[0]?.version_id,commit=env.GITHUB_SHA||'';
+ if(done.length!==1||done[0].worker_name!==name||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id||''))no('Wrangler did not write down one uploaded version of '+name+'. Look at its log and at the list of versions at Cloudflare.');
+ // First on paper, then checked: a version that is there is recorded whatever comes next.
+ say('Version '+id+' was uploaded from commit '+commit+'.');summary('## Uploaded version\n\n| | |\n|---|---|\n| Version | `'+id+'` |\n| Commit | `'+commit+'` |\n| Tag at Cloudflare | `'+commit.slice(0,12)+'` |\n| Visitors had before | `'+(env.LIVE_BEFORE||'unknown')+'` |');
+ const v=await version(id);if(!v.ours||v.storage||!commit||v.tag!==commit.slice(0,12))no('Version '+id+' does not have the right commit, address, database or storage. Do not promote it.');
+ const now=await live();if(!env.LIVE_BEFORE||now.text!==env.LIVE_BEFORE||now.ids.includes(id))no('What visitors get changed during this run. Look at Deployments at Cloudflare.');
+ const wrong=await finished();if(wrong)no('The version is uploaded, but the worker is no longer as it should be: '+wrong);
+ say('Not live. Visitors get the same as before, and the address, previews and hourly job are unchanged.');summary('**Not live.** Visitors get the same as before. If this commit brings a new file in `drizzle/`, run **Migrate production database** first. To promote the version, see `docs/UPLOAD_VERSION.md`.')}
  }
 }
 // What a stranger sees. Returns what is wrong, or nothing.

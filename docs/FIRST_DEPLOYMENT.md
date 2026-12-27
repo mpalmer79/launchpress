@@ -6,7 +6,7 @@ Two workflows on GitHub's own computers put `https://launchpress.palmerai.worker
 flowchart LR
   A[Migrate production database] -->|leaves a note| B[First production deployment]
   B --> C[Public site]
-  C --> D[Connect Workers Builds]
+  C --> D[Upload production version]
 ```
 
 | Workflow | Environment | Secret | What it changes |
@@ -49,7 +49,7 @@ If environments or their secrets are missing for this private repository, stop. 
 | Permission | Account, D1, **Edit** | Account, Workers Scripts, **Edit** |
 | Account | Only the one with `palmerai` | The same |
 | Anything else | Nothing | Nothing |
-| Ends | Give it an end date of a day or two, and delete it after the migration | Stays, for Workers Builds |
+| Ends | Give it an end date of a day or two, and delete it after the migration | Stays, for [new versions](UPLOAD_VERSION.md) |
 
 **May the deployment token create the worker?** Cloudflare's documentation is not clear, so this cannot be known before trying:
 
@@ -90,7 +90,7 @@ Standard GitHub computers only, about 2 to 4 minutes a run, out of the minutes i
 
 ## Afterwards
 
-Connect Workers Builds as in [WORKERS_BUILDS.md](WORKERS_BUILDS.md). From then on, merges only upload versions, and you promote them in the dashboard. New migrations go through **Migrate production database** first.
+New versions go through **Upload production version**, also started by hand. It never makes one live: you promote it in the dashboard. See [UPLOAD_VERSION.md](UPLOAD_VERSION.md). New migrations go through **Migrate production database** first.
 
 ## What was tested
 

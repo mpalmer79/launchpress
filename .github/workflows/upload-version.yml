@@ -1,0 +1,76 @@
+# Uploads a new version of the production site without making it live. Only the owner starts it, by hand. See docs/UPLOAD_VERSION.md.
+name: Upload production version
+run-name: "Production version: ${{ inputs.operation }}"
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: check only reads. upload stores a version that visitors do not get until you promote it at Cloudflare.
+        type: choice
+        options: [check, upload]
+        default: check
+permissions: {}
+# One production operation at a time, and none is stopped halfway.
+concurrency:
+  group: production
+  cancel-in-progress: false
+jobs:
+  version:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The branch rule, the reviewers and the secret apply. GitHub notes no deployment, because nothing goes live here.
+    environment:
+      name: production-deployment
+      deployment: false
+    permissions:
+      contents: read
+      checks: read
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+      WRANGLER_SEND_METRICS: "false"
+      # The names scripts/cloudflare.mjs reads: it refuses any branch but main, and tags the version with the commit.
+      WORKERS_CI: "1"
+      WORKERS_CI_BRANCH: ${{ github.ref_name }}
+      WORKERS_CI_COMMIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Protected main, newest commit, six green checks
+        run: node scripts/launch.mjs repo
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: npm ci
+        timeout-minutes: 4
+      - name: Build and check the production settings
+        run: npm run cloudflare:build && npm run cloudflare:check
+        timeout-minutes: 3
+      - name: Right account, right worker, and what visitors get now
+        id: before
+        run: node scripts/launch.mjs version-before
+        timeout-minutes: 2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+      - name: Upload, not live
+        id: upload
+        if: inputs.operation == 'upload'
+        run: npm run cloudflare:upload
+        timeout-minutes: 3
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/version.ndjson
+      # Also after an upload that failed, so that a version that did arrive is never left unrecorded.
+      - name: Write down the version, and see that visitors get the same as before
+        if: always() && (steps.upload.outcome == 'success' || steps.upload.outcome == 'failure')
+        run: node scripts/launch.mjs version-after
+        timeout-minutes: 2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/version.ndjson
+          LIVE_BEFORE: ${{ steps.before.outputs.live }}

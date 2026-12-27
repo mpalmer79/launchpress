@@ -1,5 +1,5 @@
 # The first deployment of the production site. Only the owner starts it, by hand. See docs/FIRST_DEPLOYMENT.md.
-# Later versions go through Cloudflare Workers Builds, which never makes one live by itself.
+# Later versions go through upload-version.yml, which never makes one live.
 name: First production deployment
 run-name: "Production site: ${{ inputs.operation }}"
 on:

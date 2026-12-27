@@ -1,4 +1,4 @@
-// The production site at Cloudflare, built from a clean checkout. See docs/WORKERS_BUILDS.md.
+// The production site at Cloudflare, built from a clean checkout. See docs/UPLOAD_VERSION.md.
 //   build    makes dist/own from cloudflare.production.json and checks it
 //   check    checks dist/own again and shows what would be uploaded. Sends nothing.
 //   upload   uploads a version. Visitors keep the one they have until the owner promotes a version.
@@ -22,7 +22,7 @@ export function verify(c,origin){
  [!('r2_buckets' in c)&&c.vars?.NO_FILES==='1','no R2'],[!Object.keys(c.vars||{}).some(k=>/PADDLE|KEY|TOKEN|SECRET/.test(k)),'no billing and no secrets']];
  const bad=say.filter(([ok])=>!ok).map(([,what])=>what);if(bad.length)no('This build is not fit for production. Expected: '+bad.join('; ')+'.');return say.map(([,what])=>what)
 }
-// Cloudflare builds main only. Anything else stops here, also when branch builds are switched on by mistake.
+// Only main is built for production, by the workflow and by Cloudflare. Anything else stops here, also when branch builds are switched on by mistake.
 export function onlyMain(env){if(env.WORKERS_CI&&env.WORKERS_CI_BRANCH!=='main')no('Only main is built for production, not '+(env.WORKERS_CI_BRANCH||'an unnamed branch')+'.')}
 const wrangler=(...args)=>{const r=spawnSync(process.execPath,[join(root,'node_modules/wrangler/bin/wrangler.js'),...args,'--config',file],{cwd:root,stdio:'inherit'});if(r.status!==0)no('Wrangler stopped. Nothing was put in front of visitors.')};
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
@@ -32,6 +32,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  if(!existsSync(file))no('Run npm run cloudflare:build first.');
  console.log('Checked: '+verify(JSON.parse(readFileSync(file,'utf8')),origin).join(', ')+'.');
  if(step==='check')wrangler('versions','upload','--dry-run');
- if(step==='upload'){const commit=(process.env.WORKERS_CI_COMMIT_SHA||'').slice(0,12);wrangler('versions','upload',...(/^[0-9a-f]{12}$/.test(commit)?['--tag',commit,'--message','main '+commit]:[]));console.log('Uploaded, not live. To make it live, see docs/WORKERS_BUILDS.md.')}
+ if(step==='upload'){const commit=(process.env.WORKERS_CI_COMMIT_SHA||'').slice(0,12);wrangler('versions','upload',...(/^[0-9a-f]{12}$/.test(commit)?['--tag',commit,'--message','main '+commit]:[]));console.log('Uploaded, not live. To make it live, see docs/UPLOAD_VERSION.md.')}
  }catch(e){console.error(e.message);process.exit(1)}
 }

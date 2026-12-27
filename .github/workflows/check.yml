@@ -5,9 +5,16 @@ on:
   pull_request:
 permissions:
   contents: read
+# A newer commit on a pull request stops the checks of the one before it. On main every commit keeps its own full run,
+# because a release needs all six on that very commit.
+concurrency:
+  group: check-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# The time limits only stop a job that hangs. Without them GitHub waits, and counts, six hours.
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +39,7 @@ jobs:
           retention-days: 14
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,6 +53,7 @@ jobs:
   # The build for a site of your own on Cloudflare, with its static files and demonstration limits.
   own-site:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -58,6 +67,7 @@ jobs:
   # The deployment guide is written for Windows, so its steps run there, up to the ones that need a Cloudflare account.
   windows:
     runs-on: windows-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,6 +91,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
   other-browsers:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
