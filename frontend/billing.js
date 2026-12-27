@@ -3,7 +3,7 @@
 const planMode=['free','paid'].find(v=>v===document.querySelector('meta[name=plan]')?.content)||'';
 let planPaid=planMode!=='free';
 // Everything that hands over a finished file, and everything that adds to the cloud. The server checks the cloud ones again.
-const planButtons='#kitAll,#kitPage,#graphic,#htmlMovie,#recordMovie,#weekSave,#weekCalendar,#logoSave,#boardSave,[data-save],[data-saveday],[data-saveworld],[data-print],#uploadCloud,#fileSend';
+const planButtons='#kitAll,#kitPage,#graphic,#htmlMovie,#recordMovie,#weekSave,#weekFilm,#weekCalendar,#logoSave,#boardSave,[data-save],[data-saveday],[data-filmday],[data-saveworld],[data-print],#uploadCloud,#fileSend';
 const planMoney=p=>{const f=new Intl.NumberFormat(undefined,{style:'currency',currency:p.currency}),n=f.resolvedOptions().maximumFractionDigits;return f.format(p.amount/10**n).replace(/([.,])0+(?=\D*$)/,'')+(p.count===1?' a '+p.every:' every '+p.count+' '+p.every+'s')};
 function planView(p){
  planPaid=p.paid;const day=p.until?new Date(p.until).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}):'';

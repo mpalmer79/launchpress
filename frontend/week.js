@@ -39,9 +39,9 @@ const canShare=()=>{try{return Boolean(navigator.canShare?.({files:[new File([''
 let weekKey='';
 function paintWeek(d){
  if(tab!=='plan'||!studio(d))return;
- const plan=weekPlan(d),dates=weekDates(d),done=postedDays(d),share=canShare();
+ const plan=weekPlan(d),dates=weekDates(d),done=postedDays(d),share=canShare(),films=canFilm();
  $('weekNote').textContent=done.size===7?'All seven are posted. Well done.':done.size?done.size+' of 7 posted.':'One post a day, with a picture and words from your own page. Change anything before you post.';
- paint($('weekDays'),plan.map((p,i)=>'<figure class="day'+(done.has(String(i+1))?' ok':'')+'"><canvas data-day='+i+' width=1080 height=1080 role=img aria-label="Picture for day '+(i+1)+'"></canvas><figcaption><small>Day '+(i+1)+', '+esc(dates[i].toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}))+'</small><h3>'+p.name+'</h3><p class=post>'+esc(p.text)+'</p><div class=dayTools><button type=button data-key=c'+i+' data-copyday='+i+'>Copy words</button><button type=button data-key=s'+i+' data-saveday='+i+'>'+(share?'Share':'Save picture')+'</button></div><label class=shop><input type=checkbox data-key=p'+i+' data-posted='+(i+1)+(done.has(String(i+1))?' checked':'')+'>Posted</label></figcaption></figure>').join(''));
+ paint($('weekDays'),plan.map((p,i)=>'<figure class="day'+(done.has(String(i+1))?' ok':'')+'"><canvas data-day='+i+' width=1080 height=1080 role=img aria-label="Picture for day '+(i+1)+'"></canvas><button type=button class=playDay data-key=v'+i+' data-playday='+i+' aria-label="Play day '+(i+1)+' as a video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button><figcaption><small>Day '+(i+1)+', '+esc(dates[i].toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}))+'</small><h3>'+p.name+'</h3><p class=post>'+esc(p.text)+'</p><div class=dayTools><button type=button data-key=c'+i+' data-copyday='+i+'>Copy words</button><button type=button data-key=s'+i+' data-saveday='+i+'>'+(share?'Share':'Save picture')+'</button>'+(films?'<button type=button data-key=f'+i+' data-filmday='+i+'>Save video</button>':'')+'</div><label class=shop><input type=checkbox data-key=p'+i+' data-posted='+(i+1)+(done.has(String(i+1))?' checked':'')+'>Posted</label></figcaption></figure>').join(''));
  const models=plan.map(p=>weekModel(d,p,0)),key=JSON.stringify([models,plan.map(p=>p.scene)]),canvases=[...$('weekDays').querySelectorAll('canvas')];
  if(key===weekKey&&canvases.every(c=>c.drawn===key))return;
  weekKey=key;readyModel(models[0]).then(images=>{if(weekKey===key)for(const c of canvases){drawStudio(c,models[c.dataset.day],images,plan[c.dataset.day].scene);c.drawn=key}}).catch(()=>{$('status').textContent='A photo could not be drawn. Choose another main photo.'})
@@ -55,7 +55,7 @@ async function shareFile(blob,name,text){
  try{await navigator.share({files:[file],...(text?{text}:{})})}catch(e){if(e.name!=='AbortError')download(name,blob,'image/png')}
 }
 $('weekDays').addEventListener('click',async e=>{
- const b=e.target.closest('button');if(!b)return;const d=fields(),i=Number(b.dataset.copyday??b.dataset.saveday),p=weekPlan(d)[i];
+ const b=e.target.closest('[data-copyday],[data-saveday]');if(!b)return;const d=fields(),i=Number(b.dataset.copyday??b.dataset.saveday),p=weekPlan(d)[i];
  if('copyday' in b.dataset){
  try{await navigator.clipboard.writeText(p.text);b.textContent='Copied'}catch{getSelection().selectAllChildren(b.closest('figcaption').querySelector('.post'));b.textContent='Selected'}
  return setTimeout(()=>{b.textContent='Copy words'},2000)

@@ -51,7 +51,7 @@ Every ad uses the same design, words and colors as the page: up to six layouts, 
 
 ![Seven ads for different shops, including square posts and a tall story](docs/screenshots/readme-ads.jpg)
 
-There is a promo video too, with original music for each design.
+There are promo videos too, with original music for each design: the full promo, a product reveal, every color or scent one by one, how to order, and a sale price.
 
 ## Off the screen as well
 
@@ -81,10 +81,10 @@ Launchpress uses only what you typed. It never invents reviews, ratings, custome
 |---|---|
 | **Storefront** | Six designs, 24 color sets, click to edit, several products, sizes, colors and scents, your own logo, holiday and season themes |
 | **Selling** | Email order form, or your own payment links. Sales with a last day that end by themselves. 23 currencies |
-| **Ads and promo** | Up to six layouts in four sizes, a promo video with music, and captions, email and ad wording |
+| **Ads and promo** | Up to six layouts in four sizes, five kinds of promo video with music, and captions, email and ad wording |
 | **Print** | Flyer, price sign, business card, thank you card, sticker and price list, with files for a print shop |
 | **Languages** | Pages, ads and print in English, Spanish, French, German, Italian, Portuguese and Dutch. The first sentence can be in any of them |
-| **Launch** | Checklist, profit planner and a week of posts |
+| **Launch** | Checklist, profit planner and a week of posts, each with a picture, words and a short tall video |
 | **Orders** | Private order records, receipts, packing slips, customer history and CSV export |
 | **Your work** | Kept in your browser, with backups. Signed-in users can save privately to the cloud |
 
@@ -101,7 +101,7 @@ Version 2.1. The app is complete enough to use, and automatic checks run in Chro
 - It makes your page but does not host it. You put the file online yourself.
 - It never takes payments and never sends email. Orders come through your own payment link or inbox.
 - The editor is in English. The translations have not been checked by native speakers yet.
-- Some browsers save the promo as WebM instead of MP4, which some apps do not accept.
+- Videos are recorded in real time in your browser, so all seven for the launch week take about a minute. Some browsers save them as WebM instead of MP4, which some apps do not accept.
 - The paid plan for running Launchpress as a business works in Paddle's test mode only.
 
 ## Run it
