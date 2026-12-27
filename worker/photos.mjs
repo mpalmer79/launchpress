@@ -1,11 +1,11 @@
-import {accountTag} from './account.mjs';
+import {accountTag,Refused} from './account.mjs';
 // Custom storefront photos live in R2 as photos/<account tag>/<sha-256>. The workspace JSON holds only 'cloud:<sha-256>'.
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const reply=(body,status=200)=>Response.json(body,{status,headers});
 const folder=async owner=>'photos/'+await accountTag(owner)+'/';
 const day=86400000;
 // The first bytes say what a picture really is. Safari sends JPEG and PNG, because it cannot make WebP.
-const imageType=text=>text.startsWith('RIFF')&&text.slice(8,12)==='WEBP'?'image/webp':text.startsWith('\xff\xd8\xff')?'image/jpeg':text.startsWith('\x89PNG\r\n\x1a\n')?'image/png':'';
+export const imageType=text=>text.startsWith('RIFF')&&text.slice(8,12)==='WEBP'?'image/webp':text.startsWith('\xff\xd8\xff')?'image/jpeg':text.startsWith('\x89PNG\r\n\x1a\n')?'image/png':'';
 const first=data=>String.fromCharCode(...new Uint8Array(data.slice(0,12)));
 export async function photos(request,bucket,env={}){
  const owner=request.headers.get('oai-authenticated-user-id');
@@ -32,10 +32,13 @@ export async function photos(request,bucket,env={}){
   if(hash!==id)return reply({},400);
   // Sending a stored photo again is always fine. It takes no more room, and it protects the photo from cleanup.
   const room=Number(env.PHOTO_MB)*1000000;
-  if(room){const stored=await listPhotos(bucket,owner);if(!stored.some(o=>o.id===id)&&stored.reduce((n,o)=>n+o.size,0)+size>room)return reply({error:'Photo space is full.'},507)}
+  const over=(list,more)=>list.reduce((n,o)=>n+o.size,0)+more>room,full=()=>reply({error:'Photo space is full.'},507),stored=room?await listPhotos(bucket,owner):[],fresh=room&&!stored.some(o=>o.id===id);
+  if(fresh&&over(stored,size))return full();
   await bucket.put(key,data);
+  // Counted again once it is there, so photos sent at the same moment cannot pass the limit together.
+  if(fresh&&over(await listPhotos(bucket,owner),0)){await bucket.delete(key);return full()}
   return reply({id},201)
- }catch{return reply({error:'Photo storage unavailable.'},503)}
+ }catch(e){if(e instanceof Refused)throw e;return reply({error:'Photo storage unavailable.'},503)}
 }
 // Photo references in a workspace, or null if one is malformed.
 export function photoRefs(data){

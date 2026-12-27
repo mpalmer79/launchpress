@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.2.0
+
+### Added
+
+- Launchpress runs on its own at a free `workers.dev` address, with accounts, cloud copies and private files. OpenAI Sites is not needed. A domain of your own still works.
+- A build command that checks your settings, explains mistakes in plain words, and refuses limits that could pass Cloudflare's free storage. `own:check`, `own:migrate` and `own:deploy` do the rest.
+- Limits for accounts, sign-ups per network and per day, pages, photos, files, and storage requests per account and per month. All of them are checked on the server.
+- A demonstration site removes accounts nobody opened for 30 days, and empty ones after 7. The account window says so.
+- A demonstration can show the Paddle test plan without asking anyone to take it.
+- Uploaded files must be what their name says, on a site of your own.
+- [DEPLOYMENT.md](DEPLOYMENT.md), and documents about costs, security and test results.
+
+### Changed
+
+- On a site of your own, scripts, photos and fonts are static files that browsers keep. The worker went from about 1.7 MB to 75 KB, and opening the page needs one worker request instead of about thirty.
+- Loading a cloud copy no longer unpacks and repacks it on the server.
+- More protection headers on the page, and a request limit for each account.
+
+### Fixed
+
+- Photos sent at the same moment could take more room than one account has.
+- A file name the server could not read answered "storage unavailable" instead of saying what is wrong.
+- Requests that did not say how much they send were read before being refused.
+- One home network with IPv6 counted as many different visitors for the sign-in limit.
+- Firefox and Safari could read two words of a moving headline as one.
+
 ## 2.1.0
 
 ### Added

@@ -1,6 +1,16 @@
-import {accountTag} from './account.mjs';
+import {accountTag,Refused} from './account.mjs';
+import {imageType} from './photos.mjs';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const reply=(body,status=200)=>Response.json(body,{status,headers});
+// What a file really is, by its first bytes. A site of your own refuses one that does not match its name.
+function fits(name,data){
+ const raw=new Uint8Array(data),text=String.fromCharCode(...raw.subarray(0,1024)),kind=name.split('.').at(-1).toLowerCase();
+ if(kind==='pdf')return text.includes('%PDF-');
+ if(['zip','epub'].includes(kind))return /^PK(\x03\x04|\x05\x06)/.test(text);
+ if(kind==='txt')return !raw.subarray(0,65536).includes(0);
+ return imageType(text)==='image/'+kind.replace('jpg','jpeg')
+}
+const plain=text=>{try{return decodeURIComponent(text||'')}catch{return ''}};
 export async function files(request,env){
  const {DB,BUCKET}=env,room=Number(env.FILE_MB)*1000000||Infinity;
  const owner=request.headers.get('oai-authenticated-user-id');
@@ -15,14 +25,16 @@ export async function files(request,env){
  const res=reply(list.results);if(room<Infinity)res.headers.set('X-Room',String(room));return res
  }
  if(request.method==='POST'){
- const filename=decodeURIComponent(request.headers.get('x-filename')||''),label=decodeURIComponent(request.headers.get('x-offer')||'').trim();
+ const filename=plain(request.headers.get('x-filename')),label=plain(request.headers.get('x-offer')).trim();
  const size=Number(request.headers.get('content-length'));
- if(!size||size>8000000)return reply({error:'Choose a nonempty file up to 8 MB.'},413);
+ const most=Math.min(env.UPLOAD_MB||8,8);
+ if(!size||size>most*1000000)return reply({error:'Choose a nonempty file up to '+most+' MB.'},413);
  if(!/^[\p{L}\p{N} _().-]{1,115}\.(pdf|zip|png|jpe?g|webp|txt|epub)$/iu.test(filename)||!label||label.length>130)return reply({error:'Check the product name and filename. Use letters, numbers, spaces, periods, underscores or hyphens.'},400);
  const full=()=>reply({error:'Your private storage is full. Remove a file you no longer need, then try again.'},507);
  if(room<Infinity&&(await DB.prepare('SELECT COALESCE(SUM(bytes),0) AS n FROM products WHERE owner=?').bind(owner).first()).n+size>room)return full();
  const key=crypto.randomUUID(),data=await request.arrayBuffer();
  if(data.byteLength!==size)return reply({},400);
+ if(env.CHECK_FILES&&!fits(filename,data))return reply({error:'This file is not what its name says. Choose a real '+filename.split('.').at(-1).toUpperCase()+' file.'},415);
  await BUCKET.put(key,data);
  try{
  // Counted again as it is written, so uploads sent at the same moment cannot pass the limit together.
@@ -44,5 +56,5 @@ export async function files(request,env){
  const obj=await BUCKET.get(id);
  if(!obj)return reply({error:'File missing.'},404);
  return new Response(obj.body,{headers:{...headers,'Content-Type':'application/octet-stream','Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(row.filename)}})
- }catch{return reply({error:'Private storage unavailable. Try again.'},503)}
+ }catch(e){if(e instanceof Refused)throw e;return reply({error:'Private storage unavailable. Try again.'},503)}
 }

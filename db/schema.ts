@@ -60,3 +60,9 @@ export const plans = sqliteTable('plans', {
  checked:integer('checked').notNull(),
  tried:integer('tried').notNull()
 },t=>[index('plans_owner').on(t.owner)]);
+// Used only by worker/limits.mjs: counters for new accounts and for photo and file requests. Rows go once their time is over.
+export const usage = sqliteTable('usage', {
+ id:text('id').primaryKey(),
+ n:integer('n').notNull(),
+ until:integer('until').notNull()
+});

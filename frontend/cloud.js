@@ -5,7 +5,7 @@ async function cloudFetch(url,type,method,body){
  const res=await fetch(url,{method,cache:'no-store',headers:{'X-Launchpress':'1','X-Launchpress-Account':account,'Content-Type':type},body});
  if(res.status===409)throw Error('A newer cloud copy exists. Back up this browser and reopen Private cloud to review it.');
  if(res.status===412)throw Error('You are signed in to a different account than this page. Reload before using cloud storage.');
- if(res.status===413)throw Error('This workspace exceeds 1.5 MB, not counting photos. Download a private backup instead.');
+ if([413,429,501].includes(res.status))throw Error((await res.json().catch(()=>({}))).error||'This workspace exceeds 1.5 MB, not counting photos. Download a private backup instead.');
  if(res.status===507)throw Error('Your photo space is full, so nothing was saved. Remove some photos and save again. Photos you no longer use make room after that save, or a day later if they are new.');
  if(res.status===402)throw Error('Saving to your private account is part of the plan. Open Plan in the menu. Your pages are still in this browser.');
  if(res.status===401||res.redirected)throw Error('Sign in to Launchpress to use your cloud copy.');

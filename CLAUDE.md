@@ -8,7 +8,8 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - `npm test`: fast tests, no build needed
 - `npm run check`: tests, types, lint, build. Must pass before every commit.
 - `npm run e2e`: Chromium tests against the last build. Run after `npm run build`. Must pass before every push. `npm run e2e data` runs one file. `E2E_BROWSER=firefox` or `webkit` picks another engine, as GitHub Actions does.
-- `npm run own`: build for a site of your own in `dist/own`. Setup in `docs/OWN_SITE.md`. Never deploys.
+- `npm run own`: build for a site of your own in `dist/own`. Setup in `DEPLOYMENT.md`. Never deploys. `npm run own:check` is a dry run. `own:migrate` and `own:deploy` change the live site: only when the owner asks.
+- `npm run e2e:own`: the browser tests against that build.
 - `npm run preview`: the whole app in one file that opens from disk, in `dist/preview/`.
 - `npm run dev`: local app. Mock sign-in at `/signin-with-chatgpt?return_to=/`.
 
@@ -40,7 +41,10 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `worker/storage.mjs` | `/api/workspace`: one JSON workspace per user, in D1 |
 | `worker/files.mjs` | `/api/products`: private product files, in R2 and D1 |
 | `worker/photos.mjs` | `/api/photos`: custom storefront photos, in R2 only |
-| `worker/own.ts`, `worker/passkeys.mjs` | Entry and passkey sign-in for a site of your own. Not used by OpenAI Sites |
+| `worker/own.ts`, `worker/passkeys.mjs` | Entry, passkey sign-in and hourly clearing for a site of your own. Not used by OpenAI Sites |
+| `worker/limits.mjs` | Counters in D1 that cap storage requests and sign-ups there |
+| `worker/page.ts` | The page and its Content Security Policy, for both builds |
+| `scripts/own-site.mjs` | Checks `own-site.json`, writes the worker, static files and Wrangler settings to `dist/own` |
 | `frontend/passkey.js` | Account window, shown only on that site |
 | `worker/billing.mjs`, `frontend/billing.js` | The paid plan on a site of your own, through Paddle's test mode. See `docs/BILLING.md` |
 | `worker/account.mjs` | Opaque account tag used by page, storage and API |
@@ -61,6 +65,9 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - `data-edit` attributes are for the preview only and must not reach exports.
 - Custom photos are data URLs in memory and in backups, but `cloud:<sha-256>` references in the cloud JSON. `cloud.js` swaps them on save and load. References must never reach `projects`, backups or exports.
 - Pictures are WebP, or JPEG and PNG from Safari. A product photo (`shotA` to `shotF`) belongs to the name on the same line of `shotNames`. The fields that hold a picture are `imageKeys` in `media.js` and `photoRefs` in `worker/photos.mjs`. Keep both lists the same, or cleanup deletes pictures in use.
+- A site of your own serves scripts as static files with a hash in their name, straight from `index.html`. Only `/`, `/api/*` and `/checkout*` reach the worker. Its R2 bucket goes through `metered()`; only `erase()` and `tidy()` use the raw one.
+- A free worker gets 10 ms of CPU and 50 database questions per request. Do not parse or rebuild the saved workspace when loading it.
+- `PLAN_OPEN` shows the plan without asking for it. `TIDY` lets the hourly job delete idle accounts. Both are for demonstrations.
 - The plan is off unless `PADDLE_PRICE` is set. Then a new download button must go in `planButtons` in `billing.js`, and a new route that adds to the cloud in `paidCalls` in `passkeys.mjs`. Loading, deleting and backups stay free. The Paddle address is the sandbox on purpose: going live is the owner's decision.
 - Each cloud save clears unused photos older than a day. A client must send again any photo the current cloud copy does not use, or cleanup could remove it.
 
