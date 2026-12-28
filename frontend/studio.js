@@ -1,6 +1,6 @@
 // Fields added with the designs. Projects saved before them have no template and stay on the 1.7 page, called Classic.
 const pageDefaults={template:'Classic',scheme:'',accent:'#6042ef',artKind:'auto',unit:'',subhead:'',benefits:'',about:'',aboutName:'',questionB:'',answerB:'',questionC:'',answerC:'',closing:'',opening:'Photo',reel:'Tour',entry:'None',logo:'Show',music:'None',logoTone:'',currency:'USD',others:'',shotNames:'',site:'',season:'',week:'',posted:'',basket:'None',quotes:'',social:'',cutouts:'',language:'en',sale:'',saleEnds:'',choices:'',extras:'None',details:'',collections:'',example:'',launchStep:'',sells:'',bizType:'',category:'',voice:'',typeset:'',accentB:'',catalog:'',sampleBusiness:''};
-const defaults={...styleDefaults,...pageDefaults,media:'auto',picture:'',pictureB:'',pictureC:'',logoImage:'',shotA:'',shotB:'',shotC:'',shotD:'',shotE:'',shotF:'',shotG:'',shotH:'',cover:'0',layout:'gallery',delivery:'',policy:'',goal:'5000',fee:'0',fixed:'0',variable:'0',overhead:'0',orders:'50',review:'',tested:''};
+const defaults={...styleDefaults,...pageDefaults,media:'auto',picture:'',pictureB:'',pictureC:'',pictureD:'',pictureE:'',pictureF:'',pictureG:'',pictureH:'',logoImage:'',shotA:'',shotB:'',shotC:'',shotD:'',shotE:'',shotF:'',shotG:'',shotH:'',cover:'0',layout:'gallery',delivery:'',policy:'',goal:'5000',fee:'0',fixed:'0',variable:'0',overhead:'0',orders:'50',review:'',tested:''};
 ids.push(...Object.keys(defaults));
 // Counts every project that is opened, so the assistant knows when it looks at another one.
 let openings=0;
@@ -70,12 +70,12 @@ function economics(d,price=+d.price){
 // Money in the currency of the open page, or of one order.
 const cash=(n,code=$('currency').value)=>moneyText(n,code);
 function plan(d){
- const tasks=[['Name, product and price',d.item&&d.brand&&d.price&&$('price').validity.valid,!d.brand?'brand':!d.item?'item':'price'],['Who it is for and what is included',d.who&&d.features,d.who?'features':'who'],['Delivery and refund terms',d.delivery&&d.policy,d.delivery?'policy':'delivery'],['A way to order',link(d)&&$('email').validity.valid,'pay'],['I read every word on the page',d.review==='yes','reviewBox'],['I opened the downloaded page and tested the order button',d.tested==='yes','testedBox'],['The page is online and its address is added',siteLink(d),'site']],all=tasks.length;
+ const tasks=[['Name, product and price',d.item&&d.brand&&hasPrice(d)&&$('price').validity.valid,!d.brand?'brand':!d.item?'item':'price'],['Who it is for and what is included',d.who&&d.features,d.who?'features':'who'],['Delivery and refund terms',d.delivery&&d.policy,d.delivery?'policy':'delivery'],['A way to order',link(d)&&$('email').validity.valid,'pay'],['I read every word on the page',d.review==='yes','reviewBox'],['I opened the downloaded page and tested the order button',d.tested==='yes','testedBox'],['The page is online and its address is added',siteLink(d),'site']],all=tasks.length;
  let done=tasks.filter(t=>t[1]).length;
  paint($('checklist'),'<div class=row><h1>'+(done===all?'Ready to launch':'Launch checklist')+'</h1><b>'+done+' of '+all+'</b></div><progress max='+all+' value='+done+' aria-label="Launch checklist"></progress>'+tasks.map(([label,ok,k])=>k.endsWith('Box')?'<label class="task'+(ok?' ok':'')+'"><input type=checkbox data-key='+k+' data-check='+k.slice(0,-3)+(ok?' checked':'')+'><span>'+label+'</span></label>':'<div class="task'+(ok?' ok':'')+'"><span class=dot aria-hidden=true></span><span>'+label+'<span class=hide>'+(ok?', done':', to do')+'</span></span>'+(ok?'':'<button type=button data-go='+k+'>Add</button>')+'</div>').join('')+'<p class=tip>Share the ads with your link. Printed codes and ready-made words use it too.</p>');
  $('score').textContent=done+'/'+all;
  let output=$('results');
- if(['price','goal','fee','fixed','variable','overhead','orders'].some(k=>!d[k]||!$(k).validity.valid||!Number.isFinite(+d[k])||+d[k]>1e9)){
+ if(!hasPrice(d)||['price','goal','fee','fixed','variable','overhead','orders'].some(k=>!d[k]||!$(k).validity.valid||!Number.isFinite(+d[k])||+d[k]>1e9)){
  output.textContent='Enter a price and valid costs to compare scenarios.';return}
  let a=economics(d),one=d.term==='One time',unit=one?'sales per month':'active subscribers';
  $('volume').textContent=one?'Sales per month':'Active subscribers';
@@ -163,7 +163,7 @@ function parseProjects(data,reset=true){return data.projects.map(p=>({sales:vali
  }
  if(k==='layout'||k==='cover'){
  const v=p[k]??defaults[k];
- if(!(k==='layout'?['single','gallery']:['0','1','2']).includes(v))throw Error('Invalid gallery options.');
+ if(!(k==='layout'?['single','gallery']:photoKeys.map((_,i)=>String(i))).includes(v))throw Error('Invalid gallery options.');
  return [k,v]
  }
  if(imageKeys.includes(k)||k==='media'){

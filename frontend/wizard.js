@@ -18,6 +18,8 @@ const sampleList=(c,urls)=>c.products.map(([name,price,unit,kind,group,photo,des
 const launchPhotosOf=c=>[...new Set([...c.gallery,c.photo,...c.products.map(p=>p[5])])];
 async function loadSamples(names){const urls=new Map();await Promise.all([...new Set(names)].map(n=>samplePhoto(n).then(u=>urls.set(n,u),()=>{})));return urls}
 const galleryPatch=(c,urls)=>{const [a='',b='']=c.gallery.map(n=>urls.get(n)).filter(Boolean),main=a||urls.get(c.photo)||'';return main?{media:'custom',cover:'0',picture:main,pictureB:b}:{}};
+// The closest category, also before one is picked: from the words, or from what is sold. Null when nothing says so.
+const closestKind=d=>categoryOf(d.category)||categoryOf(adviceKindIn([d.item,d.brand,d.others,d.about].join(' ')))||(d.sells==='services'?categoryOf('lessons'):null);
 function sampleLaunch(c,urls){
  const s=styleOf(c.style),{features:_,...words}=c.sample,d={...launchBase(),...stylePatch(s),...words,bizType:c.type,sells:c.sells,category:c.key,voice:s.voice,callout:voiceButton(s.voice,c.sells),...galleryPatch(c,urls),sampleBusiness:c.key};
  return {...d,...writeProducts(d,sampleList(c,urls))}
@@ -77,7 +79,7 @@ const stepForms={
  +box('about','Describe it in a few sentences',{rows:3,place:'What you make, how you started, what matters to you.',hint:'This becomes the story on your page.'})
  +choice('bizType','What kind of business is it?',businessTypes.map(([v,name])=>setButton('bizType',v,name)).join(''),'pills'),
  2:()=>'<div class="lChoice styles" role=group aria-label="Style"><h2>Style</h2><div>'+styleCards()+'</div></div>'
- +'<div class=lChoice role=group aria-label="Main picture"><h2>Main picture</h2><div id=lHero class=photoRow></div>'+errorOf('photos')+'</div>'
+ +'<div class=lChoice role=group aria-label="Main picture"><h2>Main picture</h2><div id=lHero></div>'+errorOf('photos')+'</div>'
  +'<div class=lBox><label for=l-headline>Tagline</label><input id=l-headline data-field=headline maxlength=90 aria-describedby=lErr-headline><div class=ideas data-ideas=headline></div>'+errorOf('headline')+'</div>'
  +choice('voice','Personality',voices.map(v=>setButton('voice',v.key,v.name)).join(''),'pills')
  +'<div class=lChoice role=group aria-label=Colors><h2>Colors</h2><div id=lSchemes class=swatches></div><div class=twoColors><label for=lPrimary>Primary<input type=color id=lPrimary data-color=accent></label><label for=lSecond>Secondary<input type=color id=lSecond data-color=accentB></label></div></div>'
@@ -110,7 +112,7 @@ function paintLaunch(d){
  }
  paint($('lSteps'),'<ol>'+launchSteps.map((s,i)=>{const n=i+1,g=r.groups[i],full=g.percent===100;return '<li><button type=button data-step='+n+' data-key=s'+n+(n===step?' aria-current=step':'')+(n>furthestStep(d)?' disabled':'')+' aria-label="Step '+n+', '+s.name+', '+g.percent+'% complete"><i style="--p:'+g.percent+'">'+(full?icon(launchIcons.check):n)+'</i><span>'+s.name+'</span></button></li>'}).join('')+'</ol>');
  $('lBack').textContent='Back';$('lNext').hidden=step===5;paint($('lNext'),step<5?'Next<span>: '+launchSteps[step].name+'</span>':'');$('lWhere').innerHTML='<b>'+r.score+'% ready</b><span>Step '+step+' of 5</span>';$('lBar').style.width=r.score+'%';
- $('lSave').textContent=$('save').textContent;$('lSave').className=$('save').className;$('lUndo').disabled=!past.length;
+ $('lSave').textContent=$('save').textContent==='Saved'?'Saved in this browser':$('save').textContent;$('lSave').title=$('save').title;$('lSave').className=$('save').className;$('lUndo').disabled=!past.length;
  syncForm(d,step,r);paintPreview(d,step);if(entering)showPart(step);
  if(entering)$('lTitle').focus({preventScroll:true});
  return true
@@ -134,10 +136,11 @@ function syncForm(d,step,r){
  if(step===5)paintReady(d,r)
 }
 const photoTile=(name,pressed,label)=>'<button type=button data-photo-name='+name+' data-key="p'+name+'" aria-pressed='+pressed+' aria-label="Use sample photo: '+esc(label)+'"><img src="'+sampleSrc(name)+'" alt="" loading=lazy decoding=async></button>';
-const suggested=d=>{const c=categoryOf(d.category)||launchCategories[0];return launchPhotosOf(c)};
+// Without a category, one photo from each of a few different ones, so nobody is taken for a candle maker.
+const suggested=d=>{const c=closestKind(d);return c?launchPhotosOf(c):['craft','lessons','food','outdoors','pets','plants'].map(k=>categoryOf(k).photo)};
 function paintHero(d){
- const now=frames(d)[0]||'',name=sampleNameOf(now),names=suggested(d).slice(0,5);
- paint($('lHero'),'<label class="btn addPhoto" for=lUpload>'+icon(launchIcons.plus)+'<span>Your photo</span></label><input class=hide type=file id=lUpload accept="image/jpeg,image/png,image/webp">'+(now&&!names.includes(name)?'<button type=button aria-pressed=true disabled aria-label="The picture in use"><img src="'+now+'" alt=""></button>':'')+names.map(n=>photoTile(n,n===name,sampleAlt(n))).join('')+'<button type=button data-drawing data-key=drawing aria-pressed='+!now+'>Drawing</button>')
+ const list=galleryOf(d),mine=list.filter(u=>!sampleNameOf(u)).length,own=mine>0&&d.media==='custom',now=frames(d)[0]||'',name=sampleNameOf(now),names=suggested(d).slice(0,5),full=mine>=photoKeys.length;
+ paint($('lHero'),(own?photoBoard(list,coverOf(d)):'')+'<div class=photoRow><label class="btn addPhoto'+(full?' full':'')+'" for=lUpload>'+icon(launchIcons.plus)+'<span>'+(mine?'Add more':'Your photos')+'</span></label><input class=hide type=file id=lUpload multiple accept="image/jpeg,image/png,image/webp" aria-describedby=lRoom'+(full?' disabled':'')+'>'+(mine&&!own?'<button type=button data-minephotos data-key=mine>Use my photos</button>':'')+(now&&!own&&!names.includes(name)?'<button type=button aria-pressed=true disabled aria-label="The picture in use"><img src="'+now+'" alt=""></button>':'')+names.map(n=>photoTile(n,n===name,sampleAlt(n))).join('')+'<button type=button data-drawing data-key=drawing aria-pressed='+!now+'>Drawing</button></div><small id=lRoom>'+roomText(mine)+' The others here are samples.</small>')
 }
 
 // Products.
@@ -147,7 +150,7 @@ function paintProducts(d){
  const list=products(d),c=categoryOf(d.category);
  if(productForm)return paintProductForm(d,list);
  $('lProducts').formFor=null;
- paint($('lProducts'),(list.length?'<ul class=goodsList>'+list.map((p,i)=>'<li><div class=thumb>'+productArt(d,i||p.photo?p:{...p,photo:photoSource(d)})+'</div><div class=what><b>'+esc(p.name)+'</b><span>'+esc(priceOf(d,p,i))+'</span><small>'+[i?'':'Main product',kindName(p.kind),p.group].filter(Boolean).map(esc).join(' · ')+'</small></div><div class=does><button type=button data-product=star data-at='+i+' data-key=f'+i+' aria-pressed='+p.featured+' aria-label="Feature '+esc(p.name)+'" title=Feature>'+icon(launchIcons.star)+'</button><button type=button data-product=edit data-at='+i+' data-key=e'+i+' aria-label="Edit '+esc(p.name)+'" title=Edit>'+icon(launchIcons.edit)+'</button><button type=button data-product=copy data-at='+i+' data-key=d'+i+' aria-label="Duplicate '+esc(p.name)+'" title=Duplicate>'+icon(launchIcons.copy)+'</button>'+(i?'<button type=button data-product=main data-at='+i+' data-key=m'+i+' aria-label="Make '+esc(p.name)+' the main product" title="Make it the main product">'+icon(launchIcons.top)+'</button>':'')+'<button type=button data-product=remove data-at='+i+' data-key=x'+i+' aria-label="Remove '+esc(p.name)+'" title=Remove>'+icon(launchIcons.bin)+'</button></div></li>').join('')+'</ul>':'<div class=noGoods><p>'+(c?'Add your own, or borrow a few to see how it looks.':'Add your first product. A name is enough to begin.')+'</p></div>')
+ paint($('lProducts'),(list.length?'<ul class=goodsList>'+list.map((p,i)=>'<li><div class=thumb>'+productArt(d,p.photo||i?p:{...p,photo:photoSource(d),cut:isCut(d,photoSource(d))})+'</div><div class=what><b>'+esc(p.name)+'</b><span>'+esc(priceOf(d,p,i))+'</span><small>'+[i?'':'Main product',kindName(p.kind),p.group].filter(Boolean).map(esc).join(' · ')+'</small></div><div class=does><button type=button data-product=star data-at='+i+' data-key=f'+i+' aria-pressed='+p.featured+' aria-label="Feature '+esc(p.name)+'" title=Feature>'+icon(launchIcons.star)+'</button><button type=button data-product=edit data-at='+i+' data-key=e'+i+' aria-label="Edit '+esc(p.name)+'" title=Edit>'+icon(launchIcons.edit)+'</button><button type=button data-product=copy data-at='+i+' data-key=d'+i+' aria-label="Duplicate '+esc(p.name)+'" title=Duplicate>'+icon(launchIcons.copy)+'</button>'+(i?'<button type=button data-product=main data-at='+i+' data-key=m'+i+' aria-label="Make '+esc(p.name)+' the main product" title="Make it the main product">'+icon(launchIcons.top)+'</button>':'')+'<button type=button data-product=remove data-at='+i+' data-key=x'+i+' aria-label="Remove '+esc(p.name)+'" title=Remove>'+icon(launchIcons.bin)+'</button></div></li>').join('')+'</ul>':'<div class=noGoods><p>'+(c?'Add your own, or borrow a few to see how it looks.':'Add your first product. A name is enough to begin.')+'</p></div>')
  +'<div class=goodsAdd><button type=button class=primary data-product=add data-key=add>'+icon(launchIcons.plus)+'Add a product</button>'+(list.length?'':'<button type=button data-product=samples data-key=samples>Use sample products</button>')+''+(list.length?'<button type=button data-coach=catalog data-key=coach>Check my catalog</button>':'')+'<label class=money>Currency<select id=lCurrency data-pick=currency>'+currencies.map(([code])=>'<option'+(code===d.currency?' selected':'')+'>'+code+'</option>').join('')+'</select></label></div>'+errorOf('products')+(list.some(p=>isSampleProduct(p.name))?'<p class=lNote>These include sample products. Rename or replace them before you launch.</p>':''))
 }
 function openProduct(at){
@@ -174,12 +177,12 @@ function paintProductForm(d,list){
  for(const el of home.querySelectorAll('[data-draft]'))el.value=p[el.dataset.draft]||'';$('p-featured').checked=p.featured;for(const id of ['pKinds','pPhotos'])$(id).painted=undefined
  }
  paint($('pKinds'),productKinds.map(([k,name])=>'<button type=button data-kind='+k+' data-key=k'+k+' aria-pressed='+(p.kind===k)+'>'+name+'</button>').join(''));
- const name=sampleNameOf(p.photo),names=suggested(d).slice(0,6);
- paint($('pPhotos'),'<label class="btn addPhoto" for=pUpload>'+icon(launchIcons.plus)+'<span>Your photo</span></label><input class=hide type=file id=pUpload accept="image/jpeg,image/png,image/webp">'+(p.photo&&!names.includes(name)?'<button type=button aria-pressed=true disabled aria-label="The photo in use"><img src="'+p.photo+'" alt=""></button>':'')+names.map(n=>photoTile(n,n===name,sampleAlt(n))).join('')+(p.photo?'<button type=button data-nophoto data-key=nophoto>No photo</button>':''))
+ const name=sampleNameOf(p.photo),names=suggested(d).slice(0,6),shared=galleryOf(d).filter(u=>!sampleNameOf(u)),cover=!p.photo&&(f.at===0||!list.length)&&mainPicture(d);
+ paint($('pPhotos'),'<label class="btn addPhoto" for=pUpload>'+icon(launchIcons.plus)+'<span>Your photo</span></label><input class=hide type=file id=pUpload accept="image/jpeg,image/png,image/webp">'+(p.photo&&!names.includes(name)?'<button type=button aria-pressed=true disabled aria-label="The photo in use"><img src="'+p.photo+'" alt=""></button>':'')+shared.map((u,i)=>'<button type=button data-gallery='+i+' data-key=q'+i+' aria-label="Use your photo '+(i+1)+' here"><img src="'+u+'" alt=""></button>').join('')+names.map(n=>photoTile(n,n===name,sampleAlt(n))).join('')+(p.photo?'<button type=button data-nophoto data-key=nophoto>No photo</button>':'')+(cover?'<small class=wide>Your cover photo already shows here. Add another only if you want a different picture of this product.</small>':shared.length?'<small class=wide>Your own photos are here too, so you never have to add one twice.</small>':''))
 }
 function draftList(d){
  const list=products(d),f=productForm;if(!f)return list;
- const p={...f.draft,name:capital(tidyName(f.draft.name)),price:String(f.draft.price).trim(),url:f.draft.url.trim(),description:f.draft.description.trim(),group:f.draft.group.replace(/\s+/g,' ').trim(),included:f.draft.included.trim(),choices:(f.draft.choices||'').trim(),facts:(f.draft.facts||'').trim()};
+ const p={...f.draft,name:capital(tidyName(f.draft.name)),price:String(f.draft.price).trim().replace(/^\./,'0.'),url:f.draft.url.trim(),description:f.draft.description.trim(),group:f.draft.group.replace(/\s+/g,' ').trim(),included:f.draft.included.trim(),choices:(f.draft.choices||'').trim(),facts:(f.draft.facts||'').trim()};
  // A line written by hand stays as it was unless its own parts changed.
  if(p.line&&f.was&&['name','price','unit','url'].some(k=>p[k]!==f.was[k]))delete p.line;
  if(f.at<0)list.push(p);else list[f.at]=p;return list
@@ -225,7 +228,7 @@ async function productAction(what,at){
  if(what==='main'){const [p]=list.splice(at,1);list.unshift(p);if(saveList(d,list,p.name+' is now the main product.'))$('lProducts').querySelector('[data-key=e0]')?.focus();return}
  if(what==='remove'){const [p]=list.splice(at,1);saveList(d,list,p.name+' removed. Undo brings it back.');($('lProducts').querySelector('[data-key=e'+Math.min(at,list.length-1)+']')||$('lProducts').querySelector('[data-key=add]'))?.focus();return}
  if(what==='samples'&&!launchBusy){
- launchBusy=true;say('Adding sample products…');const index=active,c=categoryOf(d.category)||launchCategories[0];
+ launchBusy=true;say('Adding sample products…');const index=active,c=closestKind(d)||launchCategories[0];
  try{const urls=await loadSamples(launchPhotosOf(c)),now=fields();await keepPhotos([...urls.values()].map(picture=>({picture})));if(active!==index||products(fields()).length)return;putFields({...(frames(now).length?{}:galleryPatch(c,urls)),...writeProducts(now,sampleList(c,urls))});say('Sample products added. Change them to yours.')}finally{launchBusy=false}
  }
 }
@@ -258,7 +261,7 @@ function launchEdit(k){
 
 // The page beside the form. Until there is a product, it borrows the samples of the chosen category and says so.
 function borrowed(d){
- const c=categoryOf(d.category)||launchCategories[0],names=launchPhotosOf(c),urls=new Map(names.filter(n=>sampleReady.has(n)).map(n=>[n,sampleReady.get(n)]));
+ const c=closestKind(d)||launchCategories[0],names=launchPhotosOf(c),urls=new Map(names.filter(n=>sampleReady.has(n)).map(n=>[n,sampleReady.get(n)]));
  if(urls.size<names.length&&borrowed.asked!==c.key){borrowed.asked=c.key;loadSamples(names).then(got=>{if(got.size)refresh()})}
  const lent={...d,brand:d.brand||'Your business',headline:d.headline||c.sample.headline,subhead:d.subhead||c.sample.subhead,about:d.about||c.sample.about,...(frames(d).length?{}:galleryPatch(c,urls))};
  return {...lent,...writeProducts(lent,sampleList(c,urls)),callout:d.callout}
@@ -295,7 +298,7 @@ function paintReady(d,r){
  +'<ul class=parts>'+r.groups.map(g=>'<li><button type=button data-step='+g.step+' data-key=g'+g.step+'><span>'+g.name+'</span><b>'+g.percent+'%</b></button><progress max=100 value='+g.percent+' aria-label="'+g.name+'"></progress></li>').join('')+'</ul>'
  +'<div class=lPair><details class=lMore><summary>Done ('+r.done.length+')</summary><ul class="todo ok">'+r.done.map(task).join('')+'</ul></details><details class=lMore><summary>Still missing ('+r.missing.length+')</summary><ul class=todo>'+r.missing.map(task).join('')+'</ul></details></div>'
  +'<div class=idCard style="background:'+l.bg+';color:'+l.ink+'"><img src="'+logoSrc(d,96)+'" alt=""><div><strong style="font:'+l.design.weight+' 27px/1.1 '+esc('"'+l.design.head+'"')+',serif">'+esc(d.brand)+'</strong><span>'+esc([businessTypes.find(b=>b[0]===d.bizType)?.[1],c?.name,d.who&&'for '+d.who].filter(Boolean).join(', '))+'</span></div><div class=styleDots>'+[l.accent,l.pop,l.soft,l.ink].map(x=>'<i style="background:'+x+'"></i>').join('')+'</div></div>'
- +'<h2>'+list.length+(list.length===1?' product':' products')+'</h2><p class=lLead>'+kinds.map(([n,name])=>n+' '+(n===1?name:name.replace(/(product|download|service)$/,'$1s'))).join(', ')+'</p><ul class=shelf>'+list.map((p,i)=>'<li>'+productArt(d,i||p.photo?p:{...p,photo:photoSource(d)})+'<b>'+esc(p.name)+'</b><small>'+esc(priceOf(d,p,i))+'</small></li>').join('')+'</ul>'
+ +'<h2>'+list.length+(list.length===1?' product':' products')+'</h2><p class=lLead>'+kinds.map(([n,name])=>n+' '+(n===1?name:name.replace(/(product|download|service)$/,'$1s'))).join(', ')+'</p><ul class=shelf>'+list.map((p,i)=>'<li>'+productArt(d,p.photo||i?p:{...p,photo:photoSource(d),cut:isCut(d,photoSource(d))})+'<b>'+esc(p.name)+'</b><small>'+esc(priceOf(d,p,i))+'</small></li>').join('')+'</ul>'
  +'<h2>Before you share it</h2><label class=lCheck><input type=checkbox data-confirm=review data-key=review'+(d.review==='yes'?' checked':'')+'><span>I read every word on the page</span></label><label class=lCheck><input type=checkbox data-confirm=tested data-key=tested'+(d.tested==='yes'?' checked':'')+'><span>I opened the downloaded page and tested the order button</span></label>'
  +'<h2>Take it with you</h2><div class=takeIt><button type=button class=primary data-take=download data-key=take>Download page and ads</button><button type=button data-take=ads>See the ads</button><button type=button data-take=motion>Watch the promo</button><button type=button data-take=plan>Plan launch week</button><button type=button data-take=cloud>Private cloud</button><button type=button data-take=backup>Back up</button></div>'
  +'<p class=lNote><b>This is not online yet.</b> Launchpress makes the files. You put them on a web host to publish them, and you agree on payment with buyers yourself or through your own checkout link.</p><p class=lNote>Everything is saved in this browser. Your own photos may not fit in the cloud copy on every site. If so, the cloud says it, and a backup file always keeps them.</p>'
@@ -322,18 +325,29 @@ $('lForm').addEventListener('change',e=>{
  else if(el.type==='file')takeFile(el)
 });
 async function takeFile(el){
- const file=el.files[0],index=active,form=productForm,hero=el.id==='lUpload',at=hero?'photos':'p-photo';el.value='';if(!file)return;
- $('lErr-'+at).textContent='';say('Preparing your photo…');
+ const files=[...el.files],file=files[0],index=active,form=productForm,hero=el.id==='lUpload',at=hero?'photos':'p-photo';el.value='';if(!file)return;
+ $('lErr-'+at).textContent='';say('Preparing '+(files.length>1?photoCount(files.length):'your photo')+'…');
+ if(hero){el.disabled=true;try{await addGallery(files,(text,bad)=>{say(text);if($('lErr-photos'))$('lErr-photos').textContent=bad})}finally{el.disabled=false;render()}return}
  try{
- const url=hero?await compressPhoto(file):await compressPhoto(file,[[720,.82],[600,.72],[480,.62],[360,.55]],130000);await keepPhotos([{picture:url}]);
+ const url=await compressPhoto(file,shotSteps,shotMost);await keepPhotos([{picture:url}]);
  if(active!==index||form!==productForm)return;say('Photo added.');usePhoto(url,hero)
- }catch{say('');if($('lErr-'+at))$('lErr-'+at).textContent='Choose a JPG, PNG or WebP photo up to 12 MB.'}
+ }catch(err){say('');if($('lErr-'+at))$('lErr-'+at).textContent=(photoWhy[err.message]?'“'+file.name+'” '+photoWhy[err.message]+'.':'The photo could not be added. Choose a JPG, PNG or WebP photo up to 12 MB.')}
 }
 function usePhoto(url,hero=!productForm){
  if(!hero){Object.assign(productForm.draft,{photo:url,cut:false});return refresh()}
- // The sample gallery goes when a photo of the seller's own arrives, so the two never mix by accident.
- const d=fields(),own=!sampleNameOf(url),b=own&&sampleNameOf(d.pictureB)?'':d.pictureB,c=own&&sampleNameOf(d.pictureC)?'':d.pictureC;
- putFields({media:'custom',cover:'0',picture:url,pictureB:b===url?'':b,pictureC:c===url?'':c,cutouts:[...cutKeys(d)].filter(k=>!photoKeys.includes(k)).join()})
+ // One sample makes room for the next. A photo of the seller's own always stays.
+ const d=fields(),list=galleryOf(d),cover=coverOf(d);
+ if(!list.includes(url)){
+ if(cover&&sampleNameOf(cover))list.splice(list.indexOf(cover),1,url);
+ else if(list.length>=photoKeys.length)return say(roomText(list.length));
+ else{list.push(url);if(cover)say('The sample is your cover now. Your own photos are still here.')}
+ }
+ writeGallery(list,url)
+}
+// A gallery photo in the smaller size products have.
+async function smallCopy(d,url){
+ if(isCut(d,url))return packClear((await pixels(url,640)).c,true);
+ return compressPhoto(new Blob([photoBytes(url)],{type:url.slice(5,url.indexOf(';'))}),shotSteps,shotMost)
 }
 $('lForm').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;const x=b.dataset,d=fields();
@@ -350,6 +364,12 @@ $('lForm').addEventListener('click',async e=>{
  if(x.product)return productAction(x.product,+x.at);
  if(x.kind){productForm.draft.kind=x.kind;return render()}
  if('nophoto' in x){Object.assign(productForm.draft,{photo:'',cut:false});return render()}
+ if(x.photodo)return photoAction(b,$('lHero'),readGallery,writeGallery,(text,bad)=>{say(text);if($('lErr-photos'))$('lErr-photos').textContent=bad});
+ if('minephotos' in x)return putFields({media:'custom',cover:'0'});
+ if(x.gallery){
+ const form=productForm,src=galleryOf(d).filter(u=>!sampleNameOf(u))[+x.gallery];if(!src)return;
+ try{const url=await smallCopy(d,src);await keepPhotos([{picture:url}]);if(form===productForm&&form){Object.assign(form.draft,{photo:url,cut:isCut(d,src)});render()}}catch{say('That photo could not be used here. Try another.')}return
+ }
  if('drawing' in x)return putFields({media:'art'});
  if(x.photoName){
  const index=active,form=productForm;b.setAttribute('aria-busy','true');
@@ -360,7 +380,7 @@ $('lForm').addEventListener('click',async e=>{
  if(x.take)takeLaunch(x.take)
 });
 // The first product that still misses something the score asks for.
-function weakProduct(d){const at=products(d).findIndex(p=>!(p.price!==''||p.priceText)||!p.description||!p.photo||isSampleProduct(p.name));return at<0?'products':'product'+at}
+function weakProduct(d){const at=products(d).findIndex(p=>!(goodPrice(p.price)||p.priceText)||!p.description||!pictureOf(d,p)||isSampleProduct(p.name));return at<0?'products':'product'+at}
 function takeLaunch(what){
  if(what==='download')return $('download').click();
  if(what==='backup')return $('backup').click();

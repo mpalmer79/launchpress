@@ -96,7 +96,7 @@ function drawPrint(canvas,id,d,m,images,mark,order){
  if(id==='sign'){
  fill(l.accent);const q=code?560:0;const used=logo(pad*1.4,pad*1.3,only?w-pad*2.8:420,190,l.accent,true)+40;if(!only)text(name,pad*1.4+used,pad*1.3,w-pad*3-used,190,{head:true,size:92,color:l.onAccent,mid:true,max:1});
  text(d.item||t('Your offer'),pad*1.4,430,w-pad*2.8,470,{head:true,size:230,color:l.onAccent,mid:true,max:2});const s=saleOf(d),py=h-pad*1.4-600,pw=w-pad*2.8-(q?q+60:0);
- text(cost(d),pad*1.4,py+(s?130:0),pw,s?s.until?370:470:600,{head:true,size:d.price===''?210:430,color:l.onAccent,mid:true,max:2});
+ text(cost(d),pad*1.4,py+(s?130:0),pw,s?s.until?370:470:600,{head:true,size:hasPrice(d)?430:210,color:l.onAccent,mid:true,max:2});
  // Lists and stickers outlive a sale and keep the normal price. The sign shows both, and until when.
  if(s){text(s.was,pad*1.4,py,pw,130,{size:96,color:l.onAccent,mid:true,max:1});c.fillStyle=l.onAccent;c.fillRect(pad*1.4-8,py+62,Math.min(pw,c.measureText(s.was).width)+16,9);text(s.until,pad*1.4,py+505,pw,95,{size:66,color:l.onAccent,mid:true,max:1})}
  if(code){qr(w-pad*1.4-q,h-pad*1.4-q-60,q);text(ask,w-pad*1.4-q,h-pad*1.4-50,q,64,{size:46,color:l.onAccent,center:true,max:1})}
@@ -124,7 +124,7 @@ function drawPrint(canvas,id,d,m,images,mark,order){
  rule(h-270);text(d.aboutName?t('Thank you from {}',d.aboutName):t('Thank you'),side,h-230,wide,80,{size:50,mid:true,max:1,color:'#111111'});if(contact)text(contact,side,h-150,wide,60,{size:40,weight:400,max:1,color:'#444444'})
  }
  if(id==='menu'){
- const rows=[{name:d.item||t('Your offer'),price:d.price===''?t('Ask'):cost(noSale(d))},...offers(d)],foot=code?470:150,side=150,wide=w-side*2;
+ const rows=[{name:d.item||t('Your offer'),price:hasPrice(d)?cost(noSale(d)):t('Ask')},...offers(d)],foot=code?470:150,side=150,wide=w-side*2;
  fill(l.bg);c.fillStyle=l.accent;c.fillRect(0,0,w,560);
  const used=only?0:logo(side,100,300,150,l.accent,true)+36;if(only)logo(side,90,wide,170,l.accent,true);else text(name,side+used,100,wide-used,150,{head:true,size:84,color:l.onAccent,mid:true,max:1});
  text(t('Price list'),side,300,wide,200,{head:true,size:190,color:l.onAccent,mid:true,max:1});
@@ -138,7 +138,7 @@ function drawPrint(canvas,id,d,m,images,mark,order){
  }
  if(id==='sticker'){
  c.clearRect(0,0,w,h);c.fillStyle='#ffffff';c.fillRect(0,0,w,h);c.beginPath();c.arc(300,300,300,0,7);c.fillStyle=l.accent;c.fill();c.beginPath();c.arc(300,300,278,0,7);c.lineWidth=5;c.strokeStyle=l.onAccent;c.stroke();
- logo(only?95:150,only?140:85,only?410:300,only?290:216,l.accent);if(!only)text(name,105,325,390,130,{head:true,size:80,color:l.onAccent,center:true,mid:true,max:2});if(d.price!=='')text(cost(noSale(d)),170,462,260,50,{size:32,color:l.onAccent,center:true,max:1})
+ logo(only?95:150,only?140:85,only?410:300,only?290:216,l.accent);if(!only)text(name,105,325,390,130,{head:true,size:80,color:l.onAccent,center:true,mid:true,max:2});if(hasPrice(d))text(cost(noSale(d)),170,462,260,50,{size:32,color:l.onAccent,center:true,max:1})
  }
 }
 // A small PDF writer: one full-page picture per page, at its true size on paper.

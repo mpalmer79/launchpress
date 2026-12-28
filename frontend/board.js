@@ -102,7 +102,7 @@ let named=[],namedIn=-1;
 const goodsOf=(d,same)=>[d.item||same&&named[0]||'',...offers(d).map(o=>o.name)];
 function paintShots(d){
  named=goodsOf(d,namedIn===active);namedIn=active;listed=photoNames(d);const missing=frames(d).length?picksOf(d).filter(c=>!photoChoice(d,c)):[];
- paint($('shots'),listed.map(n=>{const src=shotOf(d,n),key=src&&shotKeys.find(k=>d[k]===src);return '<div>'+(src?'<img alt=""'+(isCut(d,src)?' class=cut':'')+' src="'+src+'">':'')+'<b>'+esc(n)+'</b>'+(src&&!isCut(d,src)?'<button type=button class=link data-lift='+key+' aria-label="Lift '+esc(n)+' off the background">Lift off</button>':'')+'<button type=button class=link data-shot="'+esc(n)+'" aria-label="'+(src?'Remove photo of ':'Add a photo of ')+esc(n)+'">'+(src?'Remove':'Add photo')+'</button></div>'}).join('')+missing.map(c=>'<small>Add a photo for every '+esc(c.name.toLowerCase())+' and your page shows them as pictures.</small>').join(''))
+ paint($('shots'),listed.map(n=>{const src=shotOf(d,n),key=src&&shotKeys.find(k=>d[k]===src);return '<div>'+(src?'<img alt=""'+(isCut(d,src)?' class=cut':'')+' src="'+src+'">':pictureOf(d,{name:n})?'<img alt="" src="'+mainPicture(d)+'">':'')+'<b>'+esc(n)+(!src&&pictureOf(d,{name:n})?'<small>Uses your cover photo</small>':'')+'</b>'+(src&&!isCut(d,src)?'<button type=button class=link data-lift='+key+' aria-label="Lift '+esc(n)+' off the background">Lift off</button>':'')+'<button type=button class=link data-shot="'+esc(n)+'" aria-label="'+(src?'Remove photo of ':'Add a photo of ')+esc(n)+'">'+(src?'Remove':'Add photo')+'</button></div>'}).join('')+missing.map(c=>'<small>Add a photo for every '+esc(c.name.toLowerCase())+' and your page shows them as pictures.</small>').join(''))
 }
 // What is written about a product goes with it when it gets a new name.
 function renameProduct(d,was,now){
@@ -129,13 +129,13 @@ $('shots').addEventListener('click',e=>{
 $('uploadShot').onchange=async e=>{
  const file=e.target.files[0],at=active,name=shotFor;if(!file)return;
  try{
- const url=await compressPhoto(file,[[720,.82],[600,.72],[480,.62],[360,.55]],130000);await keepPhotos([{shotA:url}]);if(active!==at)return;
+ const url=await compressPhoto(file,shotSteps,shotMost);await keepPhotos([{shotA:url}]);if(active!==at)return;
  // A place whose product is gone can be used again.
  const d=fields(),slots=shotSlots(d),now=photoNames(d),free=slots.find(s=>s.name&&sameName(s.name,name))||slots.find(s=>!s.name)||slots.find(s=>!now.some(n=>sameName(n,s.name)));
  if(!now.some(n=>sameName(n,name)))return;
  if(!free){$('status').textContent='There is room for eight photos here. Remove one first.';return}
  $(free.key).value=url;free.name=name;keepNames(slots);markCut([free.key],false);setField(free.key,url)
- }catch{$('status').textContent='Choose a JPG, PNG or WebP photo up to 12 MB.'}finally{e.target.value=''}
+ }catch(err){$('status').textContent=(photoWhy[err.message]?'“'+file.name+'” '+photoWhy[err.message]+'.':'The photo could not be added. Choose a JPG, PNG or WebP photo up to 12 MB.')}finally{e.target.value=''}
 };
 
 const loadPicture=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src});
@@ -155,7 +155,7 @@ async function boardCanvas(d){
 }
 async function brandFiles(d){
  const bytes=async c=>new Uint8Array(await (await png(c)).arrayBuffer());
- const draw=await sceneTools(d),world=[];for(const [id] of scenes){const c=document.createElement('canvas');draw(c,id);world.push(['scenes/'+id+'.png',await bytes(c)])}
+ const draw=await sceneTools(d),world=[];for(const [id] of scenesFor(d)){const c=document.createElement('canvas');draw(c,id);world.push(['scenes/'+id+'.png',await bytes(c)])}
  return [...world,['logo/logo.png',await bytes(await logoCanvas(d))],...(ownLogo(d)?[]:[['logo/mark.svg',markOf(d,1024)]]),['board.png',await bytes(await boardCanvas(d))],['print.pdf',await printPdf(d,printsFor(d).map(p=>p[0]))],['print-shop.pdf',await printPdf(d,printsFor(d).map(p=>p[0]),true)]]
 }
 $('stage').addEventListener('click',async e=>{

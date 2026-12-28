@@ -1,6 +1,9 @@
 // A sale: a lower price, an optional last day, and the old price crossed out next to it. All of it is typed by the seller.
 // After the last day the shop's normal price is back by itself, in the editor and on a page that is already online.
-const onSale=(d,now=new Date())=>Boolean(designs[d.template]&&d.price&&+d.sale>0&&+d.sale<+d.price&&(!d.saleEnds||isDay(d.saleEnds)&&d.saleEnds>=isoDay(now)));
+const onSale=(d,now=new Date())=>Boolean(designs[d.template]&&hasPrice(d)&&goodPrice(d.sale)&&+d.sale>0&&+d.sale<+d.price&&(!d.saleEnds||isDay(d.saleEnds)&&d.saleEnds>=isoDay(now)));
+// A sale price that cannot be used: not a price, nothing, or not lower than a normal price.
+const saleFault=d=>Boolean(designs[d.template]&&String(d.sale??'').trim()!==''&&!(goodPrice(d.sale)&&+d.sale>0&&hasPrice(d)&&+d.sale<+d.price));
+const saleHelp=d=>hasPrice(d)?'It must be more than 0 and lower than '+priceText(d,d.price)+'.':'Add the normal price first, or take the sale off.';
 function saleOf(d,now){
  if(!onSale(d,now))return null;
  const until=d.saleEnds?tell(d,'Until {}',saleDay(d)):'';
@@ -29,9 +32,11 @@ function saleModel(d,l){
 }
 // The box under the price in Words says exactly what buyers will see, or what is missing.
 function paintSale(d){
+ const bad=priceFault(d)||$('price').validity.valid===false,off=saleFault(d)||$('sale').validity.valid===false;$('priceNote').textContent=bad?priceHelp+' Until then your page says “Price on request” and cannot be downloaded.':'';$('price').setAttribute('aria-invalid',String(bad));$('sale').setAttribute('aria-invalid',String(off));$('saleNote').className=off?'bad':'';
+ const wrong=othersFault(d);$('othersNote').textContent=wrong||'One per line, with a price and its own checkout link if you have one.';$('othersNote').className=wrong?'bad':'';
  const s=saleOf(d),typed=d.sale!=='',ended=isDay(d.saleEnds)&&d.saleEnds<isoDay(new Date()),note=$('saleNote');
  $('saleOff').hidden=!typed&&!d.saleEnds;
  note.textContent=s?'Buyers see '+s.now+' with '+s.was+' crossed out. '+(s.until?'After '+saleDay(d)+' the page goes back to '+s.full+' by itself. Download it again now to put the sale online.':'Without a last day, it stays until you take it off and put the page online again.')+(d.pay?' Your checkout must charge the same price on the same days.':'')
- :typed&&!d.price?'Add the normal price first.':typed&&!(+d.sale>0&&+d.sale<+d.price)?'The sale price must be lower than '+priceText(d,d.price)+'.':typed&&ended?'This sale is over. The normal price is back.':d.saleEnds&&!typed?'Now add the sale price.':'The normal price is crossed out next to it, so it must be one you really charged. Many countries have rules about this.';
+ :saleFault(d)||$('sale').validity.valid===false?(hasPrice(d)?'The sale price must be more than 0 and lower than '+priceText(d,d.price)+'.':'Add the normal price first.'):typed&&ended?'This sale is over. The normal price is back.':d.saleEnds&&!typed?'Now add the sale price.':'The normal price is crossed out next to it, so it must be one you really charged. Many countries have rules about this.';
 }
 $('saleOff').onclick=()=>{$('sale').value='';setField('saleEnds','')};

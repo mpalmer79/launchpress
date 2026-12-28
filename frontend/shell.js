@@ -91,7 +91,7 @@ function showAds(d){
  }
  const about=adAbout(d),list=layoutsFor(about);if(about===d)adOffer='';
  paint(stage,adPicker(d)+'<div class=seg role=group aria-label="Ad size">'+formats.map(([label,w,h],i)=>'<button type=button data-key=f'+i+' data-format='+i+' aria-pressed='+(i===formatIndex)+'>'+label+'<small>'+w+' × '+h+'</small></button>').join('')+'</div><div class="adGrid f'+formatIndex+'">'+list.map(([id,label])=>'<figure><canvas data-scene='+id+' width='+formats[formatIndex][1]+' height='+formats[formatIndex][2]+' role=img aria-label="'+label+' ad"></canvas><figcaption><b>'+label+'</b><button type=button data-save='+id+'>Save PNG</button></figcaption></figure>').join('')+'</div><div id=worldBox></div><div id=printBox></div><h2>Words to go with them</h2><div class=wordGrid id=wordGrid></div>');
- paint($('wordGrid'),words);paint($('printBox'),printHtml(d));paint($('worldBox'),scenesHtml());
+ paint($('wordGrid'),words);paint($('printBox'),printHtml(d));paint($('worldBox'),scenesHtml(d));
  sceneTools(d).then(draw=>{if(run===adRun)for(const c of stage.querySelectorAll('canvas[data-world]'))draw(c,c.dataset.world)}).catch(()=>{});
  printTools(d).then(draw=>{if(run===adRun)for(const c of stage.querySelectorAll('canvas[data-paper]'))draw(c,c.dataset.paper)}).catch(()=>{});
  const m=adModel(about);
@@ -169,7 +169,7 @@ $('language').addEventListener('change',()=>{
 $('shuffle').onclick=()=>{const list=headlines(fields());if(list.length)setField('headline',list[(list.indexOf($('headline').value)+1)%list.length])};
 for(const key of ['paper','typeInk','accent'])$(key).addEventListener('input',()=>{if(studio(fields()))$('scheme').value='Custom';else $('palette').value='Custom';refresh()});
 
-const missing=d=>[[!d.brand,'brand','Add a business name'],[!d.item,'item','Say what you sell'],[!$('price').validity.valid,'price','Check the price'],[d.pay&&!link(d),'pay','The checkout link must start with https://'],[d.site&&!siteLink(d),'site','The page address must start with https://'],[!$('email').validity.valid,'email','Check the email address']].filter(x=>x[0]);
+const missing=d=>[[!d.brand,'brand','Add a business name'],[!d.item,'item','Say what you sell'],[$('price').validity.valid===false||priceFault(d),'price','Check the price. '+priceHelp],[$('sale').validity.valid===false||saleFault(d),'sale','Check the sale price. '+saleHelp(d)],[othersFault(d),'others','Check the prices under More for sale. '+othersFault(d)],[choicesFault(d),'choices','Check the choices. '+choicesFault(d)],[d.pay&&!link(d),'pay','The checkout link must start with https://'],[d.site&&!siteLink(d),'site','The page address must start with https://'],[!$('email').validity.valid,'email','Check the email address']].filter(x=>x[0]);
 // A copy of an example still names a shop, or a person, that does not exist.
 const stillExample=d=>Boolean(d.example)&&(d.brand===d.example||/, fictional owner$/.test(d.aboutName));
 function nextStep(d){
@@ -177,7 +177,7 @@ function nextStep(d){
  if(stillExample(d))return d.brand===d.example?['This is a copy of an example. Put in your own name, words and photos.','brand']:['The story here is still the made-up one from the example.','about'];
  if(bad)return [bad[2],bad[1]];
  if(!link(d))return ['Buyers cannot order yet. Add a checkout link or email.','pay'];
- if(d.price==='')return ['No price yet. The page says “Price on request”.','price'];
+ if(!hasPrice(d))return ['No price yet. The page says “Price on request”.','price'];
  if(frames(d).some(sampleNameOf))return ['These are sample photos. Add your own.','photos'];
  return d.pay?['Checkout linked. Check that its price matches.','pay']:['Buyers can ask by email. You arrange payment yourself.','email']
 }
@@ -245,18 +245,18 @@ $('kitAll').onclick=async()=>{
 };
 
 // First run, and every new page after it.
-let looksFor=null,newPhotos=[],newColors=null,newCut='',typing;
+let looksFor=null,newPhotos=[],newCover='',newColors=null,newCut='',newLeft='',typing;
 // The example shop someone wants a page like: its name, design and colors. Editing the sentence keeps it.
 let likeShop=null;
 const frameHtml='<iframe tabindex=-1 title="" sandbox="allow-same-origin"></iframe>';
 const demo=()=>'I make soy candles in small batches and sell them for $24 each, called Ember & Oak. They come with three scents, a 40 hour burn time and gift wrapping.';
-const draft=text=>({...defaults,...starter(text),...(newPhotos.length?{media:'custom',...Object.fromEntries(photoKeys.map((k,i)=>[k,newPhotos[i]||'']))}:{})});
+const draft=text=>({...defaults,...starter(text),...(newPhotos.length?galleryFields(defaults,newPhotos,newCover):{})});
 function liveLooks(){
  const text=$('wIdea').value.trim(),d=draft(text.length>8?text:demo());
  [...$('wShow').querySelectorAll('iframe')].forEach((f,i)=>{const name=['Atelier','Poster','Market'][i];putFrame(f,page({...d,template:name,scheme:''},true))})
 }
 function openWelcome(){
- newPhotos=[];newColors=null;newCut='';likeShop=null;$('wLift').checked=false;$('wIdea').value='';$('wPhotoText').textContent='Add photos';$('wError').textContent='';
+ newPhotos=[];newCover=newCut=newLeft='';newColors=null;likeShop=null;$('wLift').checked=false;$('wIdea').value='';$('wError').textContent='';paintNewPhotos();bringSentence();
  $('stepOne').hidden=false;$('stepTwo').hidden=true;$('welcome').hidden=false;$('shell').inert=true;$('skipWelcome').textContent=firstRun()?'See an example':'Back to the editor';
  document.body.classList.add('welcoming');document.body.classList.remove('loading','sheet');
  $('wShow').innerHTML=[0,1,2].map(()=>'<div>'+frameHtml+'</div>').join('');liveLooks();paintHome();$($('carryOn').hidden?'startLaunch':'carryOn').focus?.({preventScroll:true});$('welcome').scrollTop=0;markPlace()
@@ -269,37 +269,75 @@ function finishWelcome(d){
  if(untouched(projects[active])){projects[active]={...defaults,...d};openProject(active)}else addProject(d);
  tab='board';mobile=false;openPanel('design',false);closeWelcome();render();$('board').focus()
 }
-$('wIdea').oninput=()=>{if(!$('wIdea').value.trim())likeShop=null;$('wError').textContent='';clearTimeout(typing);typing=setTimeout(liveLooks,220)};
+$('wIdea').oninput=()=>{keepSentence();if(!$('wIdea').value.trim())likeShop=null;$('wError').textContent='';clearTimeout(typing);typing=setTimeout(liveLooks,220)};
 $('wIdea').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('wGo').click()}};
-$('stepOne').addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(b){likeShop=null;$('wIdea').value=b.dataset.idea;$('wError').textContent='';liveLooks();$('wIdea').focus()}});
+$('stepOne').addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(b){likeShop=null;$('wIdea').value=b.dataset.idea;keepSentence();$('wError').textContent='';liveLooks();$('wIdea').focus()}});
+// The photos beside the sentence. What was accepted is always on screen, and what was not is named.
+function paintNewPhotos(){
+ const n=newPhotos.length;paint($('wGallery'),n?photoBoard(newPhotos,newCover):'');$('wPhotoText').textContent=n?'Add more photos':'Add photos';$('wPhotoRoom').textContent=roomText(n);$('wPhotos').disabled=n>=photoKeys.length;
+ $('wGo').textContent=!newLeft?'Design my page':n?'Go on with '+photoCount(n):'Go on without photos'
+}
+let photoRun=0;
+// The colors and the cutout follow the cover, so they are worked out again when it changes.
+async function useNewPhotos(list,cover){
+ const run=++photoRun,moved=cover!==newCover;newPhotos=list;newCover=cover;paintNewPhotos();keepSentence();liveLooks();if(!moved)return;
+ newColors=null;newCut='';$('wLift').checked=false;$('wGo').disabled=Boolean(cover);if(!cover)return;
+ const colors=await Promise.all([false,true].map(dark=>photoPalette(cover,dark))).catch(()=>null),cut=await liftOff(cover).catch(()=>'');
+ if(run===photoRun){newColors=colors;newCut=cut;$('wGo').disabled=false}
+}
+const tellNew=(text,bad)=>{newLeft=bad;$('wPhotoError').textContent=bad;if(text)$('wPhotoSaid').textContent=text;paintNewPhotos()};
 $('wPhotos').onchange=async e=>{
  const list=[...e.target.files];e.target.value='';if(!list.length)return;
- $('wPhotoText').textContent='Preparing…';$('wGo').disabled=true;
- try{if(list.length>3)throw Error();const out=[];for(const f of list)out.push(await compressPhoto(f));newPhotos=out;newColors=await Promise.all([false,true].map(dark=>photoPalette(out[0],dark))).catch(()=>null);newCut=await liftOff(out[0]).catch(()=>'');$('wLift').checked=false;$('wError').textContent='';liveLooks()}
- catch{$('wError').textContent='Choose one to three JPG, PNG or WebP photos, up to 12 MB each.'}
- $('wPhotoText').textContent=newPhotos.length?newPhotos.length+(newPhotos.length>1?' photos added':' photo added'):'Add photos';$('wGo').disabled=false
+ $('wPhotoText').textContent='Preparing…';$('wGo').disabled=$('wPhotos').disabled=true;
+ const got=await takePhotos(list,newPhotos);$('wGo').disabled=false;
+ tellNew(got.added.length?photoCount(got.added.length)+' ready.':'',refusedText(got));
+ if(got.added.length)await useNewPhotos([...newPhotos,...got.added].slice(0,photoKeys.length),newCover||got.added[0])
 };
+$('wGallery').addEventListener('click',e=>{const b=e.target.closest('[data-photodo]');if(b)photoAction(b,$('wGallery'),()=>({list:newPhotos,cover:newCover}),useNewPhotos,tellNew)});
+// The sentence and its photos outlast a reload and a look at another view, in this tab, until a page is made from them.
+const sentenceKey=()=>store('pressSentence'),tabStore=()=>{try{return globalThis.sessionStorage||null}catch{return null}};
+let sentenceRun=0;
+function dropSentence(){sentenceRun++;try{tabStore()?.removeItem(sentenceKey())}catch{}}
+async function keepSentence(){
+ const run=++sentenceRun,home=tabStore();if(!home)return;const list=[...newPhotos],text=$('wIdea').value;
+ try{if(list.length)await keepPhotos(list.map(picture=>({picture})));if(run!==sentenceRun)return;
+ if(!text.trim()&&!list.length)home.removeItem(sentenceKey());else home.setItem(sentenceKey(),JSON.stringify({text,photos:list.map(u=>photoIds.get(u)).filter(Boolean),cover:photoIds.get(newCover)||''}))}catch{}
+}
+async function bringSentence(){
+ let kept;try{kept=JSON.parse(tabStore()?.getItem(sentenceKey())||'null')}catch{}
+ if(!kept||typeof kept.text!=='string')return;const run=sentenceRun;$('wIdea').value=kept.text.slice(0,900);
+ const refs=Array.isArray(kept.photos)?kept.photos.slice(0,photoKeys.length):[];if(!refs.length)return;
+ try{const {list}=await findPhotos(refs.map(picture=>({picture}))),back=list.map(p=>p.picture);if(run!==sentenceRun||newPhotos.length||$('welcome').hidden)return;const found=back.filter(Boolean);if(found.length)await useNewPhotos(found,back[refs.indexOf(kept.cover)]||found[0]);if(found.length<refs.length)tellNew('','Some photos could not be brought back. Add them again.')}catch{tellNew('','Your photos could not be brought back. Add them again.')}
+}
+// What Launchpress understood, to put right before a look is chosen.
+const paintFor=()=>{const n=looksFor.brand;$('looksTitle').textContent=n&&n.length<26?'Pick a look for '+n:'Pick a look'};
+for(const [id,key] of [['wName','brand'],['wItem','item'],['wPrice','price']])$(id).addEventListener('input',()=>{
+ if(!looksFor)return;const wrote=looksFor.headline===(headlines(looksFor)[0]||'');looksFor[key]=$(id).value.trim();if(wrote)looksFor.headline=headlines(looksFor)[0]||'';const bad=key==='price'&&($('wPrice').validity.valid===false||priceFault(looksFor));if(bad)looksFor.price='bad';
+ $('wFixNote').textContent=priceFault(looksFor)?priceHelp:'';if(looksFor.price==='')looksFor.sale=looksFor.saleEnds='';paintFor();clearTimeout(typing);typing=setTimeout(()=>{if(looksFor)paintLooks()},220)
+});
 // Shows the chosen photo, as it is or lifted off its background, in every look.
 function paintLooks(){
- const on=Boolean(newCut)&&$('wLift').checked;if(newCut)Object.assign(looksFor,{picture:on?newCut:newPhotos[0],cutouts:on?'picture':''});
+ const on=Boolean(newCut)&&$('wLift').checked,key=photoKeys[+looksFor.cover];if(newCut)Object.assign(looksFor,{[key]:on?newCut:newCover,cutouts:on?key:''});
  for(const b of $('wLooks').querySelectorAll('button')){const n=b.dataset.look;putFrame(b.querySelector('iframe'),page({...looksFor,template:n,scheme:n===looksFor.template?looksFor.scheme:''},true))}
 }
 $('wLift').onchange=()=>{if(looksFor)paintLooks()};
 $('wGo').onclick=()=>{
  const text=$('wIdea').value.trim(),d=draft(text);
  if(!d.item||text.length<4){$('wError').textContent='Tell us what you sell, for example “I make soy candles and sell them for $24”.';$('wIdea').focus();return}
+ looksFor=d;$('wName').value=d.brand;$('wItem').value=d.item;$('wPrice').value=d.price;$('wFixNote').textContent='';
  if(likeShop)Object.assign(d,{template:likeShop.template,scheme:likeShop.scheme});
  const set=newColors?.[+isDark(d.template)];if(set)Object.assign(d,set,{scheme:'Custom'});
- looksFor=d;const order=[d.template,...Object.keys(designs).filter(n=>n!==d.template)];
- $('stepOne').hidden=true;$('stepTwo').hidden=false;$('looksTitle').textContent=d.brand&&d.brand.length<26?'Pick a look for '+d.brand:'Pick a look';
+ const order=[d.template,...Object.keys(designs).filter(n=>n!==d.template)];
+ $('stepOne').hidden=true;$('stepTwo').hidden=false;paintFor();$('wLeft').textContent=newLeft?(newPhotos.length?'Your page uses '+photoCount(newPhotos.length)+'. ':'Your page has no photos yet. ')+newLeft:'';
  $('wLooks').innerHTML=order.map((n,i)=>'<button type=button data-look="'+n+'" style="--i:'+i+'"><span class=shotBox>'+frameHtml+'</span><b>'+n+(i?'':' <em>'+(set?'In your photo’s colors':likeShop?'Like '+esc(likeShop.name):'Suggested')+'</em>')+'</b><small>'+designs[n].note+'</small></button>').join('');
  $('wLiftBox').hidden=!newCut;paintLooks();
  $('welcome').scrollTop=0;$('looksTitle').focus({preventScroll:true})
 };
-$('wBack').onclick=()=>{$('stepOne').hidden=false;$('stepTwo').hidden=true;$('wLooks').innerHTML='';$('wIdea').focus()};
+$('wBack').onclick=()=>{$('stepOne').hidden=false;$('stepTwo').hidden=true;$('wLooks').innerHTML='';looksFor=null;liveLooks();$('wIdea').focus()};
 $('wLooks').onclick=async e=>{
  const b=e.target.closest('button');if(!b||!looksFor)return;
+ const bad=priceFault(looksFor);if(bad){$('wPrice').focus();return}
  const name=b.dataset.look,d={...looksFor,template:name,scheme:name===looksFor.template?looksFor.scheme:Object.keys(designs[name].sets)[0]};looksFor=null;
- await keepPhotos([d]);welcomed=true;withSamples(()=>finishWelcome(d))
+ await keepPhotos([d]);welcomed=true;dropSentence();withSamples(()=>finishWelcome(d))
 };
-$('skipWelcome').onclick=()=>withSamples(()=>{if(firstRun())finishWelcome(starter($('wIdea').value.trim()||samples[0]));else closeWelcome()});
+$('skipWelcome').onclick=async()=>{const d=firstRun()&&draft($('wIdea').value.trim()||samples[0]);if(d)await keepPhotos([d]);withSamples(()=>{if(d&&firstRun()){dropSentence();finishWelcome(d)}else closeWelcome()})};

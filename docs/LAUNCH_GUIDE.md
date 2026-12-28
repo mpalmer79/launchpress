@@ -35,6 +35,7 @@ Points are all or nothing, so the same page always gets the same score. Sample n
 ## Limits
 
 - Launchpress does not publish the page or take payments. The last step says so.
+- A page holds up to eight photos of your own, and up to eight more that belong to one product each. The cover counts as the photo of the main product.
 - Your own photos stay in this browser. On a site without R2 the cloud refuses them with a message, and a backup file keeps them. Sample photos are saved there by name, so they always work.
 - Opening a sample or the guide's photos needs a connection the first time.
 - The guide itself is in English. The words added to the page exist in seven languages.

@@ -1,7 +1,7 @@
 // The products of a shop as one list, for the launch guide. Nothing is stored twice: the first product is the main one, in the
 // fields the editor always had, the others are the lines of "More for sale", and what is said about each of them is in "About each
 // product" and "Collections", which catalog.js draws. `catalog` only adds the kind, what is included and whether it is featured.
-const mostProducts=13,mostFeatured=3,othersRoom=1900,detailsRoom=5900,groupsRoom=1200,mostGroups=6,descriptionRoom=240,groupRoom=120,nameRoom=90,mostPrice=999999.99;
+const mostProducts=13,mostFeatured=3,othersRoom=1900,detailsRoom=5900,groupsRoom=1200,mostGroups=6,descriptionRoom=240,groupRoom=120,nameRoom=90;
 const isKind=k=>productKinds.some(x=>x[0]===k);
 // The saved notes, or [] when there are none or they cannot be read. Imports are checked with the same function.
 function readCatalog(text){
@@ -37,7 +37,7 @@ function productIssues(d,p,others=[]){
  if(!name)out.push(['name','Give the product a name.']);
  else if(others.some(o=>sameName(o.name,name)))out.push(['name','You already have a product with this name.']);
  else if(['','7'].some(price=>{const back=offers({...d,others:productLine({name,price,unit:'',url:''})})[0];return !back||!sameName(back.name,name)||Boolean(back.price)!==Boolean(price)}))out.push(['name','Use a name without a price or web address in it.'])
- if(String(p.price).trim()!==''&&(!/^\d+(\.\d{1,2})?$/.test(String(p.price).trim())||+p.price>mostPrice))out.push(['price','Enter a price such as 24 or 24.50, or leave it empty.']);
+ if(String(p.price).trim()!==''&&!goodPrice(p.price))out.push(['price',priceHelp]);
  if(p.url&&!safeURL(p.url))out.push(['url','The checkout link must start with https://']);
  const was=products(d).find(x=>sameName(x.name,name));
  if(String(p.description||'').trim().length>descriptionRoom&&p.description!==was?.description)out.push(['description','Keep the description under '+descriptionRoom+' characters.']);

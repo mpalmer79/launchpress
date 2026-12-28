@@ -322,7 +322,7 @@ const layoutsFor=d=>adLayouts.filter(([id])=>id==='range'?offers(d).length||adCh
 let adOffer='';
 function aboutOffer(d,o){
  const shot=shotOf(d,o.name),https=o.url.startsWith('https');
- return {...d,sale:'',item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',choices:'',quotes:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||tell(d,'Ask for a price'),price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,cutouts:isCut(d,shot)?'picture':'',pictureB:'',pictureC:'',cover:'0'}
+ return {...d,sale:'',item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',choices:'',quotes:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||tell(d,'Ask for a price'),price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,cutouts:isCut(d,shot)?'picture':'',...Object.fromEntries(photoKeys.slice(1).map(k=>[k,''])),cover:'0'}
 }
 const adAbout=d=>{const o=offers(d).find(x=>x.name===adOffer);return o?aboutOffer(d,o):d};
 const adPicker=d=>{const list=offers(d);return list.length?'<label class=adPick>Make it about<select id=adPick data-key=pick><option value="">'+esc(d.item||'Main product')+'</option>'+list.map(o=>'<option value="'+esc(o.name)+'"'+(o.name===adOffer?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>':''};
@@ -331,13 +331,13 @@ function adModel(d,index=formatIndex){
  const [format,w,h]=formats[index],l=look(d),items=listOf(d.features),title=d.headline||d.item||tell(d,'Your offer'),list=frames(d);
  const {bg,ink,accent,soft,pop,onAccent,link:tint}=l,url=link(d),extra=offers(d),kinds=adChoices(d),priced=!items.length&&extra.length,quote=kindWords(d)[0];
  // With nothing listed as included, the list shows what else there is to buy.
- if(priced)items.push(...[{name:d.item||title,price:d.price===''?'':cost(d)},...extra].map(o=>o.name+(o.price&&', '+o.price)));
+ if(priced)items.push(...[{name:d.item||title,price:hasPrice(d)?cost(d):''},...extra].map(o=>o.name+(o.price&&', '+o.price)));
  const scenes=[{Photo:'photo',Split:'split',Headline:'headline'}[d.opening]||'photo',...(items.length&&!priced?['list']:[]),...(extra.length||kinds.length?['range']:[]),...(quote?['quote']:[]),'offer'];
  // Five scenes need more than a few seconds. The quote and the products say more than the list.
  if(scenes.length>4&&!(Number(d.seconds)>9))scenes.splice(1,1);
  const own=d.logo==='None'?'':ownLogo(d),shown=list.length?list:['data:image/svg+xml;charset=utf-8,'+encodeURIComponent(illustration(d,1000,1000))];
  // Product photos follow the main ones, and the logo stays last.
- const shots=extra.map(o=>shotOf(d,o.name)),kept=shots.filter(Boolean),tiles=extra.length?[{name:d.item||title,price:d.price===''?'':cost(d),at:0},...extra.map((o,i)=>({name:o.name,price:o.price,at:shots[i]?shown.length+kept.indexOf(shots[i]):-1}))]:kinds.length?kinds.map((x,i)=>({name:x.name,price:'',at:shown.length+i,...(x.tint?{tint:x.tint}:{})})):null;kept.push(...kinds.map(x=>x.picture));
+ const shots=extra.map(o=>shotOf(d,o.name)),kept=shots.filter(Boolean),tiles=extra.length?[{name:d.item||title,price:hasPrice(d)?cost(d):'',at:0},...extra.map((o,i)=>({name:o.name,price:o.price,at:shots[i]?shown.length+kept.indexOf(shots[i]):-1}))]:kinds.length?kinds.map((x,i)=>({name:x.name,price:'',at:shown.length+i,...(x.tint?{tint:x.tint}:{})})):null;kept.push(...kinds.map(x=>x.picture));
  const pics=[...shown,...kept],cuts=pics.flatMap((src,i)=>isCut(d,src)?[i]:[]);
  return {name:l.name,drawn:!list.length,...(cuts.length?{cuts}:{}),...(quote?{quote}:{}),...seasonModel(d,l),...saleModel(d,l),...(tiles?{tiles,...(kinds.length?{kinds:true}:{}),rangeTitle:tell(d,extra.length?'All for sale':'Choose yours'),more:tell(d,'And more')}:{}),...(own?{logo:{only:d.logo==='Only',plates:Object.fromEntries([bg,soft,accent].map(on=>[on,logoPlate(d,on)]))}}:{}),floor:mix(soft,ink,.12),format,w,h,k:{bg,ink,accent,soft,pop,onAccent,link:tint},head:l.design.head,body:l.design.body,weight:l.design.weight,caps:Boolean(l.design.caps),lh:l.name==='Poster'?1.04:1.02,
  brand:d.brand||tell(d,'Your brand'),item:d.item||title,who:d.who?tell(d,'For {}',d.who):'',title,eyebrow:title===d.item?(d.who?tell(d,'For {}',d.who):''):d.item,price:d.priceText??cost(d),cta:url?d.callout||tell(d,d.pay?'Order now':'Request yours'):'',items,included:tell(d,priced?'For sale':(sectionWords[l.name]||sectionWords.Atelier)[0]),...(priced?{priced}:{}),

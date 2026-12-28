@@ -40,7 +40,7 @@ const snapshot=(list,index)=>JSON.stringify({projects:list.map(p=>imageKeys.some
 async function tidyPhotos(){
  const scope=store('photo')+':',now=Date.now();
  const rows=await photoTx('readonly',s=>[s.getAllKeys(),s.getAll()]),keys=rows[0].result,values=rows[1].result;
- const used=(localStorage.getItem(store('press2'))||'')+(localStorage.getItem(store('pressRecovery'))||'');
+ const used=(localStorage.getItem(store('press2'))||'')+(localStorage.getItem(store('pressRecovery'))||'')+(tabStore()?.getItem(sentenceKey())||'');
  const gone=[],marks=[];
  keys.forEach((k,i)=>{
  if(!k.startsWith(scope)||k.length!==scope.length+36)return;

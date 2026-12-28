@@ -26,5 +26,5 @@ test('a product is lifted off a plain background and stands on the shop color, a
  assert.deepEqual(await page.evaluate(async()=>{const img=await loadPicture($('picture').value),c=document.createElement('canvas');c.width=c.height=100;const x=c.getContext('2d');x.drawImage(img,0,0,100,100);return [[3,3],[50,50]].map(([a,b])=>x.getImageData(a,b,1,1).data[3])}),[0,255]);
  assert.match(await page.evaluate(()=>page(fields())),/<img class=cut/);
  await page.click('#undo');await page.waitForFunction(v=>$('picture').value===v&&!$('cutouts').value,before);
- await page.setInputFiles('#uploadPhoto',await photo(page,true));await page.waitForFunction(v=>$('picture').value!==v,before);const busy=await page.inputValue('#picture');await page.click('#photoLift');await page.getByText('The background is not plain enough').waitFor();assert.equal(await page.inputValue('#picture'),busy)
+ await page.getByRole('button',{name:'Remove photo 1'}).click();await page.setInputFiles('#uploadPhoto',await photo(page,true));await page.waitForFunction(v=>$('picture').value&&$('picture').value!==v,before);const busy=await page.inputValue('#picture');await page.click('#photoLift');await page.getByText('The background is not plain enough').waitFor();assert.equal(await page.inputValue('#picture'),busy)
 });

@@ -42,7 +42,7 @@ export async function photos(request,bucket,env={}){
 }
 // Photo references in a workspace, or null if one is malformed.
 export function photoRefs(data){
- const refs=data.projects.flatMap(p=>[p.picture,p.pictureB,p.pictureC,p.logoImage,p.shotA,p.shotB,p.shotC,p.shotD,p.shotE,p.shotF,p.shotG,p.shotH]).filter(v=>typeof v==='string'&&v.startsWith('cloud:'));
+ const refs=data.projects.flatMap(p=>[p.picture,p.pictureB,p.pictureC,p.pictureD,p.pictureE,p.pictureF,p.pictureG,p.pictureH,p.logoImage,p.shotA,p.shotB,p.shotC,p.shotD,p.shotE,p.shotF,p.shotG,p.shotH]).filter(v=>typeof v==='string'&&v.startsWith('cloud:'));
  return refs.every(v=>/^cloud:[0-9a-f]{64}$/.test(v))?new Set(refs.map(v=>v.slice(6))):null
 }
 export async function listPhotos(bucket,owner){
