@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.10.1
+
+### Changed
+
+- The Launch Assistant opens from one button in every view: "Chat with our assistant", with its chat icon, in the bottom right corner. It replaces the icon on phones, the "Assistant" buttons in the bars and "Ask about this shop" in the examples.
+- It sits above the bar at the bottom of a view and inside the phone's safe area. It steps aside for the panel, windows, the phone's edit sheet and a video being saved.
+- Page previews and examples end above it, so it never covers their order buttons. On phones Edit moved to the left corner. On wide screens the promo's controls moved to the left of the video, so Save video stays free.
+
+### Fixed
+
+- The last row of the board and of the ads can be scrolled away from the bottom edge.
+
 ## 2.10.0
 
 ### Added

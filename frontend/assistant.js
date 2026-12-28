@@ -39,6 +39,13 @@ function coverCoach(on){
  else if(!on&&coachHeld){for(const [el,was] of coachHeld)el.inert=was;coachHeld=null}
  $('coach').setAttribute('role',on?'dialog':'complementary');if(on)$('coach').setAttribute('aria-modal','true');else $('coach').removeAttribute?.('aria-modal')
 }
+// One button opens it from everywhere, in the bottom right corner. It sits above the bar at the bottom of whatever is open, and goes
+// into the window of an example, because nothing outside an open window can be pressed. Style rules hide it while it would be in the way.
+function placeLauncher(){
+ const shop=$('shopView').open,home=shop?$('shopView'):document.body,b=$('coachOpen'),bar=shop?'.shopFoot':!$('welcome').hidden?'':launchOpen?'#lFoot':typeof matchMedia==='function'&&matchMedia('(max-width:860px)').matches?'#tabs':'';
+ if(b.parentNode!==home)home.append(b);
+ const high=bar&&document.querySelector(bar)?.offsetHeight;if(high)document.body.style?.setProperty('--foot',high+'px');else document.body.style?.removeProperty('--foot')
+}
 // Between the bars of whatever is open, so their buttons stay free.
 function placeCoach(){
  if(!coachOn)return;
@@ -250,11 +257,12 @@ $('coachClose').onclick=()=>closeCoach();
 document.addEventListener?.('click',e=>{
  const b=e.target.closest('[data-coach]');if(!b)return;
  if(b.dataset.coachshop)return openCoachShop(+b.dataset.coachshop,b,b.dataset.coach,true);
- if(b.id==='shopAsk')return coachOn?closeCoach():openCoachShop(shopAt,b);
+ if(b.id==='coachOpen'&&$('shopView').open)return openCoachShop(shopAt,b);
  if(coachOn&&!b.dataset.coach)return closeCoach();
  if(coachShop?.loose){coachShop=null}
  openCoach(b,b.dataset.coach)
 });
-$('shopView').addEventListener('close',()=>{if(!coachOn)return;coachShop=null;closeCoach(false);document.body.append($('coach'))});
+$('shopView').addEventListener('close',()=>{placeLauncher();if(!coachOn)return;coachShop=null;closeCoach(false);document.body.append($('coach'))});
 if(typeof matchMedia==='function')matchMedia('(min-width:1100px)').addEventListener?.('change',()=>placeCoach());
-if(typeof ResizeObserver==='function')for(const q of ['#topbar','.lTop','#lFoot','.shopBar'])new ResizeObserver(()=>{if(coachOn&&!coachHeld)placeCoach()}).observe(document.querySelector(q));
+if(typeof matchMedia==='function')matchMedia('(max-width:860px)').addEventListener?.('change',placeLauncher);
+if(typeof ResizeObserver==='function')for(const q of ['#topbar','.lTop','#lFoot','.shopBar','.shopFoot','#tabs'])new ResizeObserver(()=>{placeLauncher();if(coachOn&&!coachHeld)placeCoach()}).observe(document.querySelector(q));

@@ -8,7 +8,7 @@ const viewNow=()=>!$('welcome').hidden?'':launchOpen?'launch':'editor';
 const viewPath=()=>location.pathname+location.search+(viewNow()&&'#'+viewNow());
 // Going to work and going home are steps for the Back button. Between editor and guide the address only changes.
 function markPlace(fresh=false){
- if(coachOn)later(placeCoach);followCoach();const now=viewNow(),was=placeOf();if(was==='link'&&!fresh)return;
+ placeLauncher();if(coachOn)later(placeCoach);followCoach();const now=viewNow(),was=placeOf();if(was==='link'&&!fresh)return;
  if(now==='editor')rememberLaunch(false);
  if(typeof history==='undefined'||now===was)return;
  try{history[fresh||now&&was?'replaceState':'pushState'](null,'',viewPath())}catch{}

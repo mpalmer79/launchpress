@@ -18,7 +18,7 @@ function showShop(i,kind=shopKind){
 function sizeShop(phone){$('shopStage').classList.toggle('narrow',phone);$('shopWide').setAttribute('aria-pressed',!phone);$('shopPhone').setAttribute('aria-pressed',phone)}
 $('stories').addEventListener('click',e=>{
  const from=e.target.closest('[data-shop]');if(!from)return;
- sizeShop(false);showShop(shopButtons().findIndex(b=>b.dataset.shop===from.dataset.shop),from.dataset.show||'page');shopBack=from.closest('.matching')?from:null;$('shopView').showModal();$('shopClose').focus()
+ sizeShop(false);showShop(shopButtons().findIndex(b=>b.dataset.shop===from.dataset.shop),from.dataset.show||'page');shopBack=from.closest('.matching')?from:null;$('shopView').showModal();placeLauncher();$('shopClose').focus()
 });
 $('shopPrev').onclick=()=>showShop(shopAt-1);$('shopNext').onclick=()=>showShop(shopAt+1);
 $('shopKind').onclick=e=>{const b=e.target.closest('button');if(b)showShop(shopAt,b.dataset.show)};
