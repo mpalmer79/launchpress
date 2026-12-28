@@ -121,3 +121,16 @@ test('someone new can start from a template, and a failed one says so',async t=>
  await page.getByRole('button',{name:'Next example: '+names[1]}).click();await page.getByRole('button',{name:'Use This Template'}).click();await page.locator('#welcome').waitFor({state:'hidden'});assert.deepEqual(await page.evaluate(()=>[projects.length,projects[0].brand]),[1,names[1]]);
  await page.locator('#download').click();await page.getByText('made-up name or story').waitFor()
 });
+test('the bar at the bottom follows the order, and a look at the ads or promo leaves it alone',async t=>{
+ const page=await visit(t,{width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await explore(page,'Summit Supply Co.').click();await page.locator('#shopStage:not(.waiting) iframe').waitFor();
+ const shop=inside(page),bar=shop.locator('.bar'),boots=shop.locator('#order li',{hasText:'Ridge boots'}),plus=boots.getByRole('button',{name:'One more'}),sizes=()=>boots.locator('select').evaluateAll(all=>all.map(x=>x.value));
+ assert.match(await bar.innerText(),/\$128/);await plus.click();await plus.click();await boots.locator('select').nth(0).selectOption('42');await boots.locator('select').nth(1).selectOption('43');
+ const same=async()=>{assert.match(await bar.innerText(),/Your order \(2\) \$378/);assert.doesNotMatch(await bar.innerText(),/128/);assert.match(await shop.locator('[data-part=sum]').innerText(),/\$378/);assert.deepEqual(await sizes(),['42','43'])};
+ await same();await bar.getByText('See my order').click();await same();await shop.locator('header a.buy').evaluateAll(all=>all[0]?.click());await same();
+ for(const kind of ['Ads','Promo']){await page.locator('#shopView').getByRole('button',{name:kind,exact:true}).click();await page.waitForTimeout(200);await page.locator('#shopView').getByRole('button',{name:'Storefront',exact:true}).click();await page.locator('#shopStage:not(.waiting) iframe:visible').waitFor();await same()}
+ // The request a buyer sends says the same as the bar.
+ const body=await shop.locator('body').evaluate(()=>{const a=[...document.querySelectorAll('#order a[href^="mailto:"]')].pop();return a?decodeURIComponent(a.href):''});if(body){assert.match(body,/42/);assert.match(body,/43/);assert.match(body,/378/)}
+ const less=boots.getByRole('button',{name:'One less'});await less.click();await less.click();assert.match(await bar.innerText(),/\$128/);
+ // Another example starts with an empty basket.
+ await plus.click();await page.locator('#shopNext').click();await page.locator('#shopStage:not(.waiting) iframe').waitFor();assert.equal(await page.locator('#shopStage iframe').count(),1);assert.doesNotMatch(await inside(page).locator('.bar').innerText(),/Your order/)
+});

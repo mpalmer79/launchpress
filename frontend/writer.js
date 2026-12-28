@@ -17,11 +17,16 @@ function contacts(raw){
 }
 function parse(raw){
 const reach=contacts(raw);raw=reach.text;
+// An amount below zero is no price ("mugs - $25" has a dash, not a minus). It goes, and the price stays open instead of turning into a positive one.
+raw=raw.replace(/\s*(?:\b(?:for|at|from)\s*)?(?:(?<=\s)-[$£€¥]\s?|[$£€¥]\s?-\s?)\d[\d.,]*\d?(?=\s|[.,;!?]|$)/gi,' ').replace(/ {2,}/g,' ');
 const money=readMoney(raw);raw=money.text;
 // Greetings, introductions and dashes used as commas.
 raw=raw.replace(/^(?:hi|hello|hey)\b(?:\s+there)?[\s!,.]*/i,'').replace(/^(?:my name is|i['’]m|i am|we['’]re|we are)\b[^.!]*?(?:,|\band\b)\s+(?=(?:i|we)\s+[a-z]+\s)/i,'').replace(/^((?:my name is|i['’]m|i am)\b[^.!]*[.!]\s*)(?=\S)/i,'').replace(/\s+[-–]\s+(?=\$)/g,' ').replace(/\s+[-–]\s+/g,', ');
 let named;
-const shop=raw.match(/^(?:(?:[Mm]y|[Oo]ur)\s+(?:small\s+)?(?:business|shop|store|company|brand|studio|bakery),?\s+(?:is\s+called\s+)?)?([A-Z][\w&'’.-]*(?:\s+(?:[A-Z&][\w&'’.-]*|of|and|the))*),?\s+(?:sells|offers|makes|teaches|bakes|provides|and (?:i|we) sell)\s+/);
+// "My studio is Riverside Guitar Studio" and "Business name: Kiln & Co". Only words with a capital count, so "my shop is small" names nothing.
+const titled=raw.match(/(?:\b(?:and\s+)?(?:[Mm]y|[Oo]ur|[Tt]he)\s+(?:\w+\s+)?(?:[Bb]usiness|[Ss]hop|[Ss]tore|[Cc]ompany|[Ss]tudio|[Bb]rand|[Bb]akery)(?:['’]s)?(?:\s+[Nn]ame)?\s+is|\b(?:[Bb]usiness|[Ss]hop|[Ss]tore|[Ss]tudio|[Bb]rand)(?:\s+[Nn]ame)?:|\b(?:[Uu]nder the name|[Tt]rading as|[Dd]oing business as))\s+(?:called\s+|named\s+)?(?:["“]([^"”]+)["”]|([A-Z][\w&'’-]*(?:\s+(?:[A-Z&][\w&'’-]*|(?:of|and|the)\s+[A-Z][\w&'’-]*))*))/);
+if(titled){named=titled[1]||titled[2];raw=(raw.slice(0,titled.index)+raw.slice(titled.index+titled[0].length)).replace(/^[\s.,;]+(?:and\s+)?/i,'').replace(/\s+([.,;])/g,'$1').replace(/([.,;])\s*[.,;]+/g,'$1').trim()}
+const shop=named?null:raw.match(/^(?:(?:[Mm]y|[Oo]ur)\s+(?:small\s+)?(?:business|shop|store|company|brand|studio|bakery),?\s+(?:is\s+called\s+)?)?([A-Z][\w&'’.-]*(?:\s+(?:[A-Z&][\w&'’.-]*|of|and|the))*),?\s+(?:sells|offers|makes|teaches|bakes|provides|and (?:i|we) sell)\s+/);
 if(shop&&!/^(I|We|He|She|They|It)$/i.test(shop[1])){named=shop[1];raw='Sell '+raw.slice(shop[0].length)}
 const amount='\\$\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:\\s*(?:to|-|–)\\s*\\$\\s*[\\d,.]*\\d)?\\s*(?:(?:per |\\/|an? )?(?:month|year|mo|yr)(?:ly)?\\b|annually\\b|(each|apiece)\\b|(?:per |\\/ ?|an? )('+units+')\\b)?',lead='(?:(?:(?:prices?|rates?|they|it)\\s+)?start(?:s|ing)?\\s+(?:at|from)|(?:for|at)?\\s*(?:it[\'’]?s|it is|they[\'’]re|they are|each is|prices? (?:is|are)|only|just)|for|at|from|priced at|costs?)\\s*';
 // "Mugs for $24, bowls for $30 and plates for $18" is three products. The first leads the page and the rest are listed.
@@ -126,6 +131,12 @@ function setAside(raw,now=new Date()){
  if(choices.length)out.choices=choices.join('\n');
  return {text:text===raw?raw:text.replace(/ {2,}/g,' ').replace(/ +(?=[,.;])/g,'').replace(/,{2,}/g,',').trim(),out}
 }
+// What kind of business the sentence describes, when it leaves no doubt. Someone who teaches or visits gets the words of a service.
+function trade(d){
+ const said=[d.item,d.features].join(' '),service=isService(d);if(!service&&!adviceDigital.test(d.item||''))return {};
+ const category=adviceKindIn(d.item||'')||adviceKindIn(said);
+ return {sells:service?'services':'digital',...(service?{bizType:category==='lessons'?'creator':'service',...(d.language==='en'?{callout:voiceButton('','services')}:{})}:{}),...(category?{category}:{})}
+}
 // A complete new project from one sentence.
 function starter(raw){
  const abroad=readAbroad(raw);let first={text:raw,out:{}};if(!abroad)try{first=setAside(raw)}catch{}
@@ -135,8 +146,11 @@ function starter(raw){
  const back=s=>unbridge(s,abroad.lang);if(!/\b(?:called|sells)\b/.test(abroad.text))d.brand=plainBrand(d.brand,abroad.lang);
  for(const k of ['brand','item','who'])d[k]=back(d[k]);items=items.map(x=>capital(back(x.replace(/^with\s+/i,''))));d.others=d.others.split('\n').map(line=>{const at=line.lastIndexOf(': ');return at<0?line:back(line.slice(0,at))+line.slice(at)}).join('\n')
  }
+ // "I teach guitar, half-hour lessons for $40" sells half-hour guitar lessons, per session. The length is not an extra.
+ const long=!abroad&&items.findIndex(x=>/^(?:half[- ](?:an[- ])?hour|\d+[- ]?min(?:ute)?s?|(?:one|two)[- ]hour)\s+(?:private\s+)?(lessons|sessions|classes)$/i.test(x)&&new RegExp('\\b'+x.match(/\w+$/)[0]+'$','i').test(d.item)),length=long>=0&&typeof long==='number'?items.splice(long,1)[0]:'';
+ if(length){d.item=capital(length.replace(/\s+\w+$/,'').toLowerCase())+' '+lowerFirst(d.item);d.unit=d.unit||'per session'}
  const kind=kindOf({...d,extras:'On',features:items.join('\n')});
- const full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',music:'On',basket:'On',extras:'On',entry:'On'};
+ const full0={...d,features:items.join('\n')},full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',...trade(full0),music:'On',basket:'On',extras:'On',entry:'On'};
  return {...full,headline:headlines(full)[0]||''}
 }
 // How to buy, in one line: the page once it is online, else the checkout link, else email.
@@ -153,7 +167,7 @@ function copy(d){
  ['Social post',join(hook,hook===d.item&&!d.who?'':d.brand?t('{}, from {}.',name,d.brand):name+'.',bullets,priceLine(d)+'. '+action)],
  ['Short ad',d.brand+': '+d.item+'. '+(items[0]?items.slice(0,2).join('. ')+'. ':'')+priceLine(d)+'. '+action],
  ['Launch email',join(t('Subject: {}',(d.brand?d.brand+': ':'')+d.item),t('Hi,'),t('I have something new to share: {}.',whole),items.length?t('Here is what is included:')+'\n'+bullets:'',priceLine(d)+'. '+action,also&&t('I also sell:')+'\n'+also,t('Thank you for reading,')+'\n'+(d.aboutName||d.brand))],
- ['Message to a friend',(en?'Hi! I just put up a page for '+low+(d.who?', made for '+d.who:'')+'.':t('Hi! I just put up a page for this: {}.',whole))+' '+(d.price===''?'':(en?'It is '+priceLine(d)+'.':t('Price: {}.',priceLine(d)))+' ')+(site||d.pay&&url?t('Here is the link: {}',site||url):url?t('You can reach me at {}.',d.email):t('I will send you the link when orders open.'))+' '+t('If you know someone who would like it, please pass it on.')],
+ ['Message to a friend',(en?'Hi! I just put up a page for '+low+(d.who?', made for '+d.who:'')+'.':t('Hi! I just put up a page for this: {}.',whole))+' '+(hasPrice(d)?(en?'It is '+priceLine(d)+'.':t('Price: {}.',priceLine(d)))+' ':'')+(site||d.pay&&url?t('Here is the link: {}',site||url):url?t('You can reach me at {}.',d.email):t('I will send you the link when orders open.'))+' '+t('If you know someone who would like it, please pass it on.')],
  ['Marketplace listing',join(t('Title: {}',name),d.subhead||'',items.length?t('Included:')+'\n'+bullets:'',choicesOf(d).map(c=>c.name+': '+c.values.map(v=>v.label).join(', ')).join('\n'),d.about,t('Price: {}',priceLine(d)),also&&t('Also available:')+'\n'+also,d.delivery&&t('Delivery: {}',d.delivery),d.policy&&t('Refunds: {}',d.policy))]
  ]
 }

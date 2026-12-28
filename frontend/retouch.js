@@ -68,7 +68,7 @@ const pixels=async(src,most)=>{const img=await loadPicture(src),s=Math.min(1,mos
 async function brightPhoto(src,small){
  const {c,x,data}=await pixels(src,1440),clear=data.data.some((v,i)=>i%4===3&&v<250);if(!brighten(data.data))return '';
  x.putImageData(data,0,0);if(clear)return packClear(c,small);
- return compressPhoto(await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error()),'image/png')),...(small?[[[720,.82],[600,.72],[480,.62],[360,.55]],130000]:[]))
+ return compressPhoto(await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error()),'image/png')),...(small?[shotSteps,shotMost]:[]))
 }
 // Keeps clear areas. Safari returns PNG here, which is larger, so it may need a smaller size.
 function packClear(from,small){

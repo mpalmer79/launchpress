@@ -63,7 +63,7 @@ test('a product description is applied to that product only, and the advice move
  a=await ask(page,'Which products are missing descriptions?');assert.match(await a.innerText(),/All six products have a description/)
 });
 test('the score, list and next step follow the project, and actions open the right place',async t=>{
- const page=await visit(t,{seed:seed(shop('bloom-and-wick',{delivery:'',policy:'',email:''}))});await page.click('#coachHome');
+ const page=await visit(t,{seed:seed(shop('bloom-and-wick',{delivery:'',policy:'',email:'',shotA:''}))});await page.click('#coachHome');
  let a=await ask(page,'Create my launch checklist');await a.locator('details').evaluateAll(all=>{for(const d of all)d.open=true});
  assert.equal(await a.locator('.coTodo li').count(),26);assert.equal(await page.locator('#coachState strong').innerText(),await page.evaluate(()=>readiness({...blank(),...projects[0]}).score+'%'));
  // Straight to a field, with the caret in it. The panel stays beside it.

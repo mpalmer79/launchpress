@@ -6,7 +6,7 @@ A guide inside Launchpress that reads the open project, answers questions about 
 
 | Place | How |
 |---|---|
-| First page | "Chat with our assistant" in the top bar (on phones in a strip at the bottom), and "Ask the Launch Assistant" |
+| First page | "Chat with our assistant" in the top bar (on phones in a strip at the bottom), and the same words in the section about it |
 | Example shops | The same button in the bar, and one question with three answers on the first page |
 | Launch guide | The same button in the top bar, "Review this page" over the preview, "Check my catalog" in step 3, "Ask the assistant what is next" in step 5 |
 | Editor | The same button in the top bar (on phones in a strip above the tabs, beside Edit), "Review this page", "Ask what is next" in the Launch tab |

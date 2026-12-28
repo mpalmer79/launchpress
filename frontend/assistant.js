@@ -83,7 +83,7 @@ function coachHead(x){
 const coachButton=(go,cls='')=>'<button type=button'+(cls&&' class="'+cls+'"')+' data-do=\''+esc(JSON.stringify(go))+'\'>'+coachIcon(coachPaths[go.do]||coachPaths.step)+'<span>'+esc(go.label)+'</span></button>';
 // An example cannot be edited, so only what works there is offered.
 const coachCan=(x,go)=>go&&(!x.example||['ask','examples','start'].includes(go.do));
-const coachThumb=(x,at)=>{const p=x.list[at];return p?productArt(x.d,at||p.photo?p:{...p,photo:photoSource(x.d)}):''};
+const coachThumb=(x,at)=>{const p=x.list[at];return p?productArt(x.d,at||p.photo?p:{...p,photo:photoSource(x.d),cut:isCut(x.d,photoSource(x.d))}):''};
 const coachTask=(x,m)=>'<li'+(m.done?' class=ok':'')+'><i aria-hidden=true>'+(m.done?coachIcon(launchIcons.check):'')+'</i><div><b>'+esc(m.label)+(m.done?'<span class=hide>, done</span>':'')+'</b>'+(m.done||!m.why?'':'<small>'+esc(m.why)+'</small>')+(!m.done&&coachCan(x,m.go)?coachButton(m.go,'link'):'')+'</div>'+(m.done?'':'<em>+'+m.points+'</em>')+'</li>';
 function coachLive(x,b){
  if(!x.r||!b)return '';

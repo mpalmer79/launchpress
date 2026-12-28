@@ -2,8 +2,29 @@
 
 ## 2.10.1
 
+### Added
+
+- **Up to eight photos**, in the first sentence, the launch guide and the editor. Each shows as a thumbnail at once. Choose the cover, change the order, replace or remove one. It works the same in all three places, with a mouse, a finger or a keyboard.
+- A file that cannot be used is named with the reason: not a JPG, PNG or WebP, over 12 MB, damaged, already there, or no room. The others are still added, and the button says how many photos go on.
+- The sentence and its photos survive a reload in the same tab until a page is made from them.
+- "Pick a look" shows the business name, product and price Launchpress understood, to put right before a page is made.
+- A notice board scene for lessons and services, in place of the market stall and the parcel.
+- A short explanation of what is saved in this browser, backed up, in the private cloud, downloaded and online.
+
+### Fixed
+
+- Choosing one more photo in the editor deleted the photos already there. Four photos in the first sentence were all refused.
+- The readiness score and the assistant said the main product had no photo while its cover photo was on the page. They now use the same picture the page shows. Products with a photo of their own keep it, and the guide offers photos you already added.
+- A negative price reached the page and the launch week. One rule now holds everywhere: empty means "Price on request", 0 is a price, and anything else must be a number up to 999,999.99 with at most two decimals. Sale prices, other products and choices are checked too. A page with a price that breaks the rule cannot be downloaded.
+- The bar at the bottom of a phone showed the price of the main product while something else was in the basket, and its button added the main product without being asked. It now shows the number of items and the total of the order.
+- Looking at the ads or the promo of an example shop emptied its basket.
+- A guitar teacher was offered candle photos. Without a clear category, the guide suggests a mix.
+- "My business is ...", "Business name: ...", "under the name ..." and "trading as ..." are understood.
+
 ### Changed
 
+- Amounts in Orders say that they count paid orders, and how many unpaid ones are not in them.
+- On phones the page's name has its own line in the editor, and the buttons beside it are larger.
 - The assistant's button says "Chat with our assistant" everywhere, also on phones, where it was only an icon. It looks the same on the first page, in the launch guide, in the editor and beside the example shops.
 - It no longer floats over the page. It has its own place in each bar, and on phones a strip at the bottom, where the editor's Edit button joins it. On small laptops and tablets the editor's tabs move to a second row to make room.
 

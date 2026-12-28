@@ -45,11 +45,11 @@ function months(rows,now=new Date()){
 }
 function paintOverview(rows){
  const {list,undated}=months(rows),now=list[5],before=list[4],top=Math.max(...list.map(m=>m.cents)),paid=rows.filter(counted).length,other=rows.filter(o=>['Paid','Delivered'].includes(o.state)).length-paid;
- $('collectedNote').textContent=paid?paid+(paid===1?' order, ':' orders, ')+cash(totals(rows)/100/paid)+' average':'No paid orders yet';if(other)$('collectedNote').textContent+='. '+other+' in another currency not counted';
+ $('collectedNote').textContent=paid?paid+(paid===1?' paid order, ':' paid orders, ')+cash(totals(rows)/100/paid)+' average':'No paid orders yet';if(other)$('collectedNote').textContent+='. '+other+' in another currency not counted';
  $('monthTotal').textContent=cash(now.cents/100);
- $('monthNote').textContent=before.cents?cash(before.cents/100)+' in '+monthName(before.key,'long'):now.count+(now.count===1?' order':' orders');
+ $('monthNote').textContent=before.cents?cash(before.cents/100)+' in '+monthName(before.key,'long'):now.count+(now.count===1?' paid order':' paid orders');const open=rows.filter(o=>o.state==='New').length;if(open)$('monthNote').textContent+='. '+open+' unpaid not counted';
  $('chart').hidden=!top;
- paint($('chart'),'<figcaption>Collected by month</figcaption><div class=bars>'+list.map(m=>'<div><span>'+(m.cents?cash(m.cents/100).replace(/\.00$/,''):'')+'</span><i style="height:'+(m.cents?Math.max(3,Math.round(m.cents/top*96)):0)+'px"></i><small>'+monthName(m.key,'short')+'</small></div>').join('')+'</div>'+(undated?'<small>'+undated+' older order(s) have no readable date. Edit them to add one.</small>':''))
+ paint($('chart'),'<figcaption>Paid orders by month</figcaption><div class=bars>'+list.map(m=>'<div><span>'+(m.cents?cash(m.cents/100).replace(/\.00$/,''):'')+'</span><i style="height:'+(m.cents?Math.max(3,Math.round(m.cents/top*96)):0)+'px"></i><small>'+monthName(m.key,'short')+'</small></div>').join('')+'</div>'+(undated?'<small>'+undated+' older order(s) have no readable date. Edit them to add one.</small>':''))
 }
 function paintSales(){
  const rows=ordersForProject(),groups=customers(rows),q=$('queryOrders').value.trim().toLowerCase(),filter=$('filterOrders').value;
@@ -134,7 +134,7 @@ $('formBody').addEventListener('input',e=>{
 });
 $('newOrder').onclick=()=>{
  const d=fields(),today=dayText(new Date());
- modal('Record order','<p>One payment or invoice. Never enter card or bank details.</p>'+(basketItems(d).length?'<label>Paste an order email <span class=opt>optional</span><textarea id=pasted rows=3 placeholder="I would like to order: …"></textarea></label><small id=pastedNote role=status></small>':'')+orderFields({name:'',email:'',item:d.item,amount:onSale(d)?d.sale:d.price,currency:d.currency,ref:nextRef(ordersForProject()),day:today}),'Save as pending',rows=>{
+ modal('Record order','<p>One payment or invoice. Never enter card or bank details.</p>'+(basketItems(d).length?'<label>Paste an order email <span class=opt>optional</span><textarea id=pasted rows=3 placeholder="I would like to order: …"></textarea></label><small id=pastedNote role=status></small>':'')+orderFields({name:'',email:'',item:d.item,amount:onSale(d)?d.sale:hasPrice(d)?d.price:'',currency:d.currency,ref:nextRef(ordersForProject()),day:today}),'Save as pending',rows=>{
  const {day,...o}=readOrder(rows),t=day&&day!==today?new Date(day+'T12:00'):new Date();
  return [{...o,date:t.toLocaleString(),at:t.toISOString(),changed:stamp(),brand:d.brand,url:'',state:'Pending',currency:d.currency},...rows]
  })

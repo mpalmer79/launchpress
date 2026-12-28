@@ -17,9 +17,9 @@ const readinessPlan=[
   ['hero','A main picture',7,'photos',d=>frames(d).length>0]]},
  {key:'products',step:3,name:'Product catalog',items:[
   ['product','At least one product',6,'products',(d,list)=>list.length>0],
-  ['prices','A price on every product',6,'products',(d,list)=>list.length>0&&list.every(p=>p.price!==''||p.priceText)],
+  ['prices','A price on every product',6,'products',(d,list)=>list.length>0&&list.every(p=>goodPrice(p.price)||p.priceText)],
   ['described','A description on every product',5,'products',(d,list)=>list.length>0&&list.every(p=>p.description)],
-  ['photos','A photo of every product, up to eight',6,'products',(d,list)=>list.length>0&&list.filter(p=>p.photo).length>=Math.min(list.length,shotKeys.length)],
+  ['photos','A photo of every product, up to eight',6,'products',(d,list)=>list.length>0&&list.filter(p=>pictureOf(d,p)).length>=Math.min(list.length,shotKeys.length)],
   ['featured','One featured product',3,'products',(d,list)=>list.some(p=>p.featured)],
   ['own','Products of your own instead of the samples',4,'products',(d,list)=>list.length>0&&!list.some(p=>isSampleProduct(p.name))]]},
  {key:'storefront',step:4,name:'Storefront configuration',items:[

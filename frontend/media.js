@@ -7,10 +7,12 @@ if(!samplesDone){
  const file=document.createElement('script'),done=()=>{if(typeof photos!=='undefined')samplePhotos=photos;samplesDone=true;for(const fn of sampleQueue.splice(0))fn()};
  file.onload=file.onerror=done;file.src=document.body.dataset.samples;document.head.append(file)
 }
-const photoKeys=['picture','pictureB','pictureC'];
+// The gallery of a page: up to eight photos, in order, without gaps. `cover` says which one leads.
+const photoKeys=['picture','pictureB','pictureC','pictureD','pictureE','pictureF','pictureG','pictureH'];
 // Every field that holds a picture, for storage and cloud copies. The worker keeps the same list in samplePhotos.mjs.
 const shotKeys=['shotA','shotB','shotC','shotD','shotE','shotF','shotG','shotH'];
 const imageKeys=[...photoKeys,'logoImage',...shotKeys];
+const shotSteps=[[720,.82],[600,.72],[480,.62],[360,.55]],shotMost=130000;
 const validPhoto=v=>typeof v==='string'&&v.length<=650000&&/^data:image\/(webp|jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(v);
 function group(d){
  if(d.media==='custom')return photoKeys.map(k=>d[k]).filter(validPhoto);
@@ -40,15 +42,19 @@ function chooseMedia(value){
 function showMedia(d){
  const items=group(d),cur=photoSource(d);
  paint($('tiles'),samplePhotos.slice(0,3).map((src,i)=>'<button title="'+photoList[i]+'" aria-pressed="'+(d.media!=='custom'&&items.includes(src))+'" data-photo="'+i+'"><img src="'+src+'" alt="'+photoList[i]+'"></button>').join('')+'<button data-photo="art" aria-pressed="'+!cur+'">Drawing</button>'+(d.picture?'<button data-photo="custom" aria-pressed="'+(d.media==='custom')+'">Mine</button>':''));
- $('coverArea').hidden=items.length<2;
- paint($('covers'),items.map((src,i)=>'<button data-index="'+i+'" aria-pressed="'+(src===cur)+'"><img alt="Use photo '+(i+1)+' as cover" src="'+src+'"></button>').join(''));
- $('clearPhoto').hidden=!d.picture;paintRetouch(d)
+ const mine=d.media==='custom',own=galleryOf(d);$('coverArea').hidden=items.length<(mine?1:2);$('layoutBox').hidden=items.length<2;
+ paint($('covers'),mine?photoBoard(items,cur):items.map((src,i)=>'<button data-index="'+i+'" aria-pressed="'+(src===cur)+'"><img alt="Use photo '+(i+1)+' as cover" src="'+src+'"></button>').join(''));
+ $('photoRoom').textContent=roomText(own.filter(u=>!sampleNameOf(u)).length);$('uploadPhoto').disabled=$('uploadPhoto').busy||own.filter(u=>!sampleNameOf(u)).length>=photoKeys.length;
+ $('clearPhoto').hidden=!own.length;paintRetouch(d)
 }
 $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)chooseMedia(b.dataset.photo)};
-$('covers').onclick=e=>{const b=e.target.closest('button');if(b){$('cover').value=b.dataset.index;$('cover').dispatchEvent(new Event('input'))}};
+$('covers').onclick=e=>{const b=e.target.closest('button[data-index]');if(b){$('cover').value=b.dataset.index;$('cover').dispatchEvent(new Event('input'))}};
+// Why a file cannot be used, in words that follow its name.
+const photoTypes=['image/jpeg','image/png','image/webp'],photoWhy={type:'is not a JPG, PNG or WebP photo',size:'is larger than 12 MB',open:'could not be opened, so it may be damaged',fit:'could not be made small enough',same:'is already here',room:'did not fit, because there is room for eight'};
+const photoFault=f=>!photoTypes.includes(f.type)?'type':f.size>12000000?'size':'';
 async function compressPhoto(f,steps=[[1440,.84],[1200,.73],[960,.64],[800,.55]],most=360000){
- if(f.size>12000000||!['image/jpeg','image/png','image/webp'].includes(f.type))throw Error();
- const img=await createImageBitmap(f),c=document.createElement('canvas');
+ const bad=photoFault(f);if(bad)throw Error(bad);
+ const img=await createImageBitmap(f).catch(()=>{throw Error('open')}),c=document.createElement('canvas');
  try{
  for(const [dim,q] of steps){
  const scale=Math.min(1,dim/Math.max(img.width,img.height));
@@ -58,23 +64,75 @@ async function compressPhoto(f,steps=[[1440,.84],[1200,.73],[960,.64],[800,.55]]
  if(!url.startsWith('data:image/webp')){x.globalCompositeOperation='destination-over';x.fillStyle='#ffffff';x.fillRect(0,0,c.width,c.height);url=c.toDataURL('image/jpeg',q)}
  if(validPhoto(url)&&url.length<most)return url
  }
- throw Error()
+ throw Error('fit')
  }finally{img.close()}
 }
+// Photos after the third are kept a little smaller, so that a full gallery still fits in storage, a backup and an exported page.
+const laterSteps=[[1280,.8],[1080,.72],[900,.62],[720,.55]],laterMost=240000,photoFrom=new Map(),photoId=f=>[f.name,f.size,f.lastModified].join('|');
+const galleryOf=d=>photoKeys.map(k=>d[k]).filter(validPhoto);
+const coverOf=d=>{const list=galleryOf(d);return list[d.media==='custom'?+d.cover||0:0]||list[0]||''};
+// The fields that hold a gallery. What was lifted off its background stays marked when the order changes.
+function galleryFields(d,list,cover=coverOf(d)){
+ const cut=new Set([...cutKeys(d)].map(k=>d[k]));
+ return {media:list.length?'custom':'auto',cover:String(Math.max(0,list.indexOf(cover))),...Object.fromEntries(photoKeys.map((k,i)=>[k,list[i]||''])),cutouts:[...[...cutKeys(d)].filter(k=>!photoKeys.includes(k)),...photoKeys.filter((k,i)=>list[i]&&cut.has(list[i]))].join()}
+}
+// Takes every photo that can be used and names each file that was left out. It never touches the photos already there.
+async function takePhotos(files,have=[]){
+ const added=[],refused=[];
+ for(const f of files)try{
+ const at=have.length+added.length,bad=photoFault(f)||([...have,...added].some(u=>photoFrom.get(u)===photoId(f))?'same':at>=photoKeys.length?'room':'');if(bad)throw Error(bad);
+ const url=await (at<3?compressPhoto(f):compressPhoto(f,laterSteps,laterMost));if(have.includes(url)||added.includes(url))throw Error('same');
+ photoFrom.set(url,photoId(f));added.push(url)
+ }catch(e){refused.push({name:String(f.name||'This file').slice(0,60),why:photoWhy[e.message]||photoWhy.open})}
+ return {added,refused}
+}
+const photoCount=n=>n+(n===1?' photo':' photos');
+const roomText=n=>(n>=photoKeys.length?'All eight places are used. Remove or replace a photo to use another.':n?photoCount(n)+' added. Room for '+(photoKeys.length-n)+' more.':'Up to eight photos.')+' JPG, PNG or WebP, up to 12 MB each.';
+// What was not added, by name. Empty when everything was.
+const refusedText=({added,refused})=>!refused.length?'':(added.length?photoCount(added.length)+' added, ':'')+(added.length?photoCount(refused.length)+' not. ':'Not added. ')+refused.slice(0,5).map(r=>'“'+r.name+'” '+r.why+'.').join(' ')+(refused.length>5?' And '+(refused.length-5)+' more.':'');
+// The same thumbnails and buttons wherever there is a gallery: choose the cover, move, replace, remove.
+const photoPaths={back:'M15 5l-7 7 7 7',on:'M9 5l7 7-7 7',swap:'M4 9h14l-4-4M20 15H6l4 4',remove:'M6 6l12 12M18 6L6 18'};
+function photoBoard(list,cover){
+ const act=(what,i,label,off)=>'<button type=button data-photodo='+what+' data-at='+i+' data-key="g'+what+i+'" aria-label="'+label+'" title="'+label+'"'+(off?' disabled':'')+'><svg class=ic viewBox="0 0 24 24" aria-hidden=true><path d="'+photoPaths[what]+'"/></svg></button>';
+ return '<ul class=photoBoard>'+list.map((src,i)=>{const n=i+1,lead=src===cover;return '<li'+(lead?' class=lead':'')+'><button type=button class=photoPick data-photodo=cover data-at='+i+' data-key="gcover'+i+'" aria-pressed='+lead+' aria-label="'+(lead?'Photo '+n+' is the cover':'Use photo '+n+' as cover')+'"><img alt="" src="'+src+'">'+(lead?'<em>Cover</em>':'')+'</button><span class=photoDoes>'+act('back',i,'Move photo '+n+' earlier',!i)+act('on',i,'Move photo '+n+' later',n===list.length)+act('swap',i,'Replace photo '+n)+act('remove',i,'Remove photo '+n)+'</span></li>'}).join('')+'</ul>'
+}
+let photoPicker=null;
+const askPhoto=()=>new Promise(done=>{photoPicker=document.createElement('input');photoPicker.type='file';photoPicker.accept=photoTypes.join();photoPicker.onchange=()=>done(photoPicker.files[0]);photoPicker.click()});
+// Runs one of those buttons. `read` gives {list,cover}, `write` stores them, `tell` says what happened.
+async function photoAction(b,home,read,write,tell){
+ const what=b.dataset.photodo,i=+b.dataset.at,{list,cover}=read(),src=list[i],next=[...list];let lead=cover,to=i,text='',bad='';if(!src)return;
+ if(what==='cover'){lead=src;text='Photo '+(i+1)+' is the cover now.'}
+ else if(what==='remove'){next.splice(i,1);if(src===cover)lead=next[0]||'';to=Math.min(i,next.length-1);text='Photo '+(i+1)+' removed.'}
+ else if(what==='swap'){
+ const file=await askPhoto();if(!file)return;tell('Preparing your photo…','');
+ const got=await takePhotos([file],list.filter(u=>u!==src));if(!got.added.length)return tell('',refusedText(got)+' Your photos are unchanged.');
+ await keepPhotos([{picture:got.added[0]}]);
+ const now=read(),at=now.list.indexOf(src);if(at<0)return tell('','Your photos changed meanwhile, so nothing was replaced.');
+ next.splice(0,next.length,...now.list);next[at]=got.added[0];lead=now.cover===src?got.added[0]:now.cover;text='Photo '+(at+1)+' replaced.'
+ }else{to=i+(what==='on'?1:-1);if(to<0||to>=next.length)return;next.splice(to,0,...next.splice(i,1));text='Photo '+(i+1)+' moved to place '+(to+1)+'.'}
+ write(next,lead);tell(text,bad);const back=k=>home.querySelector('[data-key="g'+k+to+'"]');[back(what),back('cover')].find(x=>x&&!x.disabled)?.focus({preventScroll:true})
+}
+const writeGallery=(list,cover)=>putFields(galleryFields(fields(),list,cover));
+const readGallery=()=>{const d=fields();return {list:galleryOf(d),cover:coverOf(d)}};
+// Adds to the open page. Sample photos make room for the seller's own, and that is said. Nothing else is ever replaced.
+async function addGallery(files,tell){
+ const at=active,own=()=>galleryOf(fields()).filter(u=>!sampleNameOf(u)),got=await takePhotos(files,own());
+ if(got.added.length)await keepPhotos(got.added.map(picture=>({picture})));
+ if(active!==at)return;
+ if(got.added.length){const d=fields(),mine=own(),lent=galleryOf(d).length>mine.length,cover=mine.includes(coverOf(d))?coverOf(d):mine[0]||got.added[0];$('layout').value='gallery';putFields(galleryFields(d,[...mine,...got.added].slice(0,photoKeys.length),cover));tell(photoCount(got.added.length)+' added.'+(lent?' The sample photos made room for your own.':''),refusedText(got))}
+ else tell('',refusedText(got))
+}
+const tellPhotos=(text,bad)=>{$('photoError').textContent=bad;if(text)$('status').textContent=text};
 $('uploadPhoto').onchange=async e=>{
- const files=Array.from(e.target.files),idx=active;if(!files.length)return;
- try{
- if(files.length>3)throw Error();
- const pictures=[];e.target.disabled=true;
- for(const file of files)pictures.push(await compressPhoto(file));
- await keepPhotos([Object.fromEntries(photoKeys.map((k,i)=>[k,pictures[i]]))]);
- if(active!==idx)return;
- photoKeys.forEach((k,i)=>$(k).value=pictures[i]||'');markCut(photoKeys,false);
- $('layout').value='gallery';chooseMedia('custom')
- }catch{$('status').textContent='Select one to three JPG, PNG or WebP photos up to 12 MB each.'}
- finally{e.target.disabled=false;e.target.value=''}
+ const el=e.target,files=Array.from(el.files);el.value='';if(!files.length)return;
+ el.busy=el.disabled=true;tellPhotos('Preparing '+photoCount(files.length)+'…','');
+ try{await addGallery(files,tellPhotos)}finally{el.busy=false;el.disabled=readGallery().list.filter(u=>!sampleNameOf(u)).length>=photoKeys.length}
 };
-$('clearPhoto').onclick=()=>{photoKeys.forEach(k=>$(k).value='');markCut(photoKeys,false);$('layout').value='gallery';chooseMedia('auto')};
+$('covers').addEventListener('click',e=>{const b=e.target.closest('[data-photodo]');if(b)photoAction(b,$('covers'),readGallery,writeGallery,tellPhotos)});
+$('clearPhoto').onclick=()=>{const n=galleryOf(fields()).length;$('layout').value='gallery';writeGallery([],'');tellPhotos(photoCount(n)+' removed. Undo brings them back.','')};
+// The photo of a product: its own, or for the main product the cover of the gallery, which is what the page shows there.
+const mainPicture=d=>d.media==='custom'?photoSource(d):'';
+const pictureOf=(d,p)=>p.photo||(sameName(p.name,d.item)?mainPicture(d):'');
 const formats=[['Square',1080,1080],['Portrait',1080,1350],['Story',1080,1920],['Landscape',1920,1080]];
 let formatIndex=0;
 function poster(d,index=formatIndex){

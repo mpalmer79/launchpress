@@ -4,6 +4,8 @@ The production build through Cloudflare came later, with its own tests. See [WOR
 
 Versions 2.3.0 to 2.8.0 added 16 unit tests and 22 browser tests for the first page, its example shops and the shop on a page. See `stories.test.mjs` and `catalog.test.mjs` in `tests/` and `tests/e2e/`. Version 2.9.0 added tests for the launch guide, in `guide.test.mjs` and `tests/e2e/launch-*.test.mjs`. The numbers below are from 2.2.0. Version 2.10.0 added 16 unit tests and 8 browser tests for the Launch Assistant, in `assistant.test.mjs`: every question and wording, typing mistakes, unknown questions, the three example shops, one project never showing in another, markup as text, changes only after a yes, Undo, places to go, phones, accessibility and no requests to anyone.
 
+Version 2.10.1 added 13 unit tests in `release.test.mjs` and 8 browser tests, in `tests/e2e/photos.test.mjs` and `stories.test.mjs`: photos, prices, the order bar, the example basket and service businesses. 12 of the 13 unit tests fail on 2.10.0. The other one checks that the assistant is never in a downloaded page.
+
 Run on 27 December 2026, on Linux with Node 22 and Chromium. GitHub Actions repeats them on every pull request, with Firefox, Safari's engine and Windows as well.
 
 | Check | Command | Result |

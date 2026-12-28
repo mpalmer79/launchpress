@@ -1,5 +1,7 @@
 // The shop out in the world: drawn scenes that hold the real flyer, sign, cards and sticker.
-const scenes=[['street','Street poster'],['stall','Market stall'],['parcel','Packed parcel']];
+const scenes=[['street','Street poster'],['stall','Market stall'],['parcel','Packed parcel']],serviceScenes=[['street','Street poster'],['board','Notice board']];
+// Lessons and visits are not sold from a stall or packed in a box.
+const scenesFor=d=>isService(d)||d.sells==='services'?serviceScenes:scenes;
 function drawScene(canvas,id,d,paper,art){
  const w=canvas.width=1600,h=canvas.height=1200,c=canvas.getContext('2d'),l=look(d);
  const piece=k=>{const p=document.createElement('canvas');paper(p,k);return p};
@@ -25,6 +27,20 @@ function drawScene(canvas,id,d,paper,art){
  // The wet street gives the poster back, broken into soft strips.
  c.save();c.beginPath();c.rect(0,ground+14,w,h);c.clip();c.globalAlpha=.42;for(let i=0;i<150;i++){const v=i*2,from=poster.height*(1-v/330);if(from<0)break;c.globalAlpha=.42*(1-i/150);c.drawImage(poster,0,Math.max(0,from-14),poster.width,14,x-6-i*.12+Math.sin(i*.21)*(1+i*.035),ground+14+v,a+12+i*.24,2.6)}c.restore();
  glow(w/2,ground+40,560,mix(l.accent,'#ffffff',.3),'38');
+ return
+ }
+ if(id==='board'){
+ const wood=mix('#9a6b41',l.accent,.08);c.fillStyle=fade(0,0,w,h,mix(l.soft,'#ffffff',.45),mix(l.soft,'#6d5a48',.18));c.fillRect(0,0,w,h);
+ shade(60,30,'#0000004d');rect(70,60,1460,1080,wood,10);flat();rect(70,60,1460,10,'#ffffff30',5);rect(110,100,1380,1000,'#c99a66');
+ // Cork: fixed specks, so the picture never changes by itself.
+ for(let i=0;i<2600;i++){const x=112+(i*7919)%1372,y=102+(i*104729)%992;rect(x,y,2+i%4,2+i%3,i%3?'#8a5c3338':'#f0cfa24d')}
+ c.fillStyle=fade(110,100,110,190,'#00000040','#00000000');c.fillRect(110,100,1380,90);glow(420,200,900,'#ffffff','38');
+ const pin=(x,y,color)=>{shade(10,8,'#00000073');c.beginPath();c.arc(x,y,15,0,7);c.fillStyle=color;c.fill();flat();c.beginPath();c.arc(x-5,y-5,5,0,7);c.fillStyle='#ffffff8c';c.fill()};
+ const flyer=piece('flyer');lay(flyer,520,610,610,-.02);pin(520,610-305*flyer.height/flyer.width+34,l.accent);
+ // The shop's own photo or drawing, as a print with a white edge.
+ const s=Math.min(art.width,art.height),print=document.createElement('canvas');print.width=440;print.height=500;const p=print.getContext('2d');p.fillStyle='#ffffff';p.fillRect(0,0,440,500);p.drawImage(art,(art.width-s)/2,(art.height-s)/2,s,s,24,24,392,392);
+ lay(print,1150,390,400,.05);pin(1150,186,l.pop);
+ lay(piece('card'),1080,800,430,-.04);pin(1080,700,l.pop);lay(piece('cardback'),1260,965,400,.06);pin(1262,870,l.accent);
  return
  }
  if(id==='stall'){
@@ -60,7 +76,7 @@ async function sceneTools(d){
  const src=photoSource(d),[paper,art]=await Promise.all([printTools(d),loadPicture(src||svgUrl(illustration(d)))]);
  return (canvas,id)=>drawScene(canvas,id,d,paper,art)
 }
-const scenesHtml=()=>'<div class=printHead><div><h2>Out in the world</h2><p>Drawn scenes with your real designs in them. Good for a post, or to see how it could look.</p></div></div><div class=sceneGrid>'+scenes.map(([id,label])=>'<figure><canvas data-world='+id+' role=img aria-label="'+label+'"></canvas><figcaption><b>'+label+'</b><button type=button data-saveworld='+id+' aria-label="Save '+label+'">Save PNG</button></figcaption></figure>').join('')+'</div>';
+const scenesHtml=d=>'<div class=printHead><div><h2>Out in the world</h2><p>Drawn scenes with your real designs in them. Good for a post, or to see how it could look.</p></div></div><div class=sceneGrid>'+scenesFor(d).map(([id,label])=>'<figure><canvas data-world='+id+' role=img aria-label="'+label+'"></canvas><figcaption><b>'+label+'</b><button type=button data-saveworld='+id+' aria-label="Save '+label+'">Save PNG</button></figcaption></figure>').join('')+'</div>';
 $('stage').addEventListener('click',async e=>{
  const b=e.target.closest('[data-saveworld]');if(!b)return;const d=fields(),c=document.createElement('canvas');b.disabled=true;
  try{(await sceneTools(d))(c,b.dataset.saveworld);download(slug(d.brand)+'-'+b.dataset.saveworld+'.png',await png(c),'image/png')}

@@ -64,7 +64,7 @@ They are built for the phone in your buyer's hand.
 ![Four finished shops on phones: honey, sneakers, leather bags and boots](docs/screenshots/readme-phones.jpg)
 
 - **Click any text to change it**, right on the page.
-- **28 product drawings** stand in until you have photos. With your own photos, one tap improves the light or lifts the product off a plain background, on your device.
+- **28 product drawings** stand in until you have photos. Add up to eight of your own, choose the cover and put them in order. One tap improves the light or lifts the product off a plain background, on your device.
 - **One file.** A page downloads as a single HTML file that works offline and can go on any web host.
 
 ## Orders without a shop system

@@ -71,7 +71,7 @@ function adviceContext(d,{place='home',example='',asked={},turn=0}={}){
  if(!d)return {d:null,list:[],r:null,place,example,asked,turn,kind:asked.kind||'',about:adviceKinds[asked.kind]||null,sells:'physical',form:adviceForms.physical,name:'your shop'};
  const list=products(d),kind=d.category||adviceKindIn(adviceWordsOf(d))||'',sells=adviceSells(d,list);
  return {d,list,r:readiness(d),place,example,asked,turn,kind,about:adviceKinds[kind]||null,sells,form:adviceForms[sells]||adviceForms.physical,name:d.brand||'Your shop',
- bare:list.filter(p=>!p.description),dark:list.filter(p=>!p.photo),free:list.filter(p=>p.price===''&&!p.priceText)}
+ bare:list.filter(p=>!p.description),dark:list.filter(p=>!pictureOf(d,p)),free:list.filter(p=>!goodPrice(p.price)&&!p.priceText)}
 }
 // Small pieces answers are made of.
 const adviceNames=(list,most=3)=>{const n=list.map(p=>p.name||p);return n.length>most?n.slice(0,most-1).join(', ')+' and '+(n.length-most+1)+' more':n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):n[0]||''};
@@ -91,11 +91,8 @@ function adviceGo(x,m){
  return weak?goProduct(x.list.indexOf(weak),label):m.id==='products.product'?{do:'add',label}:m.id==='products.featured'?{do:'step',at:3,label}:m.step===5&&m.field!=='email'&&m.field!=='photos'?{do:'step',at:5,label}:goField(m.field,label)
 }
 const adviceTask=(x,m,done=false)=>({id:m.id,label:m.label,why:adviceWhy[m.id]||'',points:m.points,done,go:done?null:adviceGo(x,m)});
-// The main picture stands in for the main product on the page, but it is not a photo of that product alone.
-const adviceLent=x=>x.dark.length===1&&x.dark[0]===x.list[0]&&frames(x.d).length>0;
 // What is missing, said about this project instead of in general.
 function adviceGap(x,m){
- if(m.id==='products.photos'&&adviceLent(x))return 'your main product has no photo of its own';
  const many=(list,verb)=>list.length===x.list.length&&list.length>1?'none of your products '+verb[0]:adviceCount(list.length,'product')+' '+(list.length===1?verb[1]:verb[2]);
  return {'business.name':'it needs a name of its own','business.audience':'it does not say who it is for','business.story':'your story is missing','brand.tagline':'there is no tagline','brand.hero':'there is no main picture','products.product':'there are no products yet','products.prices':many(x.free,['has a price','needs a price','need prices']),'products.described':many(x.bare,['has a description','needs a description','need descriptions']),'products.photos':many(x.dark,['has a photo','needs a photo','need photos']),'products.featured':'no product is featured','products.own':'some products are still samples','storefront.subhead':'the headline has no line under it','storefront.button':'the order button has no words of its own','storefront.included':'it does not say what is included','storefront.question':'no buyer question is answered','storefront.delivery':'your delivery information is missing','storefront.refunds':'your refund policy is missing','launch.order':'there is no way to order','launch.ownPhotos':'some photos are samples','launch.read':'you have not confirmed the last read','launch.tested':'the downloaded page is not tested'}[m.id]||m.label.toLowerCase()+' is not set'
 }
@@ -180,8 +177,8 @@ const adviceAnswers={
 
  catalog(x){
  if(!x.list.length)return adviceNoGoods(x);
- const weak=x.list.filter(p=>adviceHoles(p).length),groups=groupsOf(x.list);
- return [say_p(adviceCount(x.list.length,'product')[0].toUpperCase()+adviceCount(x.list.length,'product').slice(1)+(groups.length?' in '+adviceCount(groups.length,'collection'):'')+'. '+(weak.length?capital(adviceCount(weak.length,'product'))+(weak.length===1?' still needs':' still need')+' something.':'Every product has a price, a photo and a description.')),{t:'found',items:[found(!x.free.length,x.free.length?'No price: '+adviceNames(x.free):'Every product has a price',x.free.length?goProduct(x.list.indexOf(x.free[0]),'Add a price'):null),found(!x.bare.length,x.bare.length?'No description: '+adviceNames(x.bare):'Every product is described',goAsk('undescribed','See them')),found(!x.dark.length,x.dark.length?'No photo: '+adviceNames(x.dark):'Every product has a photo',goAsk('unpictured','See them')),found(x.list.some(p=>p.featured),x.list.some(p=>p.featured)?'Featured: '+adviceNames(x.list.filter(p=>p.featured)):'No product is featured',goAsk('featured','Choose one')),found(groups.length||x.list.length<4,groups.length?'Collections: '+adviceNames(groups):x.list.length<4?'Few enough to need no collections':'No collections yet. With '+x.list.length+' products they help people find their way.',goAsk('collections','Suggest some'))]},weak.length?goods(x,weak.slice(0,4),p=>'Needs '+adviceNames(adviceHoles(p))):goods(x,x.list.slice(0,4),p=>p.group||'Complete'),x.about&&say_list([x.about.pair],'A range that works together'),say_acts({do:'step',at:3,label:'Open product catalog'},x.bare.length>0&&goAsk('describe'))]
+ const weak=x.list.filter(p=>adviceHoles(p,x).length),groups=groupsOf(x.list);
+ return [say_p(adviceCount(x.list.length,'product')[0].toUpperCase()+adviceCount(x.list.length,'product').slice(1)+(groups.length?' in '+adviceCount(groups.length,'collection'):'')+'. '+(weak.length?capital(adviceCount(weak.length,'product'))+(weak.length===1?' still needs':' still need')+' something.':'Every product has a price, a photo and a description.')),{t:'found',items:[found(!x.free.length,x.free.length?'No price: '+adviceNames(x.free):'Every product has a price',x.free.length?goProduct(x.list.indexOf(x.free[0]),'Add a price'):null),found(!x.bare.length,x.bare.length?'No description: '+adviceNames(x.bare):'Every product is described',goAsk('undescribed','See them')),found(!x.dark.length,x.dark.length?'No photo: '+adviceNames(x.dark):'Every product has a photo',goAsk('unpictured','See them')),found(x.list.some(p=>p.featured),x.list.some(p=>p.featured)?'Featured: '+adviceNames(x.list.filter(p=>p.featured)):'No product is featured',goAsk('featured','Choose one')),found(groups.length||x.list.length<4,groups.length?'Collections: '+adviceNames(groups):x.list.length<4?'Few enough to need no collections':'No collections yet. With '+x.list.length+' products they help people find their way.',goAsk('collections','Suggest some'))]},weak.length?goods(x,weak.slice(0,4),p=>'Needs '+adviceNames(adviceHoles(p,x))):goods(x,x.list.slice(0,4),p=>p.group||'Complete'),x.about&&say_list([x.about.pair],'A range that works together'),say_acts({do:'step',at:3,label:'Open product catalog'},x.bare.length>0&&goAsk('describe'))]
  },
  undescribed(x){
  if(!x.list.length)return adviceNoGoods(x);
@@ -190,8 +187,8 @@ const adviceAnswers={
  },
  unpictured(x){
  if(!x.list.length)return adviceNoGoods(x);
- const lent=x.list.filter(p=>sampleNameOf(p.photo)),room=shotKeys.length;
- return [say_p(x.dark.length?capital(adviceCount(x.dark.length,'product'))+(x.dark.length===1?' has':' have')+' no photo. A drawing stands in for now.'+(x.list.length>room?' There is room for '+room+' product photos, so start with the ones you sell most.':''):'Every product has a photo.'+(lent.length?' '+capital(adviceCount(lent.length,'photo'))+(lent.length===1?' is a sample':' are samples')+', so buyers would not see your own work.':'')),adviceLent(x)&&say_note('On the page your main picture stands in for it. A photo of the product alone also shows in the shop, the order form and the price sign.'),goods(x,x.dark.length?x.dark:lent.length?lent:x.list.slice(0,4),p=>x.dark.includes(p)?'No photo':lent.includes(p)?'Sample photo':'Has a photo'),x.about&&say_list(x.about.shots,'Pictures worth taking for '+x.about.noun),x.dark.length>0&&say_acts(goProduct(x.list.indexOf(x.dark[0]),'Add a product photo'))]
+ const lent=x.list.filter(p=>sampleNameOf(pictureOf(x.d,p))),room=shotKeys.length;
+ return [say_p(x.dark.length?capital(adviceCount(x.dark.length,'product'))+(x.dark.length===1?' has':' have')+' no photo. A drawing stands in for now.'+(x.list.length>room?' There is room for '+room+' product photos, so start with the ones you sell most.':''):'Every product has a photo.'+(lent.length?' '+capital(adviceCount(lent.length,'photo'))+(lent.length===1?' is a sample':' are samples')+', so buyers would not see your own work.':'')),x.list[0]&&!x.list[0].photo&&pictureOf(x.d,x.list[0])&&say_note('Your cover photo is the photo of “'+x.list[0].name+'”. You do not need to add it again. A picture of it alone is only for when you want another one there.'),goods(x,x.dark.length?x.dark:lent.length?lent:x.list.slice(0,4),p=>x.dark.includes(p)?'No photo':lent.includes(p)?'Sample photo':'Has a photo'),x.about&&say_list(x.about.shots,'Pictures worth taking for '+x.about.noun),x.dark.length>0&&say_acts(goProduct(x.list.indexOf(x.dark[0]),'Add a product photo'))]
  },
  describe(x){
  if(!x.list.length)return adviceNoGoods(x);
@@ -199,7 +196,7 @@ const adviceAnswers={
  return [say_p(p.description?'“'+p.name+'” has a description. Here is a version with its facts worked in:':'A first draft for “'+p.name+'”, made only from what your project says:'),...adviceDescribe(x,p),x.list.length>1&&say_note('For another product, use its name in your question, or ask for another one.')]
  },
  product(x){
- const p=x.list[x.asked.product],at=x.asked.product,holes=adviceHoles(p);
+ const p=x.list[x.asked.product],at=x.asked.product,holes=adviceHoles(p,x);
  return [say_p('“'+p.name+'”'+(holes.length?' still needs '+adviceNames(holes)+'.':' has a price, a photo and a description.')),goods(x,[p],priceOf(x.d,p,at)),{t:'found',items:[found(p.description,p.description||'No description yet',goProduct(at,'Add product description')),found(p.facts,p.facts?'Facts: '+linesOf(p.facts).slice(0,3).join(', '):'No facts, such as size or material',goProduct(at,'Edit product')),found(p.choices,p.choices?'Choices: '+linesOf(p.choices).join('; '):'No choices. That is fine if there is only one kind.')]},...adviceDescribe(x,p)]
  },
  collections(x){
@@ -216,8 +213,8 @@ const adviceAnswers={
  },
  gaps(x){
  if(!x.list.length)return adviceNoGoods(x);
- const weak=x.list.filter(p=>adviceHoles(p).length),soft=x.list.filter(p=>!p.facts&&!adviceHoles(p).length);
- return [say_p(weak.length?capital(adviceCount(weak.length,'product'))+' of '+x.list.length+(weak.length===1?' is':' are')+' incomplete:':'No product is missing a price, a photo or a description.'),weak.length>0&&goods(x,weak,p=>'Needs '+adviceNames(adviceHoles(p))),soft.length>0&&say_p(adviceNames(soft)+(soft.length===1?' has':' have')+' no facts yet.'+(x.about?' Buyers of '+x.about.noun+' often ask about '+adviceNames(x.about.facts)+'.':'')),say_acts(weak.length>0&&goProduct(x.list.indexOf(weak[0]),'Edit “'+weak[0].name+'”'),!weak.length&&soft.length>0&&goProduct(x.list.indexOf(soft[0]),'Edit “'+soft[0].name+'”'))]
+ const weak=x.list.filter(p=>adviceHoles(p,x).length),soft=x.list.filter(p=>!p.facts&&!adviceHoles(p,x).length);
+ return [say_p(weak.length?capital(adviceCount(weak.length,'product'))+' of '+x.list.length+(weak.length===1?' is':' are')+' incomplete:':'No product is missing a price, a photo or a description.'),weak.length>0&&goods(x,weak,p=>'Needs '+adviceNames(adviceHoles(p,x))),soft.length>0&&say_p(adviceNames(soft)+(soft.length===1?' has':' have')+' no facts yet.'+(x.about?' Buyers of '+x.about.noun+' often ask about '+adviceNames(x.about.facts)+'.':'')),say_acts(weak.length>0&&goProduct(x.list.indexOf(weak[0]),'Edit “'+weak[0].name+'”'),!weak.length&&soft.length>0&&goProduct(x.list.indexOf(soft[0]),'Edit “'+soft[0].name+'”'))]
  },
  photos(x){
  return [say_p('Daylight near a window, a plain ground, and the phone held steady will do.'),say_list(x.about?x.about.shots:['in use, to show its size','one detail close up','on a plain ground','everything that is included'],x.about?'Four pictures for '+x.about.noun:'Four pictures to take'),say_list(x.form.tips,'For '+x.form.name),say_note('In the editor, Photo studio can improve the light and lift a product off its background, on your device.'),x.dark?.length>0&&goods(x,x.dark.slice(0,4),'No photo yet'),x.d&&say_acts(x.dark.length>0?goProduct(x.list.indexOf(x.dark[0]),'Add a product photo'):goField('photos','Choose a main picture'))]
@@ -240,7 +237,7 @@ const adviceAnswers={
  },
  featured(x){
  if(!x.list.length)return adviceNoGoods(x);
- const on=x.list.filter(p=>p.featured),rank=p=>(p.photo?2:0)+(p.description?2:0)+(p.price!==''||p.priceText?1:0)+(p.facts?1:0)+(p===x.list[0]?1:0),pick=[...x.list].filter(p=>!p.featured).sort((a,b)=>rank(b)-rank(a))[0],why=pick&&[pick===x.list[0]&&'it is your main product',pick.photo&&'it has a photo',pick.description&&'it is described',(pick.price!==''||pick.priceText)&&'its price is clear'].filter(Boolean);
+ const on=x.list.filter(p=>p.featured),rank=p=>(pictureOf(x.d,p)?2:0)+(p.description?2:0)+(goodPrice(p.price)||p.priceText?1:0)+(p.facts?1:0)+(p===x.list[0]?1:0),pick=[...x.list].filter(p=>!p.featured).sort((a,b)=>rank(b)-rank(a))[0],why=pick&&[pick===x.list[0]&&'it is your main product',pictureOf(x.d,pick)&&'it has a photo',pick.description&&'it is described',(goodPrice(pick.price)||pick.priceText)&&'its price is clear'].filter(Boolean);
  return [say_p(on.length?'You feature '+adviceNames(on)+'. Up to three are possible, one or two are clearer.':'Nothing is featured yet, so every product looks equally important.'),pick&&on.length<mostFeatured&&say_p('I would feature “'+pick.name+'”'+(why.length?', because '+adviceNames(why):', once it has a photo and a description')+'. I cannot see your sales. If something else sells better, choose that.'),pick&&goods(x,[pick],'Suggested'),x.about&&say_list([x.about.pair],'An approach for '+x.about.noun),pick&&on.length<mostFeatured&&(hasCatalog(x.d)?{t:'offer',id:'feature-'+pick.name,label:'Feature “'+pick.name+'”',feature:pick.name,was:on.length?'nothing. '+adviceNames(on)+' stay featured':'nothing. No product is featured now'}:say_acts({do:'step',at:3,label:'Add featured product'}))]
  },
  seo(x){
@@ -266,7 +263,7 @@ const adviceAnswers={
  announce(x){
  if(!x.d||!x.d.item)return adviceNoGoods(x);
  const d=x.d,p=x.list[x.asked.product],texts=copy(d),mail=texts.find(t=>t[0]==='Launch email')?.[1],one=p&&['New at '+x.name+': '+p.name+'.',p.description,[priceOf(d,p,x.asked.product)+'.',orderLine(d)].join(' ')].filter(Boolean).join('\n\n');
- return [say_p(p?'An announcement for “'+p.name+'”, from its own description:':'An announcement for your shop, as an email. Every fact in it comes from your project.'),{t:'copy',title:p?'Announcement':'Launch email',edit:true,options:[one,mail,texts[0][1]].filter(Boolean),rows:9},say_list(['Send it to people who asked to hear from you.','Put the one thing you want them to do at the end.','Read it aloud once before you send it.'],'Before you send it'),d.price===''&&say_note('Your main product has no price, so the text says “Price on request”.')]
+ return [say_p(p?'An announcement for “'+p.name+'”, from its own description:':'An announcement for your shop, as an email. Every fact in it comes from your project.'),{t:'copy',title:p?'Announcement':'Launch email',edit:true,options:[one,mail,texts[0][1]].filter(Boolean),rows:9},say_list(['Send it to people who asked to hear from you.','Put the one thing you want them to do at the end.','Read it aloud once before you send it.'],'Before you send it'),!hasPrice(d)&&say_note('Your main product has no price, so the text says “Price on request”.')]
  },
  campaign(x){
  const d=x.d,k=x.about,main=x.list[0]?.name||'your main product',group=x.d&&groupsOf(x.list)[0];
@@ -327,7 +324,7 @@ const adviceAnswers={
 };
 // Questions that make no sense without a project.
 const adviceNeeds=new Set(['basics','brand','catalog','undescribed','unpictured','describe','product','collections','gaps','store','featured','ready','next','low','checklist']);
-const adviceHoles=p=>[p.price===''&&!p.priceText&&'a price',!p.description&&'a description',!p.photo&&'a photo'].filter(Boolean);
+const adviceHoles=(p,x)=>[!goodPrice(p.price)&&!p.priceText&&'a price',!p.description&&'a description',x.dark.includes(p)&&'a photo'].filter(Boolean);
 const adviceNoGoods=x=>[say_p(x.d?'There are no products in this project yet, so there is nothing to work with. One is enough to start.':'You have no project yet.'),say_acts(x.d?{do:'add',label:'Add a product'}:{do:'start',label:'Start My Launch'})];
 const advicePalette=(d,scheme,name)=>{const l=look({...d,scheme,accentB:name==='Yours now'?d.accentB:''});return {name,scheme,colors:[l.bg,l.ink,l.accent,l.soft,l.pop],head:l.design.head,weight:l.design.weight}};
 const adviceBrandCard=x=>({...advicePalette(x.d,x.d.scheme,'Yours now'),t:'brand',name:x.name,line:x.d.headline});

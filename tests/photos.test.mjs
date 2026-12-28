@@ -94,7 +94,7 @@ test('several projects with large photos save, load on another device and back u
  assert.ok(!JSON.stringify(b.run('projects')).includes('cloud:'),'the browser copy keeps its photos');
  const c=await s.page();await c.el.cloudButton.onclick();await c.el.readCloud.onclick();
  assert.match(c.el.cloudInfo.textContent,/^Loaded/);
- assert.deepEqual(JSON.parse(JSON.stringify(c.run('projects.flatMap(p=>photoKeys.map(k=>p[k]))'))),urls);
+ assert.deepEqual(JSON.parse(JSON.stringify(c.run('projects.flatMap(p=>photoKeys.map(k=>p[k]).filter(Boolean))'))),urls);
  assert.ok(c.run('page(projects[active])').includes(urls[3]));
  c.run('download=(name,text)=>{saved=text};var saved');c.el.backup.onclick();
  const backup=c.run('saved');assert.ok(backup.includes(urls[5])&&!backup.includes('cloud:'));

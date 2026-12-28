@@ -109,6 +109,8 @@ per bunch|por ramo|le bouquet|pro Bund|a mazzo|por ramo|per bos
 per slice|por porción|la part|pro Stück|a fetta|por fatia|per punt
 per portion|por ración|la portion|pro Portion|a porzione|por porção|per portie
 per kg|por kilo|le kilo|pro Kilo|al chilo|por quilo|per kilo
+See my order|Ver mi pedido|Voir ma commande|Bestellung ansehen|Vedi il mio ordine|Ver o meu pedido|Bekijk mijn bestelling
+How does it work?|¿Cómo funciona?|Comment ça se passe ?|Wie läuft es ab?|Come funziona?|Como funciona?|Hoe werkt het?
 Your order|Tu pedido|Votre commande|Deine Bestellung|Il tuo ordine|O seu pedido|Je bestelling
 One less: {}|Uno menos: {}|Un de moins : {}|Eins weniger: {}|Uno in meno: {}|Menos um: {}|Eén minder: {}
 How many: {}|Cantidad: {}|Quantité : {}|Anzahl: {}|Quantità: {}|Quantidade: {}|Aantal: {}
