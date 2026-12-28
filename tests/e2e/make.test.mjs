@@ -197,7 +197,7 @@ test('on a phone the promo comes before its settings, plays when tapped, and Edi
  const page=await visit(t,{width:390,height:844});await make(page,idea+' Email hi@ember.example',0,false);await page.click('#motion');await page.waitForFunction(()=>!document.querySelector('#playMovie').disabled);
  const [movie,options]=await page.evaluate(()=>[document.querySelector('.movie').getBoundingClientRect().bottom,$('promoOptions').getBoundingClientRect().top]);assert.ok(movie<=options);
  await page.click('.movie');assert.equal(await page.textContent('#playMovie'),'Pause');await page.click('.movie');assert.equal(await page.textContent('#playMovie'),'Play');
- await page.click('#web');const edit=await page.locator('#openSheet').boundingBox(),order=await page.frameLocator('#device iframe').locator('.bar .buy').boundingBox();assert.ok(edit.y+edit.height<=order.y);
+ await page.click('#web');const edit=await page.locator('#openSheet').boundingBox(),order=await page.frameLocator('#device iframe').locator('.bar .buy').boundingBox();assert.ok(edit.y+edit.height<=order.y||edit.y>=order.y+order.height);
 });
 test('the last section of a Grid page reaches the same right edge as the rest',async t=>{
  const page=await visit(t),html=await page.evaluate(()=>page({...defaults,...starter('Dog walking at $18 per visit called Second Lap. Includes fresh water and a photo update. Email hi@lap.example'),template:'Grid',scheme:''}));

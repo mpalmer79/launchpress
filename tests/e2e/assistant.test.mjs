@@ -97,6 +97,33 @@ test('beside the guide it covers no button, and a phone gets the whole screen an
  await page.goBack();await page.locator(coach).waitFor({state:'hidden'});assert.equal((await at(page)).view,'editor');assert.equal(await page.evaluate(()=>$('shell').inert),false);
  await page.click('#coachPocket');const a=await ask(page,'Is my call to action clear?');await a.getByRole('button',{name:'Set the order button'}).or(a.getByRole('button',{name:/Write a closing line/})).first().click();await page.locator(coach).waitFor({state:'hidden'});assert.match((await at(page)).focus,/callout|closing/)
 });
+test('the button says what it does and covers nothing, on any screen',async t=>{
+ const page=await visit(t);await page.waitForFunction(()=>samplesDone);
+ // Both sides of every width where the bars change.
+ const sizes=[[320,568],[390,844],[560,900],[561,900],[860,1000],[861,700],[981,700],[1100,800],[1270,720],[1271,720],[1381,768],[1501,900],[1561,900],[1721,900],[1921,1000]];
+ const look=async(place,wide,small=wide)=>{for(const [width,height] of sizes){
+ await page.setViewportSize({width,height});const id=width>860?wide:small;
+ const found=await page.evaluate(id=>{
+ // Only the part that shows counts: a page scrolled behind the edge of its box is under nothing.
+ const box=e=>{let {left,right,top,bottom}=e.getBoundingClientRect();if(getComputedStyle(e).position!=='fixed')for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement)if(getComputedStyle(p).overflowY!=='visible'){const r=p.getBoundingClientRect(),y=r.top+p.clientTop,x=r.left+p.clientLeft;top=Math.max(top,y);bottom=Math.min(bottom,y+p.clientHeight);left=Math.max(left,x);right=Math.min(right,x+p.clientWidth)}return {left,right,top,bottom}};
+ const meet=(x,y)=>{const a=box(x),b=box(y);return Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1};
+ const b=$(id),r=b.getBoundingClientRect(),label=b.querySelector('span').getBoundingClientRect(),open=$('shopView').open?$('shopView'):launchOpen?$('launch'):!$('welcome').hidden?$('welcome'):$('shell'),bar=b.closest('.wtop,.lTop,.shopBar,#topbar');
+ const seen=(from,q)=>[...from.querySelectorAll(q)].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().width>2),row=bar?[...seen(bar,'button,select,summary'),...(bar.id==='topbar'?seen($('tabs'),'button'):[])]:[];
+ // Under a bar that stays in place the page may pass. Everything else has to keep clear.
+ const others=(bar?.matches('.wtop')?seen(bar,'button'):seen(open,'button,a,select,input,textarea,summary,h1,h2,iframe')).filter(e=>e!==b&&!e.contains(b));
+ return {text:b.innerText.trim(),shown:label.width>100&&label.height<30,inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,tall:r.height>=44,round:parseFloat(getComputedStyle(b).borderTopLeftRadius)>=r.height/2,icon:b.querySelector('.ic use').getAttribute('href'),covers:others.filter(e=>meet(e,b)).map(e=>e.id||e.className||e.tagName),crossed:row.flatMap((x,i)=>row.slice(i+1).filter(y=>meet(x,y)).map(y=>x.id+' and '+y.id))}},id);
+ assert.deepEqual(found,{text:'Chat with our assistant',shown:true,inside:true,tall:true,round:true,icon:'#i-coach',covers:[],crossed:[]},width+' '+place);await page.click('#'+id,{trial:true});await fits(page)
+ }};
+ await look('first page','coachHome');
+ // On phones it has a strip of its own under the page, so nothing passes below it.
+ await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>$('coachHome').getBoundingClientRect().top>=$('welcome').clientHeight));
+ await page.evaluate(()=>shopButtons()[0].click());await look('example','shopAsk');await page.click('#shopCopy');await page.waitForFunction(()=>viewNow()==='editor');
+ await page.evaluate(()=>resumeLaunch(3));await look('guide','coachLaunch');await page.click('#lExit');
+ for(const tab of ['web','board','ads','motion','plan','manage']){await page.click('#'+tab);await look(tab,'coachEditor','coachPocket')}
+ // The menu opens over the second row of tabs, and Edit still opens its sheet.
+ for(const width of [861,1270,1271]){await page.setViewportSize({width,height:800});await page.click('#more summary');for(const b of ['#launchButton','#cloudButton','#removeProject'])await page.click(b,{trial:true});await page.click('#more summary')}
+ await page.setViewportSize({width:390,height:844});await page.click('#web');await page.click('#openSheet');assert.ok(!await page.locator('#coachPocket').isVisible());await page.click('#closeSheet');await page.click('#coachPocket');await page.locator(coach).waitFor()
+});
 test('a page in the earlier design is read, and keeps its exact look',async t=>{
  const page=await visit(t,{seed:{press2:JSON.stringify(old.workspace)}});await page.waitForFunction(()=>samplesDone);await page.evaluate(()=>closeWelcome());
  const was=await page.evaluate(()=>page(fields()));await page.click('#coachEditor');for(const q of ['Review my brand','Recommend a color palette','Organize my product collections','Which product should I feature?','Am I ready to launch?'])await ask(page,q);assert.equal(await page.evaluate(()=>page(fields())),was)

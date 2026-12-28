@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.10.1
+
+### Changed
+
+- The assistant's button says "Chat with our assistant" everywhere, also on phones, where it was only an icon. It looks the same on the first page, in the launch guide, in the editor and beside the example shops.
+- It no longer floats over the page. It has its own place in each bar, and on phones a strip at the bottom, where the editor's Edit button joins it. On small laptops and tablets the editor's tabs move to a second row to make room.
+
 ## 2.10.0
 
 ### Added
