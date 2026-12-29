@@ -210,6 +210,6 @@ const adviceFacts={
  money:'Launchpress never handles money. Buyers pay through your own checkout link, or you agree on payment by email.',
  law:'I cannot give legal or tax advice. The rules depend on where you and your buyers are, so ask a local adviser or your chamber of commerce.',
  numbers:'I have no market data, so I cannot predict sales, demand or income, and I will not guess.',
- self:'I am a built-in guide, not a generative AI. I match your question to topics I know, read your open project and follow fixed rules. The same question about the same project gets the same answer.',
+ self:'I am a built-in guide, not a generative AI. I work out what you ask, look up what I know, do the sums and put drafts together from your own facts, all with written rules. I remember this conversation until you start a new one, and I can misread an unusual question.',
  privacy:'I work inside this page. Your project and this chat are not sent anywhere by me, and the chat is gone when you switch projects or reload.'
 };

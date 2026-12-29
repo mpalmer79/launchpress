@@ -97,7 +97,7 @@ function adviceSells(d,list){
 function adviceContext(d,{place='home',example='',asked={},turn=0}={}){
  if(!d)return {d:null,list:[],r:null,place,example,asked,turn,kind:asked.kind||'',about:adviceKinds[asked.kind]||null,sells:'physical',form:adviceForms.physical,name:'your shop'};
  const list=products(d),kind=d.category||adviceKindIn(adviceWordsOf(d))||'',sells=adviceSells(d,list);
- return {d,list,r:readiness(d),place,example,asked,turn,kind,about:adviceKinds[kind]||null,sells,form:adviceForms[sells]||adviceForms.physical,name:d.brand||'Your shop',
+ return {d,list,r:readiness(d),place,example,asked,turn,kind,about:adviceKinds[kind]||null,sells,form:adviceForms[sells]||adviceForms.physical,name:d.brand||(briefOf(d)?'Your page':'Your shop'),
  bare:list.filter(p=>!p.description),dark:list.filter(p=>!pictureOf(d,p)),free:list.filter(p=>!goodPrice(p.price)&&!p.priceText)}
 }
 // Small pieces answers are made of.
@@ -373,7 +373,7 @@ const adviceAnswers={
 
  tour(x){return [say_p('Launchpress turns an idea into a storefront page, with ads, a promo video and a launch week that match it.'),{t:'list',title:'',number:true,items:['Describe your business, or type one sentence.','Pick a style and make it yours.','Add products with photos, prices and choices.','Fill in ordering, delivery and refunds.','Check your readiness, download, and put the page online.']},say_note(adviceFacts.online+' '+adviceFacts.money+' You can build a whole page without an account.'),say_acts(x.d?{do:'resume',label:'Resume My Launch'}:{do:'start',label:'Start My Launch'},{do:'examples',label:'Explore example storefronts'})]},
  examples(){return [say_p('Three fictional shops, each made with Launchpress. Look through them, or copy one as a starting point. Ask me the same question inside each and compare the answers.'),{t:'shops'},say_acts({do:'examples',label:'Explore example storefronts'})]},
- abilities(){return [say_p('I read your open project and answer questions about it. '+adviceQuestions.filter(q=>q.area!=='Small talk').length+' topics so far:'),{t:'topics'},say_note(adviceFacts.self)]},
+ abilities(){return [say_p('I read your open project, answer questions about it and about starting a small business, work out prices and profit, and write drafts you can edit. Some questions about your project:'),{t:'topics'},say_note(adviceFacts.self)]},
  ai(){return [say_p(adviceFacts.self),say_note(adviceFacts.privacy)]},
  privacy(){return [say_p(adviceFacts.privacy),say_list(['Your projects are saved in this browser.','They go to the private cloud only when you sign in and save there yourself.','Orders, customers and private files never appear on your page, in ads or in my answers.'])]},
  cloud(){return [say_p('Your work is saved in this browser as you go. Two copies protect it:'),say_list(['“Back up everything” makes a file with all pages and photos. It also holds order records, so keep it private.','The private cloud keeps a copy in your account, for your other devices. It is optional.']),say_acts({do:'backup',label:'Back up everything'},{do:'cloud',label:'Open private cloud'})]},
@@ -437,7 +437,15 @@ function adviceParts(text,list){
  }
  return out.slice(0,3)
 }
-function adviseOne(text,d,{said='',place='home',example='',last=null,key='',product=-1,kind='',turn:from}={}){
+// Answers were first written for shops. For a page about work they say services, clients and page. Quoted words and drafts stay as they are.
+const workWords=[[/\bA photo of a product\b/g,'A photo of your work'],[/\bproducts and services\b/g,'services'],[/\bproduct photos?\b/g,m=>m.endsWith('s')?'photos of your work':'photo of your work'],[/\bproduct catalog\b/g,'list of services'],[/\bstorefronts?\b/g,m=>m.endsWith('s')?'pages':'page'],[/\bStorefront\b/g,'Page'],[/\b(your|Your|the|The|a|A) shop\b/g,'$1 page'],[/\bproducts\b/g,'services'],[/\bProducts\b/g,'Services'],[/\bproduct\b/g,'service'],[/\bProduct\b/g,'Service'],[/\bbuyers\b/g,'clients'],[/\bBuyers\b/g,'Clients'],[/\bbuyer\b/g,'client'],[/\bBuyer\b/g,'Client'],[/\bway to order\b/g,'way to reach you'],[/\bshoppers\b/g,'visitors']];
+const forWork=text=>String(text).split(/(“[^”]*”|‘[^’]*’)/).map((s,i)=>i%2?s:workWords.reduce((t,[rule,to])=>t.replace(rule,to),s)).join('');
+function inWorkWords(a,d){
+ if(!d||!sellsWork(d))return a;const each=o=>typeof o==='string'?forWork(o):o&&typeof o==='object'?{...o,...Object.fromEntries(['text','why','label','title','note'].filter(k=>typeof o[k]==='string').map(k=>[k,forWork(o[k])])),...(o.act&&typeof o.act==='object'?{act:each(o.act)}:{}),...(o.go&&typeof o.go==='object'?{go:each(o.go)}:{})}:o;
+ return {...a,blocks:a.blocks.map(b=>['draft','copy'].includes(b.t)?b:{...each(b),...(Array.isArray(b.items)?{items:b.items.map(each)}:{})})}
+}
+const adviseOne=(text,d,more)=>inWorkWords(adviseShop(text,d,more),d);
+function adviseShop(text,d,{said='',place='home',example='',last=null,key='',product=-1,kind='',turn:from}={}){
  const list=d?products(d):[],heard=key?{key,sure:1,product,kind,near:[]}:adviceUnderstand(text,list);
  let turn=from||0;
  if(heard.key==='more'){if(last&&adviceAnswers[last.key]){heard.key=last.key;heard.product=last.key==='describe'?-1:last.product;heard.kind=last.kind;turn=last.turn+1}else heard.key='abilities'}

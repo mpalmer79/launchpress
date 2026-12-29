@@ -19,7 +19,7 @@ const launchPhotosOf=c=>[...new Set([...c.gallery,c.photo,...c.products.map(p=>p
 async function loadSamples(names){const urls=new Map();await Promise.all([...new Set(names)].map(n=>samplePhoto(n).then(u=>urls.set(n,u),()=>{})));return urls}
 const galleryPatch=(c,urls)=>{const [a='',b='']=c.gallery.map(n=>urls.get(n)).filter(Boolean),main=a||urls.get(c.photo)||'';return main?{media:'custom',cover:'0',picture:main,pictureB:b}:{}};
 // The closest category, also before one is picked: from the words, or from what is sold. Null when nothing says so.
-const closestKind=d=>categoryOf(d.category)||categoryOf(adviceKindIn([d.item,d.brand,d.others,d.about].join(' ')))||(d.sells==='services'?categoryOf('lessons'):null);
+const closestKind=d=>briefOf(d)?categoryOf(d.category):categoryOf(d.category)||categoryOf(adviceKindIn([d.item,d.brand,d.others,d.about].join(' ')))||(d.sells==='services'?categoryOf('lessons'):null);
 function sampleLaunch(c,urls){
  const s=styleOf(c.style),{features:_,...words}=c.sample,d={...launchBase(),...stylePatch(s),...words,bizType:c.type,sells:c.sells,category:c.key,voice:s.voice,callout:voiceButton(s.voice,c.sells),...galleryPatch(c,urls),sampleBusiness:c.key};
  return {...d,...writeProducts(d,sampleList(c,urls))}

@@ -29,15 +29,23 @@ A score shows how far you are and what would help next. It counts what you fille
 
 In a hurry? One sentence still does the whole thing.
 
+## Say what you do, in your own words
+
+Lessons, repairs, a shop, a practice, or three things at once. When a sentence holds several kinds of work, Launchpress shows what it understood and lets you put it right before it makes a page.
+
+![The question before the designs, with three kinds of work and three ways to show them](docs/screenshots/confirm-desktop.jpg)
+
+How it reads a sentence, and where it stops, is in [docs/UNDERSTANDING.md](docs/UNDERSTANDING.md).
+
 ## Ask what your shop still needs
 
-The Launch Assistant reads the project you have open. Ask whether you are ready, which products need words, or how to promote a candle shop, and it answers from what is really there, then takes you to the right field. Suggestions are drafts: nothing changes until you confirm it.
+The Launch Assistant follows a conversation: ask for a headline, then make it warmer. Ask what four lessons cost with 10% off, then what is left after costs. It reads the project you have open. Ask whether you are ready, which products need words, or how to promote a candle shop, and it answers from what is really there, then takes you to the right field. Suggestions are drafts: nothing changes until you confirm it.
 
 ![The Launch Assistant beside the editor, with a readiness score, product pictures and a tagline to confirm](docs/screenshots/assistant-desktop.jpg)
 
 ![The assistant on a phone](docs/screenshots/assistant-phone.jpg)
 
-It is a built-in guide with fixed rules, not a generative AI. Nothing you ask leaves your browser. What it understands and where it stops is in [docs/ASSISTANT.md](docs/ASSISTANT.md).
+It is a built-in guide with fixed rules, not a generative AI. Nothing you ask leaves your browser. What it understands and where it stops is in [docs/ASSISTANT.md](docs/ASSISTANT.md), and how often it is right in [docs/ASSISTANT_EVALUATION.md](docs/ASSISTANT_EVALUATION.md).
 
 ## Three example shops to walk around in
 

@@ -70,7 +70,9 @@ const kinds=[
  ['board',/\b((cutting|chopping|serving|charcuterie|cheese|bread) boards?|wood(en)? (spoons?|bowls?|boards?|utensils?)|woodwork\w*|wood turning)\b/i,'Put something good on it.','Fieldbook','Forest','Wooden board',true]
 ];
 // The product decides, and an ebook about bread is a book. Contents only help when the product says nothing.
-const kindOf=d=>kinds.find(k=>k[0]===d.artKind)||d.extras==='On'&&kinds.find(k=>k[6]&&k[1].test(d.item||''))||(/\b(e-?books?|workbooks?|cookbooks?|zines?|novels?)\b/i.test(d.item||'')&&kinds.find(k=>k[0]==='book'))||kinds.find(k=>!k[6]&&k[1].test(d.item||''))||kinds.find(k=>!k[6]&&k[1].test(d.features||''))||(d.language&&d.language!=='en'?kindAbroad(d.item||'')||kindAbroad(d.features||''):undefined);
+const kindOf=d=>kinds.find(k=>k[0]===d.artKind)||(briefOf(d)?briefKind(d):wordKind(d));
+// Without a brief, the first word that is known decides.
+const wordKind=d=>d.extras==='On'&&kinds.find(k=>k[6]&&k[1].test(d.item||''))||(/\b(e-?books?|workbooks?|cookbooks?|zines?|novels?)\b/i.test(d.item||'')&&kinds.find(k=>k[0]==='book'))||kinds.find(k=>!k[6]&&k[1].test(d.item||''))||kinds.find(k=>!k[6]&&k[1].test(d.features||''))||(d.language&&d.language!=='en'?kindAbroad(d.item||'')||kindAbroad(d.features||''):undefined);
 const kindArt={
  candle:c=>'<g class="lpFlame"><path fill="'+c.pop+'" d="M0-262c44 52 52 84 52 112a52 52 0 0 1-104 0c0-34 26-54 52-112z"/><path fill="'+c.bg+'" d="M0-190c20 26 24 38 24 52a24 24 0 0 1-48 0c0-16 12-26 24-52z"/></g><path stroke="'+c.ink+'" stroke-width="7" stroke-linecap="round" d="M0-104v34"/><rect x="-128" y="-66" width="256" height="300" rx="26" fill="'+c.accent+'"/><ellipse cy="-62" rx="128" ry="26" fill="'+mix(c.accent,c.bg,.45)+'"/><rect x="-84" y="38" width="168" height="126" rx="4" fill="'+c.bg+'"/><path stroke="'+c.ink+'" stroke-width="5" d="M-52 78H52M-52 100H52M-24 124H24"/><path fill="'+c.ink+'" opacity=".12" d="M74-46q54-6 54-20v274q0 26-26 26H74z"/>',
  bottle:c=>'<rect x="-34" y="-250" width="68" height="78" rx="10" fill="'+c.ink+'"/><path fill="'+c.accent+'" d="M-40-172h80v34q66 22 66 92v244q0 36-36 36H-70q-36 0-36-36V-46q0-70 66-92z"/><rect x="-106" y="-6" width="212" height="150" fill="'+c.bg+'"/><circle cy="50" r="30" fill="'+c.pop+'"/><path stroke="'+c.ink+'" stroke-width="5" d="M-54 108H54"/><path fill="#fff" opacity=".18" d="M-84-30q0-44 30-66v320h-30z"/><g transform="translate(178 128)"><rect x="-54" y="-20" width="108" height="126" rx="14" fill="'+c.pop+'"/><rect x="-60" y="-52" width="120" height="38" rx="8" fill="'+c.ink+'"/></g>',
@@ -112,10 +114,10 @@ const stages={
  Fieldbook:c=>'<rect width="1000" height="1000" fill="'+c.soft+'"/><g fill="none" stroke="'+mix(c.soft,c.ink,.2)+'" stroke-width="3">'+Array.from({length:9},(_,i)=>'<path d="M'+(500-(130+i*62))+' 500q'+(20+i*9)+'-'+(150+i*66)+' '+(130+i*62)+'-'+(120+i*56)+'t'+(120+i*66)+' '+(100+i*60)+'-'+(110+i*60)+' '+(150+i*54)+'-'+(140+i*68)+'-'+(130+i*54)+'z"/>').join('')+'</g><circle cx="500" cy="500" r="330" fill="'+c.bg+'"/>'
 };
 function illustration(d,width=1000,height=1000){
- const c=look(d),kind=kindOf(d)?.[0]||'shape',dark=contrast(c.bg,'#000000')<4;
+ const c=look(d),kind=kindOf(d)?.[0]||'shape',two=pairKinds(d),dark=contrast(c.bg,'#000000')<4;
  // On dark designs the object swaps ink and paper so it stays visible.
  const o=dark?{...c,ink:mix(c.accent,c.bg,.5),bg:c.ink}:c;
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="'+width+'" height="'+height+'" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+esc(tell(d,'Illustration for {}',d.item||d.brand||'this offer'))+'">'+(stages[c.name]||stages.Atelier)(c)+'<ellipse cx="500" cy="758" rx="250" ry="20" fill="#000" opacity="'+(['Poster','Grid','Nocturne'].includes(c.name)?0:.12)+'"/><g transform="translate(500 510) scale(1.06)"><g class="lpObj">'+kindArt[kind](o)+'</g></g></svg>'
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="'+width+'" height="'+height+'" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+esc(tell(d,'Illustration for {}',d.item||d.brand||'this offer'))+'">'+(stages[c.name]||stages.Atelier)(c)+'<ellipse cx="500" cy="758" rx="250" ry="20" fill="#000" opacity="'+(['Poster','Grid','Nocturne'].includes(c.name)?0:.12)+'"/><g transform="translate(500 510) scale(1.06)"><g class="lpObj">'+(two.length?pairArt(two,o):kindArt[kind](o))+'</g></g></svg>'
 }
 
 // The shop's logo mark: its drawing on a tile shaped like the chosen design. No fonts inside, so it works anywhere.

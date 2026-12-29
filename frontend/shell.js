@@ -176,16 +176,18 @@ function nextStep(d){
  const bad=missing(d)[0];
  if(stillExample(d))return d.brand===d.example?['This is a copy of an example. Put in your own name, words and photos.','brand']:['The story here is still the made-up one from the example.','about'];
  if(bad)return [bad[2],bad[1]];
- if(!link(d))return ['Buyers cannot order yet. Add a checkout link or email.','pay'];
+ const work=sellsWork(d);
+ if(!link(d))return work?['Nobody can reach you yet. Add an email or phone number.','email']:['Buyers cannot order yet. Add a checkout link or email.','pay'];
+ if(!hasPrice(d)&&work)return ['No price yet, so the page leaves it out. Add one if you like.','price'];
  if(!hasPrice(d))return ['No price yet. The page says “Price on request”.','price'];
  if(frames(d).some(sampleNameOf))return ['These are sample photos. Add your own.','photos'];
- return d.pay?['Checkout linked. Check that its price matches.','pay']:['Buyers can ask by email. You arrange payment yourself.','email']
+ return work&&!d.pay?['People can write or call. You agree on the details yourself.','email']:d.pay?['Checkout linked. Check that its price matches.','pay']:['Buyers can ask by email. You arrange payment yourself.','email']
 }
 function paintShell(d){
  const wide=studio(d);paintSale(d);paintChoices(d);paintShelf(d);
  document.body.dataset.tab=tab;document.body.classList.remove('loading');
  for(const [id,name] of [['board','board'],['web','web'],['ads','ads'],['motion','motion'],['plan','plan'],['manage','sales']])$(id).setAttribute('aria-current',tab===name?'page':'false');
- $('wide').setAttribute('aria-pressed',!mobile);$('phone').setAttribute('aria-pressed',mobile);
+ $('wide').setAttribute('aria-pressed',!mobile);$('narrow').setAttribute('aria-pressed',mobile);
  $('board').hidden=$('surprise').hidden=!wide;$('photoColors').hidden=!photoSource(d);$('logoNow').hidden=$('logoColors').hidden=!ownLogo(d);if(ownLogo(d)){$('logoPic').src=ownLogo(d);$('logoPic').style.background=logoPlate(d,'#e6e3ee')}
  paintShots(d);paintSeason(d);$('studioControls').hidden=!wide;$('classicControls').hidden=wide;$('unitLabel').hidden=d.term!=='One time';
  for(const el of document.querySelectorAll('.studioOnly'))el.hidden=!wide;
@@ -257,7 +259,7 @@ function liveLooks(){
 }
 function openWelcome(){
  newPhotos=[];newCover=newCut=newLeft='';newColors=null;likeShop=null;$('wLift').checked=false;$('wIdea').value='';$('wError').textContent='';paintNewPhotos();bringSentence();
- $('stepOne').hidden=false;$('stepTwo').hidden=true;$('welcome').hidden=false;$('shell').inert=true;$('skipWelcome').textContent=firstRun()?'See an example':'Back to the editor';
+ $('stepOne').hidden=false;$('stepTwo').hidden=$('stepAsk').hidden=true;$('welcome').hidden=false;$('shell').inert=true;$('skipWelcome').textContent=firstRun()?'See an example':'Back to the editor';
  document.body.classList.add('welcoming');document.body.classList.remove('loading','sheet');
  $('wShow').innerHTML=[0,1,2].map(()=>'<div>'+frameHtml+'</div>').join('');liveLooks();paintHome();$($('carryOn').hidden?'startLaunch':'carryOn').focus?.({preventScroll:true});$('welcome').scrollTop=0;markPlace()
 }
@@ -305,14 +307,14 @@ async function keepSentence(){
 }
 async function bringSentence(){
  let kept;try{kept=JSON.parse(tabStore()?.getItem(sentenceKey())||'null')}catch{}
- if(!kept||typeof kept.text!=='string')return;const run=sentenceRun;$('wIdea').value=kept.text.slice(0,900);
+ if(!kept||typeof kept.text!=='string')return;const run=sentenceRun;$('wIdea').value=kept.text.slice(0,3000);
  const refs=Array.isArray(kept.photos)?kept.photos.slice(0,photoKeys.length):[];if(!refs.length)return;
  try{const {list}=await findPhotos(refs.map(picture=>({picture}))),back=list.map(p=>p.picture);if(run!==sentenceRun||newPhotos.length||$('welcome').hidden)return;const found=back.filter(Boolean);if(found.length)await useNewPhotos(found,back[refs.indexOf(kept.cover)]||found[0]);if(found.length<refs.length)tellNew('','Some photos could not be brought back. Add them again.')}catch{tellNew('','Your photos could not be brought back. Add them again.')}
 }
 // What Launchpress understood, to put right before a look is chosen.
 const paintFor=()=>{const n=looksFor.brand;$('looksTitle').textContent=n&&n.length<26?'Pick a look for '+n:'Pick a look'};
 for(const [id,key] of [['wName','brand'],['wItem','item'],['wPrice','price']])$(id).addEventListener('input',()=>{
- if(!looksFor)return;const wrote=looksFor.headline===(headlines(looksFor)[0]||'');looksFor[key]=$(id).value.trim();if(wrote)looksFor.headline=headlines(looksFor)[0]||'';const bad=key==='price'&&($('wPrice').validity.valid===false||priceFault(looksFor));if(bad)looksFor.price='bad';
+ if(!looksFor)return;const wrote=looksFor.headline===(headlines(looksFor)[0]||'');const was=looksFor.item;looksFor[key]=$(id).value.trim();if(key==='item'&&looksFor.brief&&looksFor.item)looksFor=renameAct(looksFor,was);if(wrote)looksFor.headline=headlines(looksFor)[0]||'';const bad=key==='price'&&($('wPrice').validity.valid===false||priceFault(looksFor));if(bad)looksFor.price='bad';
  $('wFixNote').textContent=priceFault(looksFor)?priceHelp:'';if(looksFor.price==='')looksFor.sale=looksFor.saleEnds='';paintFor();clearTimeout(typing);typing=setTimeout(()=>{if(looksFor)paintLooks()},220)
 });
 // Shows the chosen photo, as it is or lifted off its background, in every look.
@@ -322,22 +324,27 @@ function paintLooks(){
 }
 $('wLift').onchange=()=>{if(looksFor)paintLooks()};
 $('wGo').onclick=()=>{
- const text=$('wIdea').value.trim(),d=draft(text);
- if(!d.item||text.length<4){$('wError').textContent='Tell us what you sell, for example “I make soy candles and sell them for $24”.';$('wIdea').focus();return}
+ const text=$('wIdea').value.trim();
+ if(text.length<4||!/\p{L}{2}/u.test(text)){$('wError').textContent='Tell us what you do or sell, for example “I teach guitar” or “I make soy candles and sell them for $24”.';$('wIdea').focus();return}
+ const ask=needsAsking(text);if(ask)return openAsk(ask,text);
+ const d=draft(text);if(!d.item)return openAsk(readNow(text),text);moreLooks=[];askText=text;askNow=null;showLooks(d)
+};
+function showLooks(d){
  looksFor=d;$('wName').value=d.brand;$('wItem').value=d.item;$('wPrice').value=d.price;$('wFixNote').textContent='';
  if(likeShop)Object.assign(d,{template:likeShop.template,scheme:likeShop.scheme});
  const set=newColors?.[+isDark(d.template)];if(set)Object.assign(d,set,{scheme:'Custom'});
  const order=[d.template,...Object.keys(designs).filter(n=>n!==d.template)];
- $('stepOne').hidden=true;$('stepTwo').hidden=false;paintFor();$('wLeft').textContent=newLeft?(newPhotos.length?'Your page uses '+photoCount(newPhotos.length)+'. ':'Your page has no photos yet. ')+newLeft:'';
+ $('stepOne').hidden=$('stepAsk').hidden=true;$('stepTwo').hidden=false;$('wAsk').hidden=Boolean(d.language&&d.language!=='en');paintFor();$('wLeft').textContent=newLeft?(newPhotos.length?'Your page uses '+photoCount(newPhotos.length)+'. ':'Your page has no photos yet. ')+newLeft:'';
  $('wLooks').innerHTML=order.map((n,i)=>'<button type=button data-look="'+n+'" style="--i:'+i+'"><span class=shotBox>'+frameHtml+'</span><b>'+n+(i?'':' <em>'+(set?'In your photo’s colors':likeShop?'Like '+esc(likeShop.name):'Suggested')+'</em>')+'</b><small>'+designs[n].note+'</small></button>').join('');
  $('wLiftBox').hidden=!newCut;paintLooks();
  $('welcome').scrollTop=0;$('looksTitle').focus({preventScroll:true})
-};
-$('wBack').onclick=()=>{$('stepOne').hidden=false;$('stepTwo').hidden=true;$('wLooks').innerHTML='';looksFor=null;liveLooks();$('wIdea').focus()};
+}
+$('wAsk').onclick=()=>{const b=askNow||readNow(askText);openAsk({...b,open:b.open.filter(x=>x!=='work')},askText)};
+$('wBack').onclick=()=>{$('stepOne').hidden=false;$('stepTwo').hidden=$('stepAsk').hidden=true;$('wLooks').innerHTML='';looksFor=null;liveLooks();$('wIdea').focus()};
 $('wLooks').onclick=async e=>{
  const b=e.target.closest('button');if(!b||!looksFor)return;
  const bad=priceFault(looksFor);if(bad){$('wPrice').focus();return}
  const name=b.dataset.look,d={...looksFor,template:name,scheme:name===looksFor.template?looksFor.scheme:Object.keys(designs[name].sets)[0]};looksFor=null;
- await keepPhotos([d]);welcomed=true;dropSentence();withSamples(()=>finishWelcome(d))
+ const more=moreLooks;moreLooks=[];await keepPhotos([d,...more]);welcomed=true;dropSentence();withSamples(()=>{finishWelcome(d);if(more.length){const at=active;for(const m of more)addProject(m);openProject(at);$('status').textContent='You have '+(more.length+1)+' projects now, one for each kind of work. Switch between them in the menu at the top.'}})
 };
 $('skipWelcome').onclick=async()=>{const d=firstRun()&&draft($('wIdea').value.trim()||samples[0]);if(d)await keepPhotos([d]);withSamples(()=>{if(d&&firstRun()){dropSentence();finishWelcome(d)}else closeWelcome()})};

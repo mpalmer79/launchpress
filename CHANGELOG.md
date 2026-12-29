@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.11.0
+
+Launchpress understands what you do before it makes a page, and the assistant can hold a conversation. No AI service, new storage, migration or cost. Saved pages stay as they are.
+
+### Understanding your business
+
+- **One reading of your sentence for everything**: first page, guide, editor, designs and assistant. It finds each kind of work, what you sell, your role, who it is for, place, price and contact, and keeps your own words. "Birth Assistant, Doula and Pampered Chef Consultant" is now two services and a product range, not a noodle shop called Birth Assistant.
+- **"Did we get this right?"** appears before the designs when you do several things or a word is unclear. Correct what you do, choose one website, one for each, or a page about you. It stays away when your sentence is clear.
+- **Pages for more than shops**: services, lessons, trades, consulting, portfolios, representatives, nonprofits, events and mixtures, each with fitting headlines, sections, buttons and drawings. Unknown work stays in your words with a neutral drawing.
+- **Nothing made up.** No name, price, qualification or promise you did not give. What is missing is left out or marked.
+- "What I do and what this page is for" in the editor opens the same form for a page that exists. Your own words stay, and Undo takes it back.
+
+### Launch Assistant
+
+- **It follows a conversation**: "make that warmer", "now for college students", "and with a 10% discount?". "New chat" starts again. Projects never share a talk.
+- **It calculates** and shows how: discounts, packages, rates, revenue, profit, margin, markup, break-even, goals, deposits, tax, units, and the price that pays for your time and materials.
+- **It writes and revises** headlines, introductions, bios, descriptions, posts, emails, messages and more, for your project or any business you describe. Every draft can be edited, copied, or applied after a yes.
+- **107 topics** about business, websites, prices, marketing, photos and Launchpress itself.
+- It says when it is not sure, asks which business you mean, and says plainly what it cannot do. It is still not a generative AI. New questions got a right answer about two times in three, see `docs/ASSISTANT_EVALUATION.md`.
+
+### Fixed
+
+- The strip of words repeated "Your business name" when there was none.
+- "Product reveal" is "Offer reveal" on pages for services.
+- "Portland, Oregon" and similar places are kept whole.
+
+### Size
+
+- The first page loads 64 KB more compressed scripts (13%). The assistant loads another 82 KB when it is first opened.
+
 ## 2.10.2
 
 A release for reliability. No new storage, service or cost.

@@ -40,7 +40,7 @@ test('ten sales at $40 with every cost leave $300',()=>{
  const r=get('economics({price:"40",term:"One time",goal:"300",fee:"5",fixed:"1",variable:"5",overhead:"20",orders:"10"})');assert.deepEqual([r.gross,r.net],[400,300])
 });
 test('a service is spoken of as a service, and a shop as a shop',()=>{
- const d=(kinds,more={})=>'{...blank(),...starter("I teach 30-minute guitar lessons for $40 per session, called QA Guitar Studio"),email:"qa@shop.example",...'+q(more)+'}',lesson=d();
+ const d=(kinds,more={})=>'{...blank(),...starter("I teach 30-minute guitar lessons for $40 per session, called QA Guitar Studio"),brief:"",callout:"",basket:"On",email:"qa@shop.example",...'+q(more)+'}',lesson=d();
  for(const look of get('Object.keys(designs)')){
  const html=b.run('page({...'+lesson+',template:'+q(look)+',choices:"Format: Online, In person +10",others:"Group lessons: 25 per person",details:"Group lessons: Four players at most."})');
  for(const x of ['Book a lesson','Explore our services','Session options'])assert.ok(html.includes(x),look+': '+x);
@@ -61,7 +61,7 @@ test('the customer preview is the download plus one guard, and reads links witho
  assert.equal(get('tryRead("https://other.example/",new Set())').kind,'link');for(const x of ['javascript:alert(1)','nonsense','data:text/html,x'])assert.equal(get('tryRead('+q(x)+',new Set())'),null)
 });
 test('a songbook beside the lessons is a download, and its ad does not ask to book it',()=>{
- const d='{...blank(),...starter("I teach 30-minute guitar lessons for $40 per session, called QA Guitar Studio"),email:"qa@shop.example",template:"Market",others:"Group lessons: 25 per person\\nBeginner songbook: 15"}';
+ const d='{...blank(),...starter("I teach 30-minute guitar lessons for $40 per session, called QA Guitar Studio"),brief:"",callout:"",basket:"On",email:"qa@shop.example",template:"Market",others:"Group lessons: 25 per person\\nBeginner songbook: 15"}';
  assert.deepEqual(get('products('+d+').map(p=>p.kind)'),['service','service','digital']);assert.equal(get('serviceLevel('+d+')'),2);
  const button=i=>get('content(aboutOffer('+d+',offers('+d+')['+i+'])).cta');assert.match(button(0),/^Book/);assert.doesNotMatch(button(1),/Book/)
 });

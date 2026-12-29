@@ -15,7 +15,7 @@ function showBoard(d){
  paint(stage,boardHtml());if(!stage.querySelector('iframe'))return;
  stage.querySelector('.board').className='board'+(welcomed?' deal':'');
  for(const [k,v] of Object.entries({bg:l.bg,ink:l.ink,accent:l.accent,soft:l.soft,on:l.onAccent}))stage.style.setProperty('--b-'+k,v);
- $('boardTitle').textContent=(d.brand||'Your shop')+(welcomed?' is ready':'');$('boardNote').textContent='Change a look, a color or a word and all of it follows. Open the page to edit it directly.';
+ $('boardTitle').textContent=(d.brand||(briefOf(d)?'Your page':'Your shop'))+(welcomed?' is ready':'');$('boardNote').textContent='Change a look, a color or a word and all of it follows. Open the page to edit it directly.';
  const html=page(d,true);for(const f of stage.querySelectorAll('iframe'))putFrame(f,html,stillPage);
  paint($('boardLogo'),'<img alt="Logo mark"'+(ownLogo(d)?' class=own':'')+' src="'+logoSrc(d)+'"'+(logoPlate(d,l.bg)?' style="background:'+logoPlate(d,l.bg)+';padding:12px;border-radius:12px"':'')+'>'+(d.logo==='Only'?'':'<b style="font-family:'+esc('"'+l.design.head+'"')+';font-weight:'+l.design.weight+(l.design.caps?';text-transform:uppercase':'')+'">'+esc(d.brand||'Your shop')+'</b>')+'<button type=button data-key=logo id=logoSave>Save logo</button>');
  paint($('boardColors'),[l.bg,l.ink,l.accent,l.soft,l.pop].map((c,i)=>'<button type=button data-key=h'+i+' data-hex="'+esc(c)+'" style="background:'+esc(c)+';color:'+readable(c,'#ffffff','#111111')+'" aria-label="Copy color '+esc(c)+'">'+esc(c)+'</button>').join(''));
