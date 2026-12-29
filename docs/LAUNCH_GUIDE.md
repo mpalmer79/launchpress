@@ -24,13 +24,17 @@ New saved fields, all empty in older projects: `launchStep`, `sells`, `bizType`,
 |---|---|---|
 | Business information | 15 | Own name 3, kind of business 2, category 2, what you sell 2, who it is for 3, own description 3 |
 | Brand identity | 20 | Style 5, personality 3, tagline 5, main picture 7 |
-| Product catalog | 30 | A product 6, prices 6, descriptions 5, photos 6, one featured 3, no sample products 4 |
+| Product catalog | 30 | A product 6, prices 6, descriptions 5, photos 6, one featured 3, no sample products 4 (a sample has both the name and the description it came with) |
 | Storefront configuration | 20 | Line under the headline 4, order button 3, what is included 4, a question answered 3, delivery 3, refunds 3 |
 | Launch preparation | 15 | A way to order 5, no sample photos 3, page read 3, download tested 4 |
 
 Points are all or nothing, so the same page always gets the same score. Sample names, stories, products and photos do not count as your own. Putting the page online is not scored, because Launchpress cannot see it.
 
 `readiness(d)` returns the score, the parts, what is done, what is missing and what to do next, each with the step and field it belongs to. The [Launch Assistant](ASSISTANT.md) uses it for every number and next step it names.
+
+## Preview as customer
+
+The preview beside the steps is for changing things and runs no scripts. "Preview as customer" opens the page as it is downloaded, with a small guard added, in a frame that reaches neither the network nor saved projects. Options, amounts, totals, collections and product windows work as they do for a buyer. A link is caught: the order button shows the finished email, a checkout link shows its address. Nothing is sent, opened or paid. To test a real checkout, open its address yourself.
 
 ## Limits
 

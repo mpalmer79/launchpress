@@ -135,7 +135,7 @@ function setAside(raw,now=new Date()){
 function trade(d){
  const said=[d.item,d.features].join(' '),service=isService(d);if(!service&&!adviceDigital.test(d.item||''))return {};
  const category=adviceKindIn(d.item||'')||adviceKindIn(said);
- return {sells:service?'services':'digital',...(service?{bizType:category==='lessons'?'creator':'service',...(d.language==='en'?{callout:voiceButton('','services')}:{})}:{}),...(category?{category}:{})}
+ return {sells:service?'services':'digital',...(service?{bizType:category==='lessons'?'creator':'service',...(d.language==='en'?{callout:bookText({...d,template:d.template||'Atelier'})}:{})}:{}),...(category?{category}:{})}
 }
 // A complete new project from one sentence.
 function starter(raw){

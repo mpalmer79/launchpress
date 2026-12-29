@@ -31,6 +31,32 @@ function adviceKindIn(text){
  for(const [key,k] of Object.entries(adviceKinds)){const n=k.words.split(' ').filter(w=>said.has(adviceStem(w))).length;if(n>most){most=n;best=key}}
  return best
 }
+// Direct questions about the project itself, known by how they are asked, because their other words are names of products.
+const adviceNumbers={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,dozen:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,hundred:100};
+// The amount someone names, without the numbers in a product's own name, such as "30-minute lesson".
+function adviceNumber(line,list){
+ let rest=' '+line+' ';for(const p of list)for(const m of adviceSplit(p.name).join(' ').matchAll(/\b\d+ [a-z]+/g))rest=rest.replace(' '+m[0]+' ',' ').replace(' '+m[0].replace(/s$/,'')+' ',' ');
+ rest=rest.replace(/ \d+ (?:minutes?|mins?|hours?|hrs?) /g,' ').replace(/ (?:a|an|one|per|each|every) (day|week|month|year) /g,' $1 ');
+ const all=rest.trim().split(/ +/).map(w=>/^\d{1,6}$/.test(w)?+w:Object.hasOwn(adviceNumbers,w)?adviceNumbers[w]:0),big=all.filter(n=>n>1);return big[0]||(all.includes(1)?1:0)
+}
+// The choices someone names, such as "in-person", as [product, extra, label].
+function adviceChoice(line,list,at=-1){
+ for(const [i,p] of list.entries())if(at<0||at===i)for(const c of adviceChoices(p))for(const v of c.values){const words=adviceSplit(plainLabel(v.label)).join(' ');if(words.length>2&&(' '+line+' ').includes(' '+words+' '))return {at:i,label:v.label,extra:v.extra}}
+ return null
+}
+const adviceChoices=p=>choicesOf({template:'Atelier',choices:p.choices});
+function adviceDirect(line,list,product){
+ if(/\b(launchpress|competitors?|rivals?|hosting|domain)\b/.test(line))return '';
+ const named=product>=0||Boolean(adviceChoice(line,list)),n=adviceNumber(line,list);
+ if(/\b(?:would|will|do|can|could|might) i (?:earn|make|get|take in|bring in)\b|\b(?:revenue|income|turnover)\b|\bbring in\b/.test(line)&&n&&!/\bprofit\b/.test(line))return 'earn';
+ if(!/\bshould\b/.test(line)&&(named||/\bmy (?:product|service|lesson|session|offer|class)(?:s|es)?\b|\b(?:is|does) (?:it|that|this)\b/.test(line))&&/^(?:and |so |but )?(?:how much (?:is|are|does|do|will|would|for)|whats? (?:is |are |does |will |would |do )?(?:the |my |a |an )?(?:current |total |full )*(?:prices?|costs?|total)\b|what (?:will|does|would|do|must) (?:my |a |an |the )?(?:customers?|buyers?|clients?|students?|people|someone|they) pay|(?:the )?(?:price|cost) (?:of|for))|\bcost(?: me| them)?$/.test(line))return 'cost';
+ if(/\b(?:colou?rs?|palette)\b/.test(line)&&/^(?:what|which|show|list|tell)\b/.test(line)&&/\b(?:my (?:current|own|brand|business|page|shops?|store|storefront)|are my|is my|am i using|do i (?:use|have)|current)\b/.test(line)&&!/\b(?:should|suit|recommend|better|good|match|products?|options?)\b/.test(line))return 'mycolors';
+ if(/\b(?:change|replace|swap|update|switch|set|edit|choose|pick)\b/.test(line)&&/\b(?:image|picture|photo|pic)\b/.test(line)&&/\b(?:homepage|home|main|cover|front|hero|first|top|page|storefront|header|background)\b/.test(line)&&product<0)return 'mainphoto';
+ if(/\b(?:test|try|try out)\b/.test(line)&&/\b(?:order(?:s|ing)?|buy|button|checkout|booking|basket|cart|page|storefront|shop|customer)\b/.test(line))return 'tryorder';
+ const sort='(?:products?|services?|items?|offers?|things)';
+ if(!/\b(?:miss\w*|without|need\w*|lack\w*|photos?|pictures?|images?|descri\w*|featured?|incomplete|unfinished|should|collections?|no|prices?|cost)\b/.test(line)&&(RegExp('^(?:and |so )?(?:how many '+sort+'\\b|(?:what|which) '+sort+'(?: (?:and|or) '+sort+')? (?:do|am|are|have|does)\\b|(?:list|show|name)(?: me)?(?: all)?(?: of)? my '+sort+'\\b)').test(line)||/^what (?:do|am|are|does) (?:i|we|my shop|my business) (?:currently |now )?(?:sell|selling|offer|offering)(?: now| currently| today| at the moment)?$/.test(line)))return 'sells';
+ return ''
+}
 // Which question this is. `sure` runs from 0 to 1. `near` holds the closest others, for when it is not understood.
 function adviceUnderstand(text,list=[]){
  const whole=adviceSplit(text).join(' '),line=whole.replace(/^(?:please|hey|hi|ok|so|can you|could you|would you|will you)(?: please)? (?=\S)/,''),said=line.split(' '),product=adviceProduct(text,list),kind=adviceKindIn(text);
@@ -38,6 +64,7 @@ function adviceUnderstand(text,list=[]){
  if(/^(?:but )?why(?: is that| not)?$/.test(line))return {key:'why',sure:1,product:-1,kind:'',near:[]};
  if(/^(?:another|more|again|next one|try again|other)(?: one| ones| ideas?| options?| please| suggestions?)*$|^(?:give me|show me|any) (?:another|more|other)( one| ones| ideas?| options?| suggestions?)*$/.test(line))return {key:'more',sure:1,product:-1,kind:'',near:[]};
  if(kind&&product.at<0&&/^i (?:want|would like|plan|am going) to (?:sell|make|start|open)\b/.test(line))return {key:'begin',sure:.9,product:-1,kind,near:[]};
+ const direct=adviceDirect(line,list,product.at);if(direct)return {key:direct,sure:1,product:direct==='cost'||direct==='earn'?product.at:-1,kind:'',near:[]};
  // The words of a product name say which product, not which question.
  const all=adviceTokens(text),raw=new Set(product.words.map(w=>adviceSame.get(w)||w)),left=all.filter(w=>!raw.has(w)||adviceSpread.get(w)>0&&!product.words.includes(w)).map(adviceRepair),words=[...new Set(left)];
  const total=words.reduce((n,w)=>n+adviceWeight(w),0),ranked=adviceIndex.map(q=>{
@@ -87,7 +114,7 @@ const draftOf=(field,label,options,more={})=>({t:'draft',id:field,label,options:
 // Where something on the readiness list is settled.
 function adviceGo(x,m){
  const label={'business.name':'Open business information','business.type':'Open business information','business.category':'Open business information','business.sells':'Open business information','business.audience':'Say who it is for','business.story':'Open business information','brand.style':'Review brand settings','brand.voice':'Review brand settings','brand.tagline':'Add a tagline','brand.hero':'Choose a main picture','products.product':'Add a product','products.prices':'Add a price','products.described':'Add product description','products.photos':'Add a product photo','products.featured':'Add featured product','products.own':'Replace sample products','storefront.subhead':'Add a line under the headline','storefront.button':'Set the order button','storefront.included':'Say what is included','storefront.question':'Answer a question','storefront.delivery':'Complete delivery information','storefront.refunds':'Review refund policy','launch.order':'Add a way to order','launch.ownPhotos':'Use your own photos','launch.read':'Open the last checks','launch.tested':'Open the last checks'}[m.id]||m.label;
- const weak={'products.prices':x.free[0],'products.described':x.bare[0],'products.photos':x.dark[0],'products.own':x.list.find(p=>isSampleProduct(p.name))}[m.id];
+ const weak={'products.prices':x.free[0],'products.described':x.bare[0],'products.photos':x.dark[0],'products.own':x.list.find(p=>isSampleProduct(p))}[m.id];
  return weak?goProduct(x.list.indexOf(weak),label):m.id==='products.product'?{do:'add',label}:m.id==='products.featured'?{do:'step',at:3,label}:m.step===5&&m.field!=='email'&&m.field!=='photos'?{do:'step',at:5,label}:goField(m.field,label)
 }
 const adviceTask=(x,m,done=false)=>({id:m.id,label:m.label,why:adviceWhy[m.id]||'',points:m.points,done,go:done?null:adviceGo(x,m)});
@@ -114,6 +141,44 @@ function adviceWelcome(x){
 
 // The answers, one for each key in adviceQuestions. x is adviceContext(). Each gives blocks, and may give chips to go on with.
 const adviceAnswers={
+ cost(x){
+ if(!x.list.length)return adviceNoGoods(x);
+ const said=adviceSplit(x.asked.text).join(' '),pick=adviceChoice(said,x.list,x.asked.product),at=x.asked.product>=0?x.asked.product:pick?pick.at:x.list.length===1?0:-1;
+ if(at<0)return [say_p(capital(adviceCount(x.list.length,'price'))+', as your page shows them'+(x.free.length?'. '+adviceNames(x.free)+(x.free.length===1?' has':' have')+' none yet':'')+':'),goods(x,x.list,p=>advicePrice(x,p)),x.free.length>0&&say_acts(goProduct(x.list.indexOf(x.free[0]),'Add a price'))];
+ const p=x.list[at],amount=adviceAmount(x,at),extras=adviceChoices(p).flatMap(c=>c.values.filter(v=>v.extra)),edit=say_acts(goProduct(at,'Edit “'+p.name+'”'));
+ if(x.free.includes(p))return [say_p('“'+p.name+'” has no price yet, so your page says “'+cost({...x.d,price:'',language:'en'})+'”.'),say_acts(goProduct(at,'Add a price'))];
+ if(pick&&amount!==null)return [say_p((pick.extra?adviceMoney(x,amount+pick.extra)+'. “'+p.name+'” is '+advicePrice(x,p)+', and “'+plainLabel(pick.label)+'” adds '+adviceMoney(x,pick.extra):advicePrice(x,p)+'. “'+pick.label+'” costs nothing extra for “'+p.name+'”')+'.'),!at&&onSale(x.d)&&say_note(adviceSaleNote(x)),say_note('Delivery or travel is not in this, unless you put it in the price.'),edit];
+ return [say_p('“'+p.name+'” is '+advicePrice(x,p)+'.'+(extras.length&&amount!==null?' '+extras.map(v=>'With “'+plainLabel(v.label)+'” it is '+adviceMoney(x,amount+v.extra)).join('. ')+'.':'')),!at&&onSale(x.d)&&say_note(adviceSaleNote(x)),edit]
+ },
+ sells(x){
+ if(!x.list.length)return adviceNoGoods(x);
+ const names={physical:['product','products'],digital:['download','downloads'],service:['service','services']},n=k=>x.list.filter(p=>p.kind===k).length,kinds=Object.keys(names).filter(n),what=kinds.map(k=>adviceCount(n(k),...names[k]));
+ return [say_p('You offer '+adviceCount(x.list.length,'thing')+(!x.d.catalog?'':kinds.length>1?': '+(what.length>2?what.slice(0,-1).join(', '):what[0])+' and '+what.at(-1):kinds[0]==='physical'?'':', '+(x.list.length===1?'a '+names[kinds[0]][0]:'all '+names[kinds[0]][1]))+'.'),goods(x,x.list,p=>advicePrice(x,p)+(x.d.catalog?', '+names[p.kind][0]:'')),say_acts({do:'step',at:3,label:'Open product catalog'})]
+ },
+ mycolors(x){
+ if(!x.d)return this.colors(x);
+ if(!studio(x.d)){const [bg,ink]=brandColors(x.d);return [say_p('This page uses the earlier Classic design: '+adviceDye(bg)+' for the background and '+adviceDye(ink)+' for the text.')]}
+ const l=look(x.d);return [say_p('Your page uses '+adviceDye(l.accent)+' for buttons, '+adviceDye(l.bg)+' for the background and '+adviceDye(l.ink)+' for text. '+capital(adviceDye(l.soft))+' and '+adviceDye(l.pop)+' support them.'),adviceBrandCard(x),say_note((x.d.accentB||x.d.scheme&&!designs[x.d.template].sets[x.d.scheme]?'They are your own colors':'This is the color set “'+(x.d.scheme||Object.keys(designs[x.d.template].sets)[0])+'” of the '+x.d.template+' design')+'. The ads and the promo use the same ones. The names are the closest everyday words.'),say_acts(goField('template','Change the colors'))]
+ },
+ earn(x){
+ if(!x.list.length)return adviceNoGoods(x);
+ const said=adviceSplit(x.asked.text).join(' '),n=adviceNumber(said,x.list)||10,time=said.match(/\b(day|week|month|year)(?:ly)?\b/)?.[1]||(x.asked.text?'':'month'),pick=adviceChoice(said,x.list,x.asked.product),words=new Set(said.split(' ').map(adviceStem));
+ // The product they name, or those whose last word they use, such as "lessons". Otherwise the main one.
+ const kin=x.list.map((_,i)=>i).filter(i=>words.has(adviceStem(adviceSplit(x.list[i].name).at(-1)||''))),chosen=(x.asked.product>=0?[x.asked.product]:pick?[pick.at]:kin.length?kin:[0]).slice(0,4),rows=chosen.map(i=>[x.list[i],adviceAmount(x,i),i]).filter(r=>r[1]!==null);
+ if(!rows.length)return [say_p('I cannot work that out: “'+x.list[chosen[0]].name+'” has no single price I can multiply.'),say_acts(goProduct(chosen[0],'Edit “'+x.list[chosen[0]].name+'”'))];
+ const [p,amount,at]=rows[0],each=amount+(pick&&pick.at===at?pick.extra:0),extras=pick?[]:adviceChoices(p).flatMap(c=>c.values.filter(v=>v.extra)),sum=v=>adviceMoney(x,v*n)+(time?' a '+time:'');
+ return [say_p(sum(each)+' before costs: '+n+' × '+adviceMoney(x,each)+' for “'+p.name+'”'+(pick&&pick.at===at?', '+plainLabel(pick.label):'')+'.'),say_list([...extras.slice(0,3).map(v=>'All '+n+' with “'+plainLabel(v.label)+'”: '+sum(each+v.extra)),...rows.slice(1).map(([p,v])=>'“'+p.name+'” instead: '+sum(v))]),say_note('This is only your own price times the number you gave. It is not a forecast, and not profit: fees, materials, tax and your time still come off. The planner works those out. Only you can see its numbers, and I do not read them.'),say_acts({do:'tab',at:'plan',label:'Open the planner'})]
+ },
+ mainphoto(x){
+ if(!x.d)return this.photos(x);
+ const n=galleryOf(x.d).length,at=galleryOf(x.d).indexOf(coverOf(x.d))+1;
+ return [say_p(n?'Open Photos and choose the picture you want as the cover. The cover is the large picture on your homepage, in the ads and in the promo.'+(n>1?' You have '+n+' photos, and photo '+at+' is the cover now.':' You have one photo now, so add another first.'):'Open Photos and add one. The first photo you add becomes the large picture on your homepage. You have none yet, so a drawing is shown.'),{t:'list',title:'',number:true,items:n?['Choose a photo to make it the cover.','To use a new file, press “Add photos”, or the two arrows under a photo to replace it.','The page changes at once. Undo takes it back.']:['Press “Add photos” and choose JPG, PNG or WebP files, up to 12 MB each.','Choose which one is the cover.']},say_acts(goField('photos',n?'Open photos':'Add photos'))]
+ },
+ tryorder(x){
+ if(!x.d)return this.export(x);
+ const open=canOrder(x.d),pay=Boolean(x.d.pay);
+ return [say_p('Use “Preview as customer” above the page. It runs your real page, so you can pick options, change amounts and press the button. Nothing is sent or paid.'),{t:'found',items:[found(open,open?(pay?'The button leads to your checkout link':'The button writes an email to '+x.d.email):'There is no order email or checkout link yet, so there is nothing to test',goField('email','Add an order email'))]},open&&{t:'list',title:'Try this',number:true,items:pay?['Press the order button.','Compare the address shown with your checkout page.','Open that address yourself once and check the product and price.']:['Add something and pick its options.','Compare the total with your prices.','Press the email button and read the draft your buyer would send.']},say_acts({do:'try',label:'Preview as customer'}),say_note('After you put the page online, order once from your own phone too.')]
+ },
  begin(x){
  const c=x.asked.kind&&categoryOf(x.asked.kind),k=c&&adviceKinds[c.key];
  if(c)return [say_p(capital(k.noun)+' can work as a small start: one main product, one kind of buyer. I cannot tell you how much demand there is, so ask a few people who would be your buyers first.'),{t:'kinds',items:[c.key]},say_list(k.audiences.map(a=>'For '+a),'Who it could be for'),say_list(k.angles,'Questions that make it yours'),say_list([k.pair],'A simple first range'),say_acts({do:'sample',at:c.key,label:'Open a sample '+c.name.toLowerCase()+' shop'},{do:'start',label:'Start from scratch'})];
@@ -188,7 +253,7 @@ const adviceAnswers={
  unpictured(x){
  if(!x.list.length)return adviceNoGoods(x);
  const lent=x.list.filter(p=>sampleNameOf(pictureOf(x.d,p))),room=shotKeys.length;
- return [say_p(x.dark.length?capital(adviceCount(x.dark.length,'product'))+(x.dark.length===1?' has':' have')+' no photo. A drawing stands in for now.'+(x.list.length>room?' There is room for '+room+' product photos, so start with the ones you sell most.':''):'Every product has a photo.'+(lent.length?' '+capital(adviceCount(lent.length,'photo'))+(lent.length===1?' is a sample':' are samples')+', so buyers would not see your own work.':'')),x.list[0]&&!x.list[0].photo&&pictureOf(x.d,x.list[0])&&say_note('Your cover photo is the photo of “'+x.list[0].name+'”. You do not need to add it again. A picture of it alone is only for when you want another one there.'),goods(x,x.dark.length?x.dark:lent.length?lent:x.list.slice(0,4),p=>x.dark.includes(p)?'No photo':lent.includes(p)?'Sample photo':'Has a photo'),x.about&&say_list(x.about.shots,'Pictures worth taking for '+x.about.noun),x.dark.length>0&&say_acts(goProduct(x.list.indexOf(x.dark[0]),'Add a product photo'))]
+ return [say_p(x.dark.length?capital(adviceCount(x.dark.length,'product'))+(x.dark.length===1?' has':' have')+' no photo'+(hasCatalog(x.d)?'. A drawing stands in for now':'')+': '+adviceNames(x.dark,5)+'.'+(x.list.length>room?' There is room for '+room+' product photos, so start with the ones you sell most.':''):'Every product has a photo.'+(lent.length?' '+capital(adviceCount(lent.length,'photo'))+(lent.length===1?' is a sample':' are samples')+', so buyers would not see your own work.':'')),x.list[0]&&!x.list[0].photo&&pictureOf(x.d,x.list[0])&&say_note('Your cover photo is the photo of “'+x.list[0].name+'”. You do not need to add it again. A picture of it alone is only for when you want another one there.'),goods(x,x.dark.length?x.dark:lent.length?lent:x.list.slice(0,4),p=>x.dark.includes(p)?'No photo':lent.includes(p)?'Sample photo':'Has a photo'),x.about&&say_list(x.about.shots,'Pictures worth taking for '+x.about.noun),x.dark.length>0&&say_acts(goProduct(x.list.indexOf(x.dark[0]),'Add a product photo'))]
  },
  describe(x){
  if(!x.list.length)return adviceNoGoods(x);
@@ -295,7 +360,7 @@ const adviceAnswers={
  const s=x.r.score,worst=[...x.r.groups].filter(g=>g.missing.length).sort((a,b)=>(b.weight-b.earned)-(a.weight-a.earned));
  return [say_p(s===100?'It is not low. You have all 100 points.':'You have '+s+' of 100 points. '+(worst[0]?'Most of the rest is in '+worst[0].name.toLowerCase()+', with '+(worst[0].weight-worst[0].earned)+' points open.':'')),{t:'score'},worst.length>0&&say_p('The quickest way up:'),worst.length>0&&{t:'todo',items:x.r.next.slice(0,4).map(m=>adviceTask(x,m))},say_note('Points are all or nothing for each item, and the same page always gets the same score. Sample names and photos do not count as yours.')]
  },
- checklist(x){return [say_p(x.r.done.length+' of '+(x.r.done.length+x.r.missing.length)+' done. The list follows your project, so finished items tick themselves off.'),{t:'checklist'},say_acts(x.r.next[0]&&adviceGo(x,x.r.next[0]),!x.r.next.length&&{do:'export',label:'Export launch kit'})]},
+ checklist(x){return [say_p(x.r.done.length+' of '+(x.r.done.length+x.r.missing.length)+' done. '+(x.r.next.length?'Still open, most important first: '+x.r.next.slice(0,3).map(m=>lowerFirst(m.label).replace(/,.*/,'')).join(', ').replace(/\d+/g,'')+(x.r.next.length>3?' and more, listed below':'')+'.':'Nothing is left to do.')+' Finished items tick themselves off.'),{t:'checklist'},say_acts(x.r.next[0]&&adviceGo(x,x.r.next[0]),!x.r.next.length&&{do:'export',label:'Export launch kit'})]},
  export(x){
  const bad=x.d?missing(x.d):[];
  return [say_p('Download gives you a ZIP with the page, all ads, an animated promo and words for posts. Or take just the page, one file that works offline.'),{t:'list',title:'',number:true,items:['Press Download at the top of the editor.','Choose “Everything” or “Just the page”.','Open index.html and test the order button.','Upload it to a web host.']},bad.length>0&&say_note('Before that works: '+lowerFirst(bad[0][2])+'.'),x.d&&!canOrder(x.d)&&!bad.length&&say_note('There is no way to order yet, so the page would say that orders open soon.'),x.d?say_acts({do:'export',label:'Export launch kit'},goAsk('online')):say_acts({do:'start',label:'Start My Launch'})]
@@ -322,8 +387,19 @@ const adviceAnswers={
  hello(x){return [say_p('Hello. '+(x.d?adviceStanding(x):'What would you like to start?'))]},
  thanks(x){return [say_p('You are welcome.'+(x.r?.next[0]?' When you are ready, the next thing is: '+lowerFirst(x.r.next[0].label)+'.':''))]}
 };
+// Prices as the page counts them. A price that comes back, is a range or is in another currency has no amount.
+const adviceMoney=(x,v)=>amountText(Math.round(v*100)/100,x.d.currency);
+const adviceAmount=(x,i)=>i?offers(x.d)[i-1]?.amount??null:hasPrice(x.d)&&isOnce(x.d)&&countable(x.d.unit)?+(onSale(x.d)?x.d.sale:x.d.price):null;
+const advicePrice=(x,p)=>{const i=x.list.indexOf(p),en={...x.d,language:'en'};return (i?offers(en)[i-1]?.price:hasPrice(en)&&cost(en))||'No price yet'};
+const adviceSaleNote=x=>'That is the sale price'+(x.d.saleEnds?', until '+x.d.saleEnds:'')+'. The normal price is '+adviceMoney(x,+x.d.price)+'.';
+// The closest everyday name for a color, with its code.
+function adviceDye(hex){
+ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),a=rgb(hex);let best='',least=1e9;
+ for(const [name,h] of Object.entries(dyes)){const b=rgb(h),m=(a[0]+b[0])/2,far=(2+m/256)*(a[0]-b[0])**2+4*(a[1]-b[1])**2+(2+(255-m)/256)*(a[2]-b[2])**2;if(far<least){least=far;best=name}}
+ return best+' ('+hex+')'
+}
 // Questions that make no sense without a project.
-const adviceNeeds=new Set(['basics','brand','catalog','undescribed','unpictured','describe','product','collections','gaps','store','featured','ready','next','low','checklist']);
+const adviceNeeds=new Set(['cost','sells','mycolors','earn','mainphoto','tryorder','basics','brand','catalog','undescribed','unpictured','describe','product','collections','gaps','store','featured','ready','next','low','checklist']);
 const adviceHoles=(p,x)=>[!goodPrice(p.price)&&!p.priceText&&'a price',!p.description&&'a description',x.dark.includes(p)&&'a photo'].filter(Boolean);
 const adviceNoGoods=x=>[say_p(x.d?'There are no products in this project yet, so there is nothing to work with. One is enough to start.':'You have no project yet.'),say_acts(x.d?{do:'add',label:'Add a product'}:{do:'start',label:'Start My Launch'})];
 const advicePalette=(d,scheme,name)=>{const l=look({...d,scheme,accentB:name==='Yours now'?d.accentB:''});return {name,scheme,colors:[l.bg,l.ink,l.accent,l.soft,l.pop],head:l.design.head,weight:l.design.weight}};
@@ -343,18 +419,37 @@ function adviceGroups(x,list){
 }
 
 // The whole engine: a question, the project and where it was asked. `last` is the key and turn of the answer before.
-function advise(text,d,{place='home',example='',last=null,key='',product=-1,kind='',turn:from}={}){
+function advise(text,d,more={}){
+ const parts=more.key||!d?[]:adviceParts(text,products(d));if(parts.length<2)return adviseOne(text,d,more);
+ // Each part is answered with its first blocks, under its own words. The rest of an answer is one question away.
+ const all=parts.map(p=>[p,adviseOne(p.text,d,{...more,key:p.key,product:p.product,said:p.text,last:null})]);
+ return {...all[0][1],key:all[0][1].key,blocks:[...all.flatMap(([p,a])=>[say_h(capital(p.text)+'?'),...a.blocks.filter(b=>['p','goods','todo','found','brand','acts'].includes(b.t)).slice(0,3)])],chips:[...new Set(all.flatMap(([,a])=>a.chips))].filter(k=>!all.some(([,a])=>a.key===k)).slice(0,4)}
+}
+// "How much is it, and how do I change my picture?" is two questions. Only parts that are understood by themselves count.
+function adviceParts(text,list){
+ const cut=String(text||'').split(/[?!;]+\s*|\.\s+|,?\s+(?:and|also|plus)\s+(?=(?:also\s+)?(?:how|what|which|who|where|when|is|are|do|does|can|should|list|show)\b)/i).map(s=>s.trim().replace(/^(?:and|also|plus|then)\s+/i,'').replace(/[.,]+$/,'')).filter(s=>adviceSplit(s).length>1).slice(0,4);
+ if(cut.length<2)return [];let was=-1;const out=[];
+ for(const s of cut){
+ const line=adviceSplit(s).join(' ');let h=adviceUnderstand(s,list);const named=adviceProduct(s,list).at;
+ // "it" is the product of the part before.
+ if(named<0&&was>=0&&/\b(?:it|that|this|one)\b/.test(line)&&h.product<0&&['cost','earn','describe','product'].includes(h.key))h={...h,product:was};
+ if(named>=0)was=named;if(h.sure>=.6&&h.key&&!['more','why','hello','thanks'].includes(h.key)&&!out.some(o=>o.key===h.key&&o.product===h.product))out.push({text:s,key:h.key,product:h.product})
+ }
+ return out.slice(0,3)
+}
+function adviseOne(text,d,{said='',place='home',example='',last=null,key='',product=-1,kind='',turn:from}={}){
  const list=d?products(d):[],heard=key?{key,sure:1,product,kind,near:[]}:adviceUnderstand(text,list);
  let turn=from||0;
  if(heard.key==='more'){if(last&&adviceAnswers[last.key]){heard.key=last.key;heard.product=last.key==='describe'?-1:last.product;heard.kind=last.kind;turn=last.turn+1}else heard.key='abilities'}
  else if(heard.key==='why')heard.key=d?'low':'abilities';
  else if(last&&last.key===heard.key&&heard.product===last.product)turn=last.turn+1;
- const x=adviceContext(d,{place,example,asked:heard,turn}),out={key:heard.key,turn,product:heard.product,kind:heard.kind,sure:heard.sure};
+ if(heard.key==='cost'&&heard.product<0&&last?.product>=0&&/\b(?:it|that|this)\b/.test(adviceSplit(text).join(' ')))heard.product=last.product;
+ const x=adviceContext(d,{place,example,asked:{...heard,text:said||(key?'':text)},turn}),out={key:heard.key,turn,product:heard.product,kind:heard.kind,sure:heard.sure};
  if(!heard.key){
  const near=heard.near.length?heard.near:x.d?['next','store','promote']:['begin','tour','examples'];
  return {...out,key:'',blocks:[say_p('I do not have an answer for that. I know Launchpress and the basics of starting a small shop, and I would rather say so than guess.'),say_p(heard.near.length?'Did you mean one of these?':'I can help with these:')],chips:[...near,'abilities']}
  }
  if(!d&&adviceNeeds.has(heard.key))return {...out,blocks:[say_p('That needs a project to look at, and you have none yet. Start one, or open an example and ask me there.'),say_acts({do:'start',label:'Start My Launch'},{do:'examples',label:'Explore example storefronts'})],chips:['begin','examples','abilities']};
- const go={begin:['audience','different','tour'],audience:['concept','promote','posts'],concept:['different','audience','tagline'],different:['tagline','posts','concept'],basics:['audience','story','next'],pricing:['options','featured','forecast'],brand:['tagline','colors','theme'],tagline:['headline','story','brand'],colors:['theme','brand','store'],story:['tagline','concept','store'],theme:['colors','voice','brand'],voice:['tagline','story','theme'],catalog:['undescribed','unpictured','collections'],undescribed:['describe','photos','catalog'],unpictured:['photos','undescribed','catalog'],describe:['photos','seo','undescribed'],collections:['featured','catalog','options'],options:['pricing','describe','catalog'],gaps:['describe','photos','next'],photos:['unpictured','describe','homepage'],store:['homepage','action','questions'],homepage:['tagline','action','featured'],action:['payments','policies','store'],featured:['collections','homepage','posts'],seo:['homepage','describe','online'],questions:['policies','store','describe'],posts:['week','headline','announce'],headline:['posts','announce','tagline'],announce:['posts','campaign','week'],campaign:['week','promote','announce'],week:['posts','campaign','media'],promote:['posts','campaign','seo'],ready:['next','checklist','export'],next:['checklist','low','store'],low:['next','checklist','ready'],checklist:['next','export','ready'],export:['online','ready','campaign'],online:['seo','promote','export'],policies:['questions','legal','store'],product:['describe','photos','featured']}[heard.key]||(x.d?['next','store','posts']:['begin','tour','examples']);
+ const go={cost:['options','earn','pricing'],sells:['cost','catalog','unpictured'],mycolors:['colors','theme','brand'],earn:['cost','forecast','promote'],mainphoto:['photos','unpictured','homepage'],tryorder:['action','online','ready'],begin:['audience','different','tour'],audience:['concept','promote','posts'],concept:['different','audience','tagline'],different:['tagline','posts','concept'],basics:['audience','story','next'],pricing:['options','featured','forecast'],brand:['tagline','colors','theme'],tagline:['headline','story','brand'],colors:['theme','brand','store'],story:['tagline','concept','store'],theme:['colors','voice','brand'],voice:['tagline','story','theme'],catalog:['undescribed','unpictured','collections'],undescribed:['describe','photos','catalog'],unpictured:['photos','undescribed','catalog'],describe:['photos','seo','undescribed'],collections:['featured','catalog','options'],options:['pricing','describe','catalog'],gaps:['describe','photos','next'],photos:['unpictured','describe','homepage'],store:['homepage','action','questions'],homepage:['tagline','action','featured'],action:['payments','policies','store'],featured:['collections','homepage','posts'],seo:['homepage','describe','online'],questions:['policies','store','describe'],posts:['week','headline','announce'],headline:['posts','announce','tagline'],announce:['posts','campaign','week'],campaign:['week','promote','announce'],week:['posts','campaign','media'],promote:['posts','campaign','seo'],ready:['next','checklist','export'],next:['checklist','low','store'],low:['next','checklist','ready'],checklist:['next','export','ready'],export:['online','ready','campaign'],online:['seo','promote','export'],policies:['questions','legal','store'],product:['describe','photos','featured']}[heard.key]||(x.d?['next','store','posts']:['begin','tour','examples']);
  return {...out,blocks:adviceAnswers[heard.key](x).filter(Boolean).filter(b=>!(b.items&&!b.items.length)),chips:go.filter(k=>x.d||!adviceNeeds.has(k))}
 }

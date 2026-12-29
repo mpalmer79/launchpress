@@ -23,6 +23,8 @@ Start My Launch leads you through it: your business, your brand, your products, 
 
 ![The same steps on a phone, and the finished shop](docs/screenshots/guide-phone.jpg)
 
+"Preview as customer" lets you try the finished page as a buyer: pick options, change amounts, check the total and read the email an order would send. Nothing is sent or paid.
+
 A score shows how far you are and what would help next. It counts what you filled in and predicts nothing. How it works is in [docs/LAUNCH_GUIDE.md](docs/LAUNCH_GUIDE.md).
 
 In a hurry? One sentence still does the whole thing.

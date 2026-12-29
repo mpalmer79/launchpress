@@ -104,3 +104,12 @@ test('a price in pounds stays in pounds, and changing the currency never relabel
  assert.match(await page.textContent('#collectedNote'),/1 in another currency not counted/);
  assert.match(await page.locator('.record',{hasText:'A1'}).textContent(),/£24\.00/)
 });
+test('a $50 order counts once it is paid, and not after its refund, and the CSV says the same',async t=>{
+ const page=await visit(t);await make(page,'I teach guitar lessons for $50 called QA Guitar Studio');await page.click('#manage');await page.click('#newOrder');await page.fill('#buyer','=Test Buyer');await page.fill('#address','buyer@example.org');await page.fill('#reference','QA-1');assert.equal(await page.inputValue('#amount'),'50');await page.click('#commitOrder');
+ const paid=v=>page.waitForFunction(v=>$('collected').textContent===v,v),row=page.locator('.record',{hasText:'QA-1'});await row.waitFor();await paid('$0.00');
+ await row.locator('[data-action=paid]').click();await page.check('#formBody input');await page.click('#commitOrder');await paid('$50.00');await page.click('#listOrders');
+ const csv=async()=>{const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:/CSV/}).click()]);return readFile(await file.path(),'utf8')},text=await csv();assert.match(text,/QA-1/);assert.match(text,/50/);assert.match(text,/"'=Test Buyer"/,'a name never runs as a formula');
+ await row.locator('[data-action=refund]').click();await page.check('#formBody input');await page.click('#commitOrder');await paid('$0.00');assert.match(await csv(),/Refunded/i);
+ // The buyer is in the backup, and nowhere a visitor could read.
+ assert.match(JSON.stringify(await backup(page)),/Test Buyer/);assert.ok(!(await page.evaluate(()=>page(fields())+JSON.stringify(weekPlan(fields())))).includes('Test Buyer'))
+});

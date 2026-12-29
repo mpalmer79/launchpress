@@ -1,6 +1,6 @@
 {
   "name": "launchpress",
-  "version": "2.10.1",
+  "version": "2.10.2",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -17,7 +17,7 @@
     "db:generate": "drizzle-kit generate",
     "e2e": "node tests/e2e/run.mjs",
     "preview": "node scripts/preview-file.mjs",
-    "e2e:own": "node tests/e2e/run.mjs --own access launch-steps make output week reels promo retouch logo",
+    "e2e:own": "node tests/e2e/run.mjs --own access tryout launch-steps make output week reels promo retouch logo",
     "own": "node scripts/own-site.mjs",
     "cloudflare:build": "node scripts/cloudflare.mjs build",
     "cloudflare:check": "node scripts/cloudflare.mjs check",

@@ -13,8 +13,8 @@ function listOf(text){
 const lowerFirst=s=>/^[A-Z][a-z]*(\s|$)/.test(s)&&!/^(I|A4|A5)\b/.test(s)?s.charAt(0).toLowerCase()+s.slice(1):s;
 const sentence=items=>items.length<2?items.map(lowerFirst).join(''):items.slice(0,-1).map(lowerFirst).join(', ')+' and '+lowerFirst(items.at(-1));
 const pairs=text=>String(text||'').split('\n').map(line=>line.trim()).filter(Boolean).map(line=>{const at=line.search(/:\s/);return at>0&&at<60?[line.slice(0,at).trim(),line.slice(at+1).trim()]:[line,'']});
-// "each", "per loaf" and "an hour" can be multiplied. "per month" and "and up" cannot.
-const countable=unit=>RegExp('^((each|apiece)|(per |an? )('+units+'))?$','i').test(String(unit||'').trim());
+// "each", "per loaf", "an hour" and "per 30-minute lesson" can be multiplied. "per month" and "and up" cannot.
+const countable=unit=>/^((each|apiece)|(per|an?) (?!.*\b(months?|years?|quarters?|annum|and|or|plus|from)\b)[\p{L}\d][\p{L}\d .-]{0,22})?$/iu.test(String(unit||'').trim());
 // "Bowls: 30 each https://…", one per line. A price with its own sign keeps it. One without follows the page.
 // A line whose amount is below zero, too large or no number. The dash of "Bowls - 30" is not a minus.
 const badAmount=/([:,]\s*-\s*[$€£¥₹₱₦]?\s*\d|[$€£¥₹₱₦]\s*-\s*\d|[:,]\s*[$€£¥₹₱₦]?\s*-?(?:NaN|Infinity)\b).*$/i;
@@ -36,7 +36,7 @@ function content(d){
  return {items,url,brand:d.brand||tell(d,'Your brand'),item:d.item||tell(d,'Your offer'),who:d.who,title:d.headline||d.item||tell(d,'Your offer'),price:cost(d),
  eyebrow:d.who?tell(d,'{} for {}',d.item||'',d.who):d.item||'',
  sub:d.subhead||(items.length?(items.length>4||items.length>2&&items.join().length>120?tell(d,'Includes {} and more.',items.slice(0,2).map(x=>listing(d,[x])).join(', ')):tell(d,'Includes {}.',listing(d,items))):d.who?tell(d,'Made for {}.',d.who):hasExtras(d)&&choicesOf(d)[0]?choicesOf(d)[0].name+': '+choicesOf(d)[0].values.map(v=>v.label).join(', ')+'.':''),
- cta:soon?tell(d,'Orders opening soon'):d.callout||tell(d,d.pay?'Order now':'Request yours'),
+ cta:soon?tell(d,'Orders opening soon'):d.callout||(serviceLevel(d)?bookText(d):tell(d,d.pay?'Order now':'Request yours')),
  benefits:pairs(d.benefits),about:d.about,aboutName:d.aboutName,
  faqs:[[d.question,d.answer],[d.questionB,d.answerB],[d.questionC,d.answerC]].filter(([q,a])=>q&&a),
  closing:d.closing||(d.headline&&d.headline!==d.item?d.item:tell(d,'Ready when you are.'))}

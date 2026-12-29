@@ -29,6 +29,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `frontend/shell.js` | Preview, undo, panels, downloads, first run |
 | `frontend/board.js` | Launch board, Surprise me, photo colors, logo and board files |
 | `frontend/stories.js` | The three fictional example shops on the first page, and the window they open in |
+| `frontend/tryout.js`, `public/showcase/tryout.html` | Preview as customer: the exported page in a frame of its own, where links are shown and never followed |
 | `frontend/print.js` | Things to print, QR codes and the PDF writer |
 | `frontend/scenes.js` | Drawn scenes holding the printed pieces |
 | `frontend/season.js` | Garland and greeting for holidays and seasons |
@@ -68,7 +69,7 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Things that will bite you
 
-- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `tongues`, `templates`, `sale`, `basket`, `extras`, `catalog`, `media`, `presets`, `products`, `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `stories`, `board`, `print`, `scenes`, `week`, `reels`, `readiness`, `knowledge`, `advisor`, `wizard`, `home`, `assistant`, `studio`, `cloud`, `files`, `passkey`, `billing`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
+- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `tongues`, `templates`, `sale`, `basket`, `extras`, `catalog`, `media`, `presets`, `products`, `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `stories`, `tryout`, `board`, `print`, `scenes`, `week`, `reels`, `readiness`, `knowledge`, `advisor`, `wizard`, `home`, `assistant`, `studio`, `cloud`, `files`, `passkey`, `billing`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
 - `photos.js` loads on its own after `media.js`, so someone new sees the first page without waiting for it. Use `samplePhotos`, never `photos`, and wrap anything that could show or save one in `withSamples()`. The editor does not open before they are in.
 - `ids` in `app.js` is extended in `studio.js`. Every id is a saved project field and needs a matching element. New fields need a default so older backups still import, plus an input listener.
 - A project without a `template` is "Classic" and must keep its exact 1.7 output. `tests/fixtures/workspace-1.7.json` proves it. Never edit that file.
@@ -84,6 +85,9 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 - `data-edit` attributes are for the preview only and must not reach exports.
 - Custom photos are data URLs in memory and in backups, but `cloud:<sha-256>` references in the cloud JSON. `cloud.js` swaps them on save and load. References must never reach `projects`, backups or exports.
 - The gallery is `photoKeys`: up to eight, packed without gaps, with `cover` as an index into it. Change it only through `galleryFields()` or `writeGallery()`, which keep the cover and `cutouts` with their photo. Add files through `takePhotos()`, which names each one it refuses. Draw it with `photoBoard()` and run its buttons with `photoAction()`.
+- `tryPage()` is `page()` plus `tryGuard`, and nothing else may differ, or the customer preview stops telling the truth. Its frame has `sandbox="allow-scripts"` only.
+- `serviceLevel(d)` in `extras.js` says how much of a page is about services. `tell()` swaps shop words for service words by it, so write the shop word and add its service word to `leadWords` or `serviceWords` there, with translations in `words.js`.
+- `isOnce(d)` answers "is this price paid once". Never compare `term` with "One time": pages without the field exist.
 - `products(d).photo` is a product's own picture and gets written back. To ask whether a product has a picture, use `pictureOf(d,p)`: the main product also has the gallery's cover.
 - Every price goes through `goodPrice()` in `app.js`. A price that breaks it stays in its field, never shows on anything made from it, and `missing()` stops the download.
 - Pictures are WebP, or JPEG and PNG from Safari. A product photo (`shotA` to `shotH`) belongs to the name on the same line of `shotNames`. The fields that hold a picture are `imageKeys` in `media.js` and `photoRefs` in `worker/photos.mjs`. Keep both lists the same, or cleanup deletes pictures in use.

@@ -21,7 +21,7 @@ const readinessPlan=[
   ['described','A description on every product',5,'products',(d,list)=>list.length>0&&list.every(p=>p.description)],
   ['photos','A photo of every product, up to eight',6,'products',(d,list)=>list.length>0&&list.filter(p=>pictureOf(d,p)).length>=Math.min(list.length,shotKeys.length)],
   ['featured','One featured product',3,'products',(d,list)=>list.some(p=>p.featured)],
-  ['own','Products of your own instead of the samples',4,'products',(d,list)=>list.length>0&&!list.some(p=>isSampleProduct(p.name))]]},
+  ['own','Products of your own instead of the samples',4,'products',(d,list)=>list.length>0&&!list.some(p=>isSampleProduct(p))]]},
  {key:'storefront',step:4,name:'Storefront configuration',items:[
   ['subhead','A line under the headline',4,'subhead',d=>Boolean(d.subhead)],
   ['button','Words on the order button',3,'callout',d=>Boolean(d.callout)],
@@ -35,8 +35,9 @@ const readinessPlan=[
   ['read','You read every word on the page',3,'review',d=>d.review==='yes'],
   ['tested','You tested the downloaded page',4,'tested',d=>d.tested==='yes']]}
 ];
-const sampleNames=new Set(launchCategories.flatMap(c=>c.products.map(p=>p[0].toLowerCase())));
-const isSampleProduct=name=>sampleNames.has(name.trim().toLowerCase());
+// A sample product still has the name and the words it came with. Someone may well sell a "Beginner songbook" of their own.
+const sampleWords=new Map(launchCategories.flatMap(c=>c.products.map(p=>[p[0].toLowerCase(),p[6]])));
+const isSampleProduct=p=>{const words=sampleWords.get(p.name.trim().toLowerCase());return Boolean(words)&&p.description===words};
 const canOrder=d=>d.pay?Boolean(safeURL(d.pay)):Boolean(d.email)&&emailOK(d.email);
 function readiness(d){
  const list=products(d),groups=readinessPlan.map(({key,step,name,items})=>{

@@ -6,6 +6,8 @@ Versions 2.3.0 to 2.8.0 added 16 unit tests and 22 browser tests for the first p
 
 Version 2.10.1 added 13 unit tests in `release.test.mjs` and 8 browser tests, in `tests/e2e/photos.test.mjs` and `stories.test.mjs`: photos, prices, the order bar, the example basket and service businesses. 12 of the 13 unit tests fail on 2.10.0. The other one checks that the assistant is never in a downloaded page.
 
+Version 2.10.2 added 10 unit tests in `pricing.test.mjs`, one in `assistant.test.mjs`, and 8 browser tests: six in `tests/e2e/tryout.test.mjs` (order totals, the customer preview, the menu, button sizes), one in `photos.test.mjs` (four numbered photos, from upload to restored backup) and one in `data.test.mjs` (a $50 order, paid and refunded). The tests for the reported totals fail on 2.10.1.
+
 Run on 27 December 2026, on Linux with Node 22 and Chromium. GitHub Actions repeats them on every pull request, with Firefox, Safari's engine and Windows as well.
 
 | Check | Command | Result |

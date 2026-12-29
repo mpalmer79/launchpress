@@ -20,9 +20,13 @@ On wide screens it sits between the bars and the page gets narrower, so no butto
 | `frontend/knowledge.js` | Data only: questions with other wordings, synonyms, advice for twelve kinds of business, four forms of product, general rules, what it cannot do |
 | `frontend/advisor.js` | The engine. `adviceUnderstand(text, products)` finds the question. `adviceContext(project)` gathers what an answer may use. `advise(text, project)` returns blocks: text, findings, products, drafts, places to go. No screen code |
 | `frontend/assistant.js` | The panel. Draws blocks, opens screens, applies a change after a yes |
-| `frontend/readiness.js` | Unchanged. The only source of the score and the order of next steps |
+| `frontend/readiness.js` | The only source of the score and the order of next steps |
 
 **Understanding.** A question is cut into words, small words are dropped, endings removed and synonyms joined. Each known wording is scored by how many of its telling words are present, and rare words count for more. One typing mistake in a longer word is forgiven. A product can be named. Below a fixed limit it says it does not know and offers the closest questions.
+
+**Direct questions.** Prices, what is on offer, the current colors, a homepage picture, testing the order button, and what a number of sales would bring in are recognized by how they are asked (`adviceDirect`), because their other words are names of products. The answer comes first, from the saved project. "In person" in a question is matched with the choices of a product, so its extra price is counted. Earnings are the seller's own price times the number they gave. That is said to be before costs, and never a forecast.
+
+**Two questions in one.** "How much is it, and how do I change my picture?" is cut into up to three parts, each answered under its own words. "It" is the product of the part before.
 
 **Same in, same out.** The same question about the same project gives the same answer. "Another one" moves to the next suggestion.
 
@@ -40,7 +44,16 @@ Advice for a kind of business is in `adviceKinds`, general rules in `adviceRules
 
 ## What it understands
 
-52 questions, with 384 written wordings and many more by their words.
+58 questions, with 419 written wordings and many more by their words.
+
+### Your project
+
+- What do my products cost? *Also: what are my prices, list my prices*
+- What do I offer now? *Also: what am I selling, list my products*
+- What are my current colors? *Also: what are my current business colors, which colors am I using*
+- What would ten sales a month bring in? *Also: how much would I earn from ten sales, what would I make from 20 orders a month*
+- How do I change my homepage image? *Also: change my main picture, replace the cover photo*
+- How do I test my order button? *Also: try my page as a customer, preview as customer*
 
 ### Business
 
