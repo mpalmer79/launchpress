@@ -243,6 +243,40 @@ Open it up.|Ábrelo.|Ouvrez-le.|Mach es auf.|Aprilo.|Abra.|Maak het open.
 {}, made for {}.|{}, para {}.|{}, pour {}.|{}, gemacht für {}.|{}, per {}.|{}, para {}.|{}, gemaakt voor {}.
 Meet {}.|Conoce {}.|Découvrez {}.|Das ist {}.|Scopri {}.|Conheça {}.|Dit is {}.
 {}, and more inside.|{} y más dentro.|{}, et plus encore.|{} und noch mehr.|{} e altro ancora.|{} e mais.|{}, en nog meer.
+Total so far:|Total por ahora:|Total pour l’instant :|Bisherige Summe:|Totale finora:|Total até agora:|Totaal tot nu toe:
+Total:|Total:|Total :|Summe:|Totale:|Total:|Totaal:
+Book now|Reservar|Réserver|Jetzt buchen|Prenota ora|Reservar|Nu boeken
+Book|Reservar|Réserver|Buchen|Prenota|Reservar|Boeken
+Book here: {}|Reserva aquí: {}|Réservez ici : {}|Hier buchen: {}|Prenota qui: {}|Reserve aqui: {}|Boek hier: {}
+Email {} to book.|Escribe a {} para reservar.|Écrivez à {} pour réserver.|Zum Buchen eine E-Mail an {}.|Scrivi a {} per prenotare.|Escreva para {} para reservar.|Mail naar {} om te boeken.
+Bookings opening soon|Reservas muy pronto|Réservations bientôt ouvertes|Buchungen bald möglich|Prenotazioni presto aperte|Reservas em breve|Binnenkort te boeken
+Bookings opening soon.|Reservas muy pronto.|Réservations bientôt ouvertes.|Buchungen bald möglich.|Prenotazioni presto aperte.|Reservas em breve.|Binnenkort te boeken.
+Scan to book|Escanea para reservar|Scannez pour réserver|Zum Buchen scannen|Scansiona per prenotare|Digitalize para reservar|Scan om te boeken
+Scan to book {}|Escanea para reservar {}|Scannez pour réserver {}|Scannen und {} buchen|Scansiona per prenotare {}|Digitalize para reservar {}|Scan om {} te boeken
+Session options|Opciones de la sesión|Options de la séance|Optionen für den Termin|Opzioni della sessione|Opções da sessão|Opties voor de sessie
+Who you will meet|Quién te atenderá|Qui vous accueille|Wen du triffst|Chi incontrerai|Quem vai encontrar|Wie je ontmoet
+How your session works|Cómo es la sesión|Comment se passe la séance|So läuft dein Termin ab|Come si svolge la sessione|Como funciona a sessão|Zo verloopt je sessie
+How it works after you book:|Qué pasa después de reservar:|Ce qui se passe après la réservation :|So geht es nach der Buchung weiter:|Cosa succede dopo la prenotazione:|O que acontece depois de reservar:|Zo gaat het na het boeken:
+How it works: {}|Cómo funciona: {}|Comment ça marche : {}|So funktioniert es: {}|Come funziona: {}|Como funciona: {}|Zo werkt het: {}
+Booking request: {}|Solicitud de reserva: {}|Demande de réservation : {}|Buchungsanfrage: {}|Richiesta di prenotazione: {}|Pedido de reserva: {}|Boekingsaanvraag: {}
+Booking request for {}|Solicitud de reserva para {}|Demande de réservation pour {}|Buchungsanfrage für {}|Richiesta di prenotazione per {}|Pedido de reserva para {}|Boekingsaanvraag voor {}
+I will send you the link when bookings open.|Te enviaré el enlace cuando se abran las reservas.|Je vous enverrai le lien à l’ouverture des réservations.|Ich schicke dir den Link, sobald man buchen kann.|Ti mando il link quando aprono le prenotazioni.|Envio-lhe o link quando abrirem as reservas.|Ik stuur je de link zodra je kunt boeken.
+Who would enjoy this?|¿A quién le gustaría esto?|À qui cela plairait-il ?|Wem würde das gefallen?|A chi piacerebbe?|Quem gostaria disto?|Wie zou dit leuk vinden?
+Who would enjoy {}? Tell me below.|¿A quién le gustaría {}? Cuéntamelo abajo.|À qui plairait {} ? Dites-le-moi en commentaire.|Wem würde {} gefallen? Schreib es unten.|A chi piacerebbe {}? Scrivimelo sotto.|Quem gostaria de {}? Diga-me abaixo.|Wie zou {} leuk vinden? Laat het hieronder weten.
+If you know someone who would like {}, please send this to them. It helps a small business more than you think.|Si conoces a alguien a quien le gustaría, envíale esto: {}. A un negocio pequeño le ayuda más de lo que crees.|Si vous connaissez quelqu’un à qui cela plairait, envoyez-lui ceci : {}. Cela aide une petite entreprise plus que vous ne le pensez.|Kennst du jemanden, dem das gefallen würde? Schick es weiter: {}. Das hilft einem kleinen Betrieb mehr, als du denkst.|Se conosci qualcuno a cui piacerebbe, mandagli questo: {}. Aiuta una piccola attività più di quanto pensi.|Se conhece alguém que gostaria, envie-lhe isto: {}. Ajuda um pequeno negócio mais do que imagina.|Ken je iemand die dit leuk zou vinden? Stuur het door: {}. Het helpt een klein bedrijf meer dan je denkt.
+A question about your booking? Write to {}.|¿Alguna pregunta sobre tu reserva? Escribe a {}.|Une question sur votre réservation ? Écrivez à {}.|Eine Frage zu deiner Buchung? Schreib an {}.|Una domanda sulla prenotazione? Scrivi a {}.|Alguma pergunta sobre a reserva? Escreva para {}.|Een vraag over je boeking? Schrijf naar {}.
+A question about your booking? Tell us and we will help.|¿Alguna pregunta sobre tu reserva? Dínoslo y te ayudamos.|Une question sur votre réservation ? Dites-le-nous et nous vous aiderons.|Eine Frage zu deiner Buchung? Sag uns Bescheid, wir helfen.|Una domanda sulla prenotazione? Diccelo e ti aiutiamo.|Alguma pergunta sobre a reserva? Diga-nos e ajudamos.|Een vraag over je boeking? Laat het weten en we helpen je.
+Our services|Nuestros servicios|Nos services|Unsere Leistungen|I nostri servizi|Os nossos serviços|Onze diensten
+Explore our services|Descubre nuestros servicios|Découvrez nos services|Unsere Leistungen entdecken|Scopri i nostri servizi|Conheça os nossos serviços|Bekijk onze diensten
+What we offer|Lo que ofrecemos|Ce que nous proposons|Was wir anbieten|Cosa offriamo|O que oferecemos|Wat we aanbieden
+Everything I offer right now:|Todo lo que ofrezco ahora:|Tout ce que je propose en ce moment :|Alles, was ich gerade anbiete:|Tutto quello che offro ora:|Tudo o que ofereço agora:|Alles wat ik nu aanbied:
+I also offer:|También ofrezco:|Je propose aussi :|Ich biete auch an:|Offro anche:|Também ofereço:|Ik bied ook aan:
+Your booking|Tu reserva|Votre réservation|Deine Buchung|La tua prenotazione|A sua reserva|Je boeking
+See my booking|Ver mi reserva|Voir ma réservation|Buchung ansehen|Vedi la prenotazione|Ver a minha reserva|Mijn boeking
+I would like:|Me gustaría:|Je voudrais :|Ich möchte gern:|Vorrei:|Gostaria de:|Ik wil graag:
+Email this request|Enviar esta solicitud por correo|Envoyer cette demande par e-mail|Diese Anfrage per E-Mail senden|Invia questa richiesta per e-mail|Enviar este pedido por e-mail|Deze aanvraag mailen
+Copy the request|Copiar la solicitud|Copier la demande|Anfrage kopieren|Copia la richiesta|Copiar o pedido|Aanvraag kopiëren
+Add {} to your booking|Añadir {} a tu reserva|Ajouter {} à votre réservation|{} zur Buchung hinzufügen|Aggiungi {} alla prenotazione|Adicionar {} à sua reserva|{} aan je boeking toevoegen
 Sunrise hike|Caminata al amanecer|Randonnée au lever du soleil|Wanderung bei Sonnenaufgang|Escursione all’alba|Caminhada ao nascer do sol|Wandeling bij zonsopgang
 Studio desk|Escritorio de estudio|Bureau d’atelier|Schreibtisch im Studio|Scrivania in studio|Mesa de estúdio|Bureau in de studio
 Meal prep|Preparación de comidas|Préparation de repas|Vorbereitete Mahlzeiten|Preparazione dei pasti|Preparação de refeições|Maaltijden voorbereiden
@@ -257,6 +291,7 @@ const dictionary=new Map(phrases.split('\n').map(line=>{const row=line.split('|'
 const languageOf=d=>designs[d.template]&&languages.some(l=>l[0]===d.language)?d.language:'en';
 // A phrase in the page's language, with the blanks filled. Anything not in the list comes back as it was.
 function tell(d,text,...values){
+ text=serviceText(d,text);
  const line=dictionary.get(text)?.[languages.findIndex(l=>l[0]===languageOf(d))]||text;
  return line.split('{}').map((part,i)=>part+(i<line.split('{}').length-1?values[i]??'':'')).join('')
 }

@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.10.2
+
+A release for reliability. No new storage, service or cost.
+
+### Fixed
+
+- **Orders in the example shops had no total.** Everything that included the main product said "We will confirm the total by email", on the page and in the email. The examples were built without the field that says a price is paid once. They now carry it, and a page without that field counts a price as paid once.
+- Prices "per 30-minute lesson", "a lesson" and other units of one thing are added up too. Per month, per year and "and up" still are not, because their total is not known.
+- With an option still open that could cost more, the order says "Total so far", and the email leaves the total out until it is chosen.
+- A product with the same name as one of the samples was called a sample. It now has to have the sample's description as well.
+- On phones of 360 pixels the menu for projects, cloud and files hung over the left edge. The menu and its button now have a name for screen readers.
+- Buttons on phones and small tablets are at least 44 pixels high.
+
+### Added
+
+- **Preview as customer**, above the page in the editor and in the launch guide. It runs the page you download: product details, collections, options, amounts, totals, phone size. Pressing the order button shows the email your buyer would send, or where the checkout link leads. Nothing is sent, opened or paid.
+- **Words for services.** A page led by lessons, visits or treatments says "Book a lesson", "Explore our services", "Session options" and "How your session works" in place of the words of a shop, also in ads, posts and printed pieces, in all seven languages. Shops that sell things keep their words, and so do Classic pages. A songbook or PDF beside the lessons is treated as a download, not as something to book.
+- **The assistant answers from the project first**: prices with and without an option, what is on offer, colors, what is missing, what a number of sales brings in before costs, how to change the main picture and test the order button. Two questions in one get two answers.
+
+### Tests
+
+- New tests for order totals, the customer preview against the downloaded page, four numbered photos from upload to restored backup, order states and refunds, button sizes and the menu.
+
 ## 2.10.1
 
 ### Added

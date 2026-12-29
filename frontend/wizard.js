@@ -122,7 +122,7 @@ function syncForm(d,step,r){
  for(const el of $('lForm').querySelectorAll('[data-field]'))if(el!==document.activeElement&&el.value!==$(el.dataset.field).value)el.value=$(el.dataset.field).value;
  for(const b of $('lForm').querySelectorAll('[data-set]'))b.setAttribute('aria-pressed',d[b.dataset.set]===b.dataset.value);
  for(const b of $('lForm').querySelectorAll('[data-style]')){const s=styleOf(b.dataset.style);b.setAttribute('aria-pressed',d.template===s.template&&Boolean(d.scheme))}
- const kind=d.sells||'physical',lists={headline:taglines(d),callout:[voiceButton(d.voice,d.sells),d.sells==='services'?'Book now':'Order now'],delivery:deliveryIdeas[kind],policy:policyIdeas[kind],question:questionIdeas[kind]};
+ const kind=d.sells||'physical',lists={headline:taglines(d),callout:[voiceButton(d.voice,d.sells),d.sells==='services'?bookText(d):'Order now'],delivery:deliveryIdeas[kind],policy:policyIdeas[kind],question:questionIdeas[kind]};
  for(const el of $('lForm').querySelectorAll('[data-ideas]')){const k=el.dataset.ideas;paint(el,[...new Set(lists[k])].filter(x=>x!==d[k]).map((x,i)=>'<button type=button data-idea="'+esc(x)+'" data-for='+k+' data-key="'+k+i+'">'+esc(x)+'</button>').join(''))}
  const l=look(d);
  if($('lForm').querySelector('#lSchemes'))paint($('lSchemes'),Object.entries(designs[d.template].sets).map(([n,s])=>'<button type=button data-scheme='+n+' data-key=c'+n+' aria-pressed='+(d.scheme===n&&!d.accentB)+'><span>'+[0,2,4].map(i=>'<i style="background:'+s[i]+'"></i>').join('')+'</span>'+n+'</button>').join(''));
@@ -151,7 +151,7 @@ function paintProducts(d){
  if(productForm)return paintProductForm(d,list);
  $('lProducts').formFor=null;
  paint($('lProducts'),(list.length?'<ul class=goodsList>'+list.map((p,i)=>'<li><div class=thumb>'+productArt(d,p.photo||i?p:{...p,photo:photoSource(d),cut:isCut(d,photoSource(d))})+'</div><div class=what><b>'+esc(p.name)+'</b><span>'+esc(priceOf(d,p,i))+'</span><small>'+[i?'':'Main product',kindName(p.kind),p.group].filter(Boolean).map(esc).join(' · ')+'</small></div><div class=does><button type=button data-product=star data-at='+i+' data-key=f'+i+' aria-pressed='+p.featured+' aria-label="Feature '+esc(p.name)+'" title=Feature>'+icon(launchIcons.star)+'</button><button type=button data-product=edit data-at='+i+' data-key=e'+i+' aria-label="Edit '+esc(p.name)+'" title=Edit>'+icon(launchIcons.edit)+'</button><button type=button data-product=copy data-at='+i+' data-key=d'+i+' aria-label="Duplicate '+esc(p.name)+'" title=Duplicate>'+icon(launchIcons.copy)+'</button>'+(i?'<button type=button data-product=main data-at='+i+' data-key=m'+i+' aria-label="Make '+esc(p.name)+' the main product" title="Make it the main product">'+icon(launchIcons.top)+'</button>':'')+'<button type=button data-product=remove data-at='+i+' data-key=x'+i+' aria-label="Remove '+esc(p.name)+'" title=Remove>'+icon(launchIcons.bin)+'</button></div></li>').join('')+'</ul>':'<div class=noGoods><p>'+(c?'Add your own, or borrow a few to see how it looks.':'Add your first product. A name is enough to begin.')+'</p></div>')
- +'<div class=goodsAdd><button type=button class=primary data-product=add data-key=add>'+icon(launchIcons.plus)+'Add a product</button>'+(list.length?'':'<button type=button data-product=samples data-key=samples>Use sample products</button>')+''+(list.length?'<button type=button data-coach=catalog data-key=coach>Check my catalog</button>':'')+'<label class=money>Currency<select id=lCurrency data-pick=currency>'+currencies.map(([code])=>'<option'+(code===d.currency?' selected':'')+'>'+code+'</option>').join('')+'</select></label></div>'+errorOf('products')+(list.some(p=>isSampleProduct(p.name))?'<p class=lNote>These include sample products. Rename or replace them before you launch.</p>':''))
+ +'<div class=goodsAdd><button type=button class=primary data-product=add data-key=add>'+icon(launchIcons.plus)+'Add a product</button>'+(list.length?'':'<button type=button data-product=samples data-key=samples>Use sample products</button>')+''+(list.length?'<button type=button data-coach=catalog data-key=coach>Check my catalog</button>':'')+'<label class=money>Currency<select id=lCurrency data-pick=currency>'+currencies.map(([code])=>'<option'+(code===d.currency?' selected':'')+'>'+code+'</option>').join('')+'</select></label></div>'+errorOf('products')+(list.some(p=>isSampleProduct(p))?'<p class=lNote>These include sample products. Rename or replace them before you launch.</p>':''))
 }
 function openProduct(at){
  const d=fields(),list=products(d),p=list[at];
@@ -380,7 +380,7 @@ $('lForm').addEventListener('click',async e=>{
  if(x.take)takeLaunch(x.take)
 });
 // The first product that still misses something the score asks for.
-function weakProduct(d){const at=products(d).findIndex(p=>!(goodPrice(p.price)||p.priceText)||!p.description||!pictureOf(d,p)||isSampleProduct(p.name));return at<0?'products':'product'+at}
+function weakProduct(d){const at=products(d).findIndex(p=>!(goodPrice(p.price)||p.priceText)||!p.description||!pictureOf(d,p)||isSampleProduct(p));return at<0?'products':'product'+at}
 function takeLaunch(what){
  if(what==='download')return $('download').click();
  if(what==='backup')return $('backup').click();

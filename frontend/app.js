@@ -43,6 +43,8 @@ const amountText=(v,code)=>Number.isFinite(+v)?moneyText(v,code).replace(/\.00$/
 const mostPrice=999999.99,priceHelp='Enter a price such as 24 or 24.50, or leave it empty.';
 const goodPrice=v=>/^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(String(v??'').trim())&&+v<=mostPrice;
 const hasPrice=d=>goodPrice(d.price),priceFault=d=>String(d.price??'').trim()!==''&&!hasPrice(d);
+// Only a price that comes back every month or year is not paid once. A project that does not say pays once.
+const isOnce=d=>!['Monthly','Yearly'].includes(d.term);
 const cost=d=>{if(!hasPrice(d))return tell(d,'Price on request');const price=priceText(d,onSale(d)?d.sale:d.price),per={'Monthly':'{} / month','Yearly':'{} / year'}[d.term];return per?tell(d,per,price):perUnit(d,price,d.unit)};
 function page(d,preview){
 if(designs[d.template])return studioPage(d,preview);

@@ -98,3 +98,11 @@ test('drawn answers hold no markup from the project or the question',()=>{
  b.run('globalThis.shown=(d,key)=>{const x=adviceContext(d),m={q:"<i>q</i>",a:advise("",d,{key}),el:{},changes:[]};coachDraw(m,x);return m.el.innerHTML}');
  for(const key of get('adviceQuestions.map(q=>q.key)')){const html=b.run('shown(odd,'+j(key)+')');assert.doesNotMatch(html,/<img src=x|<\/script>|<b>x|<i>q/,key)}
 });
+test('a direct question about the project is answered first, with what the project says',()=>{
+ b.run('globalThis.guitar=parseProjects({projects:[{...blank(),...JSON.parse(JSON.stringify(starter("I teach 30-minute guitar lessons for $40 per session, called QA Guitar Studio"))),template:"Market",email:"qa@shop.example",choices:"Format: Online, In person +10",others:"Group lessons: 25 per person\\nBeginner songbook: 15",sales:[]}]})[0]');
+ const first=q=>text(ask(q,'guitar')).slice(0,700);
+ for(const [q,...want] of [['How much is my 30-minute guitar lesson?','$40 per session'],['What will my customer pay for an in-person lesson?','$50'],['What products and services do I currently offer?','Group lessons','Beginner songbook','$15'],['How many products are in my catalog?','3'],['How much would I earn from ten lessons per month?','$400'],['Which products are missing photos?','Group lessons','Beginner songbook'],['What are my current business colors?','#'],['How do I change my homepage image?','photo'],['How do I test my order button?','Preview as customer']])for(const x of want)assert.ok(first(q).toLowerCase().includes(x.toLowerCase()),q+' -> '+x+'\n'+first(q));
+ const both=text(ask('How much is my 30-minute guitar lesson, and how do I change my homepage image?','guitar'));assert.ok(both.includes('$40')&&/photo/i.test(both),'two questions, two answers');
+ // Unknown stays unknown.
+ const none=text(ask('How much would I earn from ten lessons per month?','{...guitar,price:"",others:""}'));assert.doesNotMatch(none,/\$\d/)
+});

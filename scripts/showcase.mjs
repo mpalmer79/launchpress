@@ -1,7 +1,7 @@
 // Makes the three example shops in public/showcase with the real page builder. Run it after changing a design or scripts/showcase.
 //   npm run showcase          the pages
 //   npm run showcase pictures the pages, and the pictures of them on the first page (needs Chromium)
-/* global adModel,defaults,drawStudio,readyModel */
+/* global adModel,blank,drawStudio,readyModel */
 import {readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -35,7 +35,7 @@ const safe='<meta charset=utf-8><meta http-equiv="Content-Security-Policy" conte
 export function examplePages(){
  const {run}=browser();
  return shops.flatMap(shop=>{
- const used=[...new Set([...shop.photos,...Object.keys(shop.shots).flatMap(x=>covers[x]||x)])],taken=used.filter(x=>credits[x]),d=projectOf(shop),project='{...defaults,...'+JSON.stringify(d)+'}';
+ const used=[...new Set([...shop.photos,...Object.keys(shop.shots).flatMap(x=>covers[x]||x)])],taken=used.filter(x=>credits[x]),d=projectOf(shop),project='{...blank(),...'+JSON.stringify(d)+'}';
  const html=run('page('+project+')'),bar='<p class=exampleBar><b>Example shop.</b> '+shop.d.brand.replace('&','&amp;')+' and its owner are fictional. Nothing here is for sale.</p><p id=exampleNote role=status></p>';
  const css='<style>.exampleBar{margin:0;padding:9px 16px;background:#17152b;color:#fff;font:14px/1.4 system-ui,sans-serif;text-align:center}#exampleNote{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99;margin:0;width:max-content;max-width:min(460px,calc(100vw - 32px));padding:14px 18px;border-radius:14px;background:#17152b;color:#fff;font:16px/1.45 system-ui,sans-serif;box-shadow:0 14px 44px #0006}#exampleNote:empty{display:none}.exampleCredits{margin:0;padding:18px 6%;font:13px/1.5 system-ui,sans-serif;background:#17152b;color:#d9d6ea}</style>';
  const thanks='<p class=exampleCredits>Photos cropped or recolored, from Flickr by '+[...new Set(taken.map(x=>credits[x][1]))].join(', ')+', under CC BY 2.0. Sources are listed on the Launchpress first page.'+(taken.length<used.length?' Other photos by Launchpress.':'')+'</p>';

@@ -317,12 +317,12 @@ function drawMovie(canvas,m,images,time){
 }
 function loadFonts(m){return Promise.all([(m.weight)+' 40px "'+m.head+'"','400 40px "'+m.body+'"','600 40px "'+m.body+'"'].map(f=>document.fonts.load(f,'Aa')))}
 const adLayouts=[['photo','Full picture'],['split','Side by side'],['headline','Headline'],['list','What is included'],['range','Everything for sale'],['quote','Customer words']];
-const layoutsFor=d=>adLayouts.filter(([id])=>id==='range'?offers(d).length||adChoices(d).length:id==='quote'?kindWords(d).length:id!=='list'||listOf(d.features).length||offers(d).length).map(([id,label])=>[id,id==='range'&&!offers(d).length?'Every choice':label]);
+const layoutsFor=d=>adLayouts.filter(([id])=>id==='range'?offers(d).length||adChoices(d).length:id==='quote'?kindWords(d).length:id!=='list'||listOf(d.features).length||offers(d).length).map(([id,label])=>[id,id==='range'?!offers(d).length?'Every choice':serviceLevel(d)?'Everything you offer':label:label]);
 // Ads can be about any product. The others borrow the shop's look, with their own name, price, photo and link.
 let adOffer='';
 function aboutOffer(d,o){
  const shot=shotOf(d,o.name),https=o.url.startsWith('https');
- return {...d,sale:'',item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',choices:'',quotes:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||tell(d,'Ask for a price'),price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,cutouts:isCut(d,shot)?'picture':'',...Object.fromEntries(photoKeys.slice(1).map(k=>[k,''])),cover:'0'}
+ return {...d,...(d.sells==='services'&&besideService(d,o.name)?{sells:'digital',unit:''}:{}),sale:'',item:o.name,headline:'',subhead:'',features:'',benefits:'',others:'',choices:'',quotes:'',artKind:/\b(bowls?|plates?|dish(es)?|platters?)\b/i.test(o.name)?'food':'auto',priceText:o.price||tell(d,'Ask for a price'),price:o.price?d.price:'',pay:https?o.url:'',email:https?'':d.email,callout:https?d.callout:'',media:shot?'custom':'art',picture:shot,cutouts:isCut(d,shot)?'picture':'',...Object.fromEntries(photoKeys.slice(1).map(k=>[k,''])),cover:'0'}
 }
 const adAbout=d=>{const o=offers(d).find(x=>x.name===adOffer);return o?aboutOffer(d,o):d};
 const adPicker=d=>{const list=offers(d);return list.length?'<label class=adPick>Make it about<select id=adPick data-key=pick><option value="">'+esc(d.item||'Main product')+'</option>'+list.map(o=>'<option value="'+esc(o.name)+'"'+(o.name===adOffer?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>':''};

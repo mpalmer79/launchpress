@@ -70,7 +70,7 @@ function followCoach(now=false){
 // Drawing. Every word goes through esc(): questions, project text and answers alike.
 const coachIcon=path=>'<svg class=ic viewBox="0 0 24 24" aria-hidden=true><path d="'+path+'"/></svg>';
 const coachRing=score=>'<svg class=coRing viewBox="0 0 120 120" aria-hidden=true><circle cx=60 cy=60 r=52 /><circle cx=60 cy=60 r=52 pathLength=100 stroke-dasharray="'+score+' 100" class=on /></svg>';
-const coachPaths={field:'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',product:'M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10',add:'M12 5v14M5 12h14',step:'M9 6l6 6-6 6',ask:'M5 5h14v10H10l-5 4z',tab:'M4 5h16v14H4zM4 9h16',preview:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9.5v5M9.5 12h5',export:'M12 4v11M7 11l5 5 5-5M5 20h14',start:'M7 17L17 7M9 7h8v8',resume:'M8 5l11 7-11 7z',examples:'M4 6h7v12H4zM13 6h7v12h-7z',template:'M8 8h12v12H8zM4 16V4h12'};
+const coachPaths={field:'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',product:'M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10',add:'M12 5v14M5 12h14',step:'M9 6l6 6-6 6',ask:'M5 5h14v10H10l-5 4z',tab:'M4 5h16v14H4zM4 9h16',try:'M8 5l11 7-11 7z',preview:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9.5v5M9.5 12h5',export:'M12 4v11M7 11l5 5 5-5M5 20h14',start:'M7 17L17 7M9 7h8v8',resume:'M8 5l11 7-11 7z',examples:'M4 6h7v12H4zM13 6h7v12h-7z',template:'M8 8h12v12H8zM4 16V4h12'};
 function coachHead(x){
  const l=x.d&&look(x.d),next=x.r?.next[0];
  paint($('coachMark'),coachRing(x.r?x.r.score:0)+'<i>↗</i>');
@@ -180,7 +180,7 @@ function runCoach(go,from){
  if(go.do==='template')return $('shopView').open?$('shopCopy').click():(shopAt=coachShop.at,$('shopCopy').click());
  withSamples(()=>{
  const work=!['start','examples','sample','shop'].includes(go.do),at=coachAt();
- if(work&&at<0)return;if(coachInGuide()&&!['field','product','add','step','backup','cloud','export','preview'].includes(go.do)&&!leaveProduct())return;
+ if(work&&at<0)return;if(coachInGuide()&&!['field','product','add','step','backup','cloud','export','preview','try'].includes(go.do)&&!leaveProduct())return;
  if(!coachWide())closeCoach(false);else coachBack=from;
  if(work&&at!==active){openProject(at);coachTalk.key=coachKey()}
  coachGo[go.do](go.at);followCoach()
@@ -205,6 +205,7 @@ const coachGo={
  sample(key){openLaunch();startSample(key,$('lSamples').querySelector('[data-sample='+key+']')||$('lSamples'))},
  shop(i){if(viewNow())goHome();if(!$('welcome').hidden)shopButtons()[i].click()},
  tab(name){if(launchOpen)return closeLaunch(name);if(!viewNow())closeWelcome();$(name).click()},
+ try(){coachGo.preview();if(tab==='web'&&!launchOpen)openTry(null);else if(launchOpen)$('tryGuide').click()},
  preview(){if(coachInGuide()&&innerWidth<861)return $('lPeek').click();if(coachInGuide()&&!leaveProduct())return;document.body.classList.remove('sheet');coachGo.tab('web')},
  export(){if(coachInGuide()&&!settleProduct())return;if(!viewNow())closeWelcome();$('download').click()},
  backup(){$('backup').click()},cloud(){$('cloudButton').click()}

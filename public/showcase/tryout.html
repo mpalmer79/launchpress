@@ -1,0 +1,5 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name=robots content=noindex><title>Preview as customer</title><script>
+// An empty frame that shows a seller's page as buyers get it, with its scripts running. frontend/tryout.js fills it.
+// It only works in a sandboxed frame, where it has no access to saved projects, the account or the network.
+if(self.origin==='null'&&parent!==self){addEventListener('message',e=>{if(e.source!==parent||typeof e.data?.page!=='string')return;document.open();document.write(e.data.page);document.close()});parent.postMessage('launchpress-tryout-ready','*')}
+</script></html>

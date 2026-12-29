@@ -70,6 +70,12 @@ const adviceFiller='a an the my our your you i me we us it its is are was be bee
 // Every question the assistant understands. `ask` is how it reads on a button, `like` are other ways to say it, `area` is its group.
 // A key needs an answer with the same name in advisor.js. A test holds the two together.
 const adviceQuestions=[
+ {key:'cost',area:'Your project',ask:'What do my products cost?',like:['what are my prices','list my prices','show me my price list','what does a buyer pay','what will my customer pay']},
+ {key:'sells',area:'Your project',ask:'What do I offer now?',like:['what am I selling','list my products','what products and services do I currently offer','how many products are in my catalog','what is in my shop']},
+ {key:'mycolors',area:'Your project',ask:'What are my current colors?',like:['what are my current business colors','which colors am I using','what color is my page']},
+ {key:'earn',area:'Your project',ask:'What would ten sales a month bring in?',like:['how much would I earn from ten sales','what would I make from 20 orders a month','revenue from ten sales']},
+ {key:'mainphoto',area:'Your project',ask:'How do I change my homepage image?',like:['change my main picture','replace the cover photo','swap the picture on my homepage','use another main photo','change the first picture on my page']},
+ {key:'tryorder',area:'Your project',ask:'How do I test my order button?',like:['try my page as a customer','preview as customer','test my checkout','see what a buyer sees','test ordering from my page','does my order button work']},
  {key:'begin',area:'Business',ask:'What type of business should I start?',like:['which business is right for me','suggest a business idea','what should I sell','what kind of shop can I open','I want to start a business','start a new business','choose a business category','i dont know what to sell']},
  {key:'audience',area:'Business',ask:'Who is my target audience?',like:['who are my customers','who should I sell to','help me find my ideal buyer','define my audience','who would buy this','describe my target customer']},
  {key:'concept',area:'Business',ask:'Help me define my business concept',like:['what is my business about','sum up my business idea','write my value proposition','elevator pitch','explain my business in one sentence','refine my business idea','business concept statement']},
@@ -111,7 +117,7 @@ const adviceQuestions=[
  {key:'ready',area:'Launch',ask:'Am I ready to launch?',like:['is my shop ready','can I launch now','how ready am I','launch readiness','can I go live','is my store ready to open']},
  {key:'next',area:'Launch',ask:'What should I do next?',like:['what now','next step','where do I start','what is the most important thing','what should I work on first','priorities','what is left','i am stuck']},
  {key:'low',area:'Launch',ask:'Why is my readiness score low?',like:['why is my score low','my score','what is my readiness score based on','explain my score','how is the score calculated','how do I raise my score','why only this percentage','what does the percentage mean','improve my readiness','increase my score']},
- {key:'checklist',area:'Launch',ask:'Create my launch checklist',like:['launch checklist','list everything I still have to do','to do list','what steps are left before launch','make a checklist']},
+ {key:'checklist',area:'Launch',ask:'Create my launch checklist',like:['launch checklist','list everything I still have to do','to do list','what still needs to be completed before launch','what is still missing before launch','what steps are left before launch','make a checklist']},
  {key:'export',area:'Launch',ask:'How do I export my storefront?',like:['download my page','get my files','export launch kit','save my website as a file','how to download']},
  {key:'online',area:'Launch',ask:'How do I put my page online?',like:['publish my store','where do I host it','use my own domain','upload my site','make my website live','does launchpress host my page']},
  {key:'policies',area:'Launch',ask:'Help with shipping, delivery and refunds',like:['write a refund policy','what should my delivery text say','missing shipping information','return policy','explain delivery information','how do I explain shipping','refund policy help','shipping policy']},

@@ -23,8 +23,8 @@ function paintChoices(d){
 }
 function basketItems(d){
  if(d.basket!=='On'||d.pay||!link(d))return [];
- const rest=offers(d).filter(o=>!o.url.startsWith('https'));picks=itemPicks(d,d.item||'',true);if(!rest.length&&!picks.length)return [];
- const main=d=>({name:d.item||tell(d,'Your offer'),price:hasPrice(d)?cost(d):'',amount:hasPrice(d)&&d.term==='One time'&&countable(d.unit)?+(onSale(d)?d.sale:d.price):null}),plain=({name,price,amount})=>({name,price,amount:Number.isFinite(amount)?amount:null});
+ const rest=offers(d).filter(o=>!o.url.startsWith('https')),picks=itemPicks(d,d.item||'',true);if(!rest.length&&!picks.length)return [];
+ const main=d=>({name:d.item||tell(d,'Your offer'),price:hasPrice(d)?cost(d):'',amount:hasPrice(d)&&isOnce(d)&&countable(d.unit)?+(onSale(d)?d.sale:d.price):null}),plain=({name,price,amount})=>({name,price,amount:Number.isFinite(amount)?amount:null});
  // After the last day of a sale the form goes back to the full price.
  return [{...plain(main(d)),...(picks.length?{picks}:{}),...(onSale(d)&&d.saleEnds?{ends:d.saleEnds,full:plain(main(noSale(d)))}:{})},...rest.map(o=>{const own=itemPicks(d,o.name);return {...plain(o),...(own.length?{picks:own}:{})}})]
 }
@@ -49,8 +49,10 @@ function basketOrder(o){
  const money=v=>o.locale==='en-US'?v.toLocaleString('en-US',{style:'currency',currency:o.currency}).replace(/\u00a0/g,' ').replace(/\.00$/,''):v.toLocaleString(o.locale,{style:'currency',currency:o.currency,...(Number.isInteger(v)?{minimumFractionDigits:0}:{})}).replace(/\u202f/g,'\u00a0');
  const text=()=>{
  const picked=o.items.map((x,i)=>[x,counts[i],i]).filter(x=>x[1]),known=picked.every(([x])=>x.amount!==null),total=picked.reduce((n,[x,q,i])=>n+Math.round(x.amount*100)*q+extras(i),0)/100;
- return {picked,short:known?money(total):'',sum:!picked.length?t.choose:known?t.total+' '+money(total):t.confirm,
- body:t.hello+'\n\n'+t.want+'\n'+picked.map(([x,q,i])=>q+' x '+x.name+(x.price?', '+x.price:'')+sets[i].map(set=>'\n  - '+set.map(menu=>menu.value||'?').join(', ')).join('')).join('\n')+(known?'\n\n'+t.total+' '+money(total):'')+'\n\n'+t.name+' '+find('name').value.trim()+(find('note').value.trim()?'\n'+t.note+' '+find('note').value.trim():'')}
+ // An empty menu that could still add to the price makes this a total so far, and the email waits for the real one.
+ const open=known&&sets.some((set,i)=>set.some(row=>row.some((menu,k)=>!menu.value&&o.items[i].picks[k].values.some(v=>v.extra))));
+ return {picked,short:known?money(total):'',sum:!picked.length?t.choose:known?(open?t.sofar:t.total)+' '+money(total):t.confirm,
+ body:t.hello+'\n\n'+t.want+'\n'+picked.map(([x,q,i])=>q+' x '+x.name+(x.price?', '+x.price:'')+sets[i].map(set=>'\n  - '+set.map(menu=>menu.value||'?').join(', ')).join('')).join('\n')+(known&&!open?'\n\n'+t.total+' '+money(total):'')+'\n\n'+t.name+' '+find('name').value.trim()+(find('note').value.trim()?'\n'+t.note+' '+find('note').value.trim():'')}
  };
  // The bar at the bottom of a phone names the main product until something is in the order. Then it follows the order.
  const bar=document.querySelector('.bar'),rest=bar&&bar.querySelector('span'),go=bar&&bar.querySelector('a.buy'),was=go&&go.textContent,now=bar&&document.createElement('span');if(bar){now.hidden=true;now.dataset.part='bar';rest.after(now)}
@@ -86,7 +88,7 @@ function basketOrder(o){
 function basketHtml(d,preview,mark){
  const items=basketItems(d);if(!items.length)return {section:'',script:''};
  const t=(...x)=>tell(d,...x),section='<section class=order id=order'+(preview?'':' hidden')+'><h2>'+t('Your order')+'</h2><div class=form><ul'+mark('basket')+'>'+items.map(x=>'<li'+(x.picks?' class=pick':'')+'><div><b>'+esc(x.name)+'</b>'+(x.price?'<span'+(x.full?' data-full="'+esc(x.full.price)+'"':'')+'>'+esc(x.price)+'</span>':'')+'</div><div class=step><button type=button aria-label="'+esc(t('One less: {}',x.name))+'">−</button><output aria-label="'+esc(t('How many: {}',x.name))+'">0</output><button type=button aria-label="'+esc(t('One more: {}',x.name))+'">+</button></div>'+(x.picks?'<div class=picks'+mark('choices')+'>'+(preview?'<div>'+x.picks.map(p=>'<label>'+esc(p.name)+'<select aria-label="'+esc(p.name)+'"><option>'+t('Choose')+'</option></select></label>').join('')+'</div>':'')+'</div>':'')+'</li>').join('')+'</ul><p class=sum data-part=sum role=status>'+t('Choose what you would like.')+'</p><div data-part=after'+(preview?'':' hidden')+'><label>'+t('Your name')+'<input data-part=name maxlength=80 autocomplete=name></label><label>'+t('Anything we should know?')+'<textarea data-part=note rows=2 maxlength=300></textarea></label>'+(items.some(x=>x.picks)?'<p class=need data-part=need role=alert></p>':'')+'<div class=act><a class=buy data-part=send href="'+esc(link(d))+'">'+t('Email this order')+'</a><button type=button class=copyOrder data-part=copy>'+t('Copy the order')+'</button></div><p class=hint>'+esc(t('This opens an email to {}. You pay nothing yet.',d.email))+'</p></div></div></section>';
- const words=Object.fromEntries(Object.entries({choose:'Choose what you would like.',total:'Total before delivery:',confirm:'We will confirm the total by email.',hello:'Hello,',want:'I would like to order:',name:'Name:',note:'Note:',copied:'Copied',failed:'Could not copy',copy:'Copy the order',add:'Add',order:'Your order',see:'See my order',...(items.some(x=>x.picks)?{pick:'Choose',need:'Pick an option for each one first.'}:{})}).map(([k,v])=>[k,t(v)]));
+ const words=Object.fromEntries(Object.entries({choose:'Choose what you would like.',total:'Total before delivery:',confirm:'We will confirm the total by email.',hello:'Hello,',want:'I would like to order:',name:'Name:',note:'Note:',copied:'Copied',failed:'Could not copy',copy:'Copy the order',add:'Add',order:'Your order',see:'See my order',...(items.some(x=>x.picks)?{pick:'Choose',sofar:'Total so far:',need:'Pick an option for each one first.'}:{})}).map(([k,v])=>[k,t(v)]));
  const data={email:d.email,subject:t('Order for {}',d.brand||t('your shop')),currency:isCurrency(d.currency)?d.currency:'USD',locale:localeOf(d),words:{...words,addItem:t('Add {} to your order','{}')},items};
  return {section,script:preview?'':'<script>('+basketOrder+')('+JSON.stringify(data).replaceAll('<','\\u003c')+')</script>'}
 }

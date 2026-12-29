@@ -31,6 +31,29 @@ function bandHtml(d,c,price){
 // A service is booked, not delivered. The last word before "in Leeds" or "for beginners" says which it is.
 const serviceWord=/^(lessons?|class(es)?|coaching|tutoring|teaching|consult(ing|ations?|ancy)|therapy|counsell?ing|massages?|facials?|walk(s|ing)?|sitting|boarding|grooming|training|cleaning|gardening|landscaping|photography|videography|catering|repairs?|haircuts?|workshops?|tours?|sessions?|bookkeeping|accounting|proofreading|editing|translation|plumbing|painting|tuning|moving|styling|planning)$/i;
 const isService=d=>/^per (hour|session|class|lesson|visit|walk|wash|haircut|tour|call)\b/.test(d.unit||'')||serviceWord.test((d.item||'').trim().split(/\s+(?:in|for|at|with|on|near|and|&)\s+/i)[0].split(/\s+/).at(-1))||Boolean(d.language&&d.language!=='en'&&(kindAbroad(d.item||'')?.[0]==='chat'||/limpieza|ménage|nettoyage|reinigung|putzen|pulizi|limpeza|schoonmaak/i.test(d.item||'')));
+// A teacher or a dog walker does not run a shop. How much of a page is about services: 0 when the main offer is a thing, 1 when a
+// service leads but other things are packed and sent too, 2 when it is services, perhaps with a download or two beside them.
+const isServiceName=s=>serviceWord.test(String(s||'').trim().split(/\s+/).at(-1));
+// What a teacher sells beside the lessons, when nothing says so yet: a songbook or a PDF is not booked.
+const besideService=(d,name)=>adviceDigital.test(name+' '+(String(d.details||'').split('\n').find(x=>x.toLowerCase().startsWith(name.trim().toLowerCase()+':'))||''))||/books?$/i.test(name.trim())?'digital':'';
+function serviceLevel(d){
+ if(!designs[d.template])return 0;
+ const notes=readCatalog(d.catalog)||[],noted=n=>notes.find(x=>sameName(x.n,n))?.k,lead=noted(d.item||'')||(isService(d)||d.sells==='services'?'service':'');if(lead!=='service')return 0;
+ const kinds=String(d.others||'').split('\n').map(x=>x.replace(/\s*(?:[:,]\s*\D{0,4}\d|[$€£¥₹₱₦]|https?:).*$/,'').trim()).filter(Boolean).map(n=>noted(n)||besideService(d,n)||(d.sells==='services'||isServiceName(n)?'service':'physical'));
+ return kinds.includes('physical')||kinds.filter(k=>k==='digital').length>kinds.filter(k=>k==='service').length+1?1:2
+}
+// The words around a service, in place of those of a shop. tell() swaps them, so pages, ads, posts and printed pieces agree.
+const leadWords=new Map(Object.entries({'Order now':'Book now','Request yours':'Book now','Order here: {}':'Book here: {}','Email {} to order.':'Email {} to book.','Orders opening soon':'Bookings opening soon','Orders opening soon.':'Bookings opening soon.','Scan to order':'Scan to book','Scan to order {}':'Scan to book {}','Scan to shop':'Scan to see more','Choose yours':'Session options','The maker':'Who you will meet','Meet the maker':'Who you will meet','How does it work?':'How your session works','How it works after you order:':'How it works after you book:','Order inquiry: {}':'Booking request: {}','I will send you the link when orders open.':'I will send you the link when bookings open.','Who would you give this to?':'Who would enjoy this?','Who would you give {} to? Tell me below.':'Who would enjoy {}? Tell me below.','If you know someone who would like {}, please send this to them. It helps a small shop more than you think.':'If you know someone who would like {}, please send this to them. It helps a small business more than you think.','The shop':'What we offer','All for sale':'What we offer','For sale':'What we offer','Everything in the shop right now:':'Everything I offer right now:','I also sell:':'I also offer:'})),
+ serviceWords=new Map(Object.entries({'How will I receive it?':'How your session works','How you get it':'How your session works','Delivery: {}':'How it works: {}','The shop':'Our services','All for sale':'Explore our services','For sale':'Our services','Your order':'Your booking','See my order':'See my booking','I would like to order:':'I would like:','Email this order':'Email this request','Copy the order':'Copy the request','Order for {}':'Booking request for {}','Add {} to your order':'Add {} to your booking','Total before delivery:':'Total:','Something missing or damaged? Write to {} and say your order number.':'A question about your booking? Write to {}.','Something missing or damaged? Tell us your order number and we will help.':'A question about your booking? Tell us and we will help.'}));
+function serviceText(d,text){
+ if(!leadWords.has(text)&&!serviceWords.has(text))return text;
+ const level=serviceLevel(d);return level>1&&serviceWords.get(text)||level&&leadWords.get(text)||text
+}
+// "Book a lesson" in English, where the offer says what is booked. Other languages have one word for all of them.
+function bookText(d){
+ const what=languageOf(d)==='en'&&(d.item||'').trim().split(/\s+(?:in|for|at|with|on|near|and|&)\s+/i)[0].toLowerCase().match(/\b(lesson|class|session|workshop|massage|facial|walk|tour|haircut|consultation|visit)(?:e?s)?$/)?.[1];
+ return what?'Book a '+what:tell(d,'Book now')
+}
 // A small drawing for each thing that is included, by the seller's own words, in the languages a page can have. First match wins.
 const glyphs=[
  [/\bwalks?\b|hik(es?|ing)\b|trails?\b|routes?\b|\bmaps?\b|paseos?\b|caminata|promenades?\b|randonn|spazierg|wanderung|passeggiat|passeios?\b|wandeling/i,'M6 17a2 2 0 1 0 0 4a2 2 0 1 0 0-4M8 19h8a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h8M18 3a2 2 0 1 0 0 4a2 2 0 1 0 0-4'],
