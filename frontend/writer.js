@@ -96,6 +96,7 @@ const brand=(name?.[1]||name?.[2]||named)?.trim();
 return {brand:brand||plain.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '),item:item.charAt(0).toUpperCase()+item.slice(1),who,price:price?.[1].replaceAll(',','')||'',term,unit,currency:money.currency,others:others.slice(0,12).join('\n'),features:tidy(details).replace(/^[\s,;:]+/,'').replace(/\$\s*(\d[\d,]*(?:\.\d{1,2})?)/g,(all,n)=>money.currency==='USD'?all:amountText(n.replaceAll(',',''),money.currency)),theme:$('theme').options[/hike|hiking|travel|outdoor|trail/i.test(raw)?0:/food|meal|art |cook|recipe/i.test(raw)?2:1].value,pay:reach.pay,email:reach.email,...(reach.social.length?{social:reach.social.join('\n')}:{})}}
 // Headline choices. The first is a short mood line for the kind of product, with no claim in it.
 function headlines(d){
+ if(briefOf(d))return briefLines(d);
  const items=listOf(d.features),kind=kindOf(d),item=d.item||'',brand=(d.brand||'').trim(),own=brand&&!item.toLowerCase().startsWith(brand.toLowerCase());
  const short=items.filter(x=>x.length<=34);
  return [...new Set([kind&&tell(d,kind[2]),d.who&&tell(d,'{}, made for {}.',item,d.who),short.length>1&&short.slice(0,2).join('. ')+'.',own&&tell(d,'Meet {}.',brand),short[2]&&tell(d,'{}, and more inside.',short[2]),d.who&&tell(d,'For {}.',d.who),item])].filter(s=>s&&s.length<=90)
@@ -149,6 +150,8 @@ function starter(raw){
  // "I teach guitar, half-hour lessons for $40" sells half-hour guitar lessons, per session. The length is not an extra.
  const long=!abroad&&items.findIndex(x=>/^(?:half[- ](?:an[- ])?hour|\d+[- ]?min(?:ute)?s?|(?:one|two)[- ]hour)\s+(?:private\s+)?(lessons|sessions|classes)$/i.test(x)&&new RegExp('\\b'+x.match(/\w+$/)[0]+'$','i').test(d.item)),length=long>=0&&typeof long==='number'?items.splice(long,1)[0]:'';
  if(length){d.item=capital(length.replace(/\s+\w+$/,'').toLowerCase())+' '+lowerFirst(d.item);d.unit=d.unit||'per session'}
+ // Anything that is more than one plain product to buy is worked out by insight.js and brief.js.
+ if(!abroad){const b=understand(first.text);b.text=raw;if(!plainShop(b,d)){const money=d.features&&b.acts.length===1&&!b.features.length&&!b.facts.length&&items.length?{...b,features:items}:b;return {...d,idea:raw,...briefFields({...money,...(b.acts[0]&&!b.acts[0].price&&b.acts.length===1&&d.price?{acts:[{...b.acts[0],price:d.price,unit:d.unit,term:d.term}]}:{})}),...(first.out.choices?{choices:first.out.choices}:{}),...(first.out.sale?{sale:first.out.sale,saleEnds:first.out.saleEnds||''}:{})}}}
  const kind=kindOf({...d,extras:'On',features:items.join('\n')});
  const full0={...d,features:items.join('\n')},full={...d,idea:raw,features:items.join('\n'),template:kind?.[3]||'Atelier',scheme:kind?.[4]||'Slate',...trade(full0),music:'On',basket:'On',extras:'On',entry:'On'};
  return {...full,headline:headlines(full)[0]||''}
@@ -156,18 +159,19 @@ function starter(raw){
 // How to buy, in one line: the page once it is online, else the checkout link, else email.
 function orderLine(d){
  const url=link(d),site=siteLink(d);
+ if(briefOf(d))return site?tell(d,'See it here: {}',site):!url?'':url.startsWith('tel:')?tell(d,'Call {}.',d.phone):d.pay?tell(d,'Order here: {}',url):tell(d,'Write to {}.',d.email);
  return site?tell(d,url?'Order here: {}':'See it here: {}',site):d.pay&&url?tell(d,'Order here: {}',url):url?tell(d,'Email {} to order.',d.email):tell(d,'Orders opening soon.')
 }
 function copy(d){
  const t=(...x)=>tell(d,...x),en=languageOf(d)==='en',low=inline(d,d.item),whole=d.who?t('{} for {}',low,d.who):low;
  const items=listOf(d.features),url=link(d),also=offers(d).map(o=>'• '+o.name+(o.price&&', '+o.price)).join('\n'),bullets=items.map(x=>'• '+x).join('\n'),hook=d.headline||d.item;
- const site=siteLink(d),action=orderLine(d);
+ const site=siteLink(d),action=orderLine(d),line=priceLine(d),cash=line?line+'. ':'',known=line||!briefOf(d);
  const name=d.who?t('{} for {}',d.item,d.who):d.item,join=(...parts)=>parts.filter(Boolean).join('\n\n');
  return [
- ['Social post',join(hook,hook===d.item&&!d.who?'':d.brand?t('{}, from {}.',name,d.brand):name+'.',bullets,priceLine(d)+'. '+action)],
- ['Short ad',d.brand+': '+d.item+'. '+(items[0]?items.slice(0,2).join('. ')+'. ':'')+priceLine(d)+'. '+action],
- ['Launch email',join(t('Subject: {}',(d.brand?d.brand+': ':'')+d.item),t('Hi,'),t('I have something new to share: {}.',whole),items.length?t('Here is what is included:')+'\n'+bullets:'',priceLine(d)+'. '+action,also&&t('I also sell:')+'\n'+also,t('Thank you for reading,')+'\n'+(d.aboutName||d.brand))],
- ['Message to a friend',(en?'Hi! I just put up a page for '+low+(d.who?', made for '+d.who:'')+'.':t('Hi! I just put up a page for this: {}.',whole))+' '+(hasPrice(d)?(en?'It is '+priceLine(d)+'.':t('Price: {}.',priceLine(d)))+' ':'')+(site||d.pay&&url?t('Here is the link: {}',site||url):url?t('You can reach me at {}.',d.email):t('I will send you the link when orders open.'))+' '+t('If you know someone who would like it, please pass it on.')],
- ['Marketplace listing',join(t('Title: {}',name),d.subhead||'',items.length?t('Included:')+'\n'+bullets:'',choicesOf(d).map(c=>c.name+': '+c.values.map(v=>v.label).join(', ')).join('\n'),d.about,t('Price: {}',priceLine(d)),also&&t('Also available:')+'\n'+also,d.delivery&&t('Delivery: {}',d.delivery),d.policy&&t('Refunds: {}',d.policy))]
+ ['Social post',join(hook,hook===d.item&&!d.who?'':d.brand?t('{}, from {}.',name,d.brand):name+'.',bullets,cash+action)],
+ ['Short ad',d.brand+': '+d.item+'. '+(items[0]?items.slice(0,2).join('. ')+'. ':'')+cash+action],
+ ['Launch email',join(t('Subject: {}',(d.brand?d.brand+': ':'')+d.item),t('Hi,'),t('I have something new to share: {}.',whole),items.length?t('Here is what is included:')+'\n'+bullets:'',cash+action,also&&t('I also sell:')+'\n'+also,t('Thank you for reading,')+'\n'+(d.aboutName||d.brand))],
+ ['Message to a friend',(en?'Hi! I just put up a page for '+low+(d.who?', made for '+d.who:'')+'.':t('Hi! I just put up a page for this: {}.',whole))+' '+(hasPrice(d)?(en?'It is '+priceLine(d)+'.':t('Price: {}.',priceLine(d)))+' ':'')+(site||d.pay&&url?t('Here is the link: {}',site||url):url?t('You can reach me at {}.',d.email||d.phone):t('I will send you the link when orders open.'))+' '+t('If you know someone who would like it, please pass it on.')],
+ ['Marketplace listing',join(t('Title: {}',name),d.subhead||'',items.length?t('Included:')+'\n'+bullets:'',choicesOf(d).map(c=>c.name+': '+c.values.map(v=>v.label).join(', ')).join('\n'),d.about,known&&t('Price: {}',line),also&&t('Also available:')+'\n'+also,d.delivery&&t('Delivery: {}',d.delivery),d.policy&&t('Refunds: {}',d.policy))]
  ]
 }

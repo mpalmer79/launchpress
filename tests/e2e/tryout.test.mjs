@@ -6,7 +6,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {accessible,fits,make,visit} from './helpers.mjs';
 const lesson='I teach 30-minute guitar lessons for $40 per session, called QA Guitar Studio';
-const studio={email:'qa@shop.example',choices:'Format: Online, In person +10',others:'Group lessons: 25 per person\nBeginner songbook: 15',details:'Group lessons: Four players at most.\nBeginner songbook: Twelve easy songs as a PDF.',collections:'Lessons: Group lessons\nTo keep: Beginner songbook'};
+// A page for lessons starts without the order form. This seller has switched it on.
+const studio={basket:'On',email:'qa@shop.example',choices:'Format: Online, In person +10',others:'Group lessons: 25 per person\nBeginner songbook: 15',details:'Group lessons: Four players at most.\nBeginner songbook: Twelve easy songs as a PDF.',collections:'Lessons: Group lessons\nTo keep: Beginner songbook'};
 const set=(page,more)=>page.evaluate(more=>{for(const k in more)setField(k,more[k])},more);
 const line=(shop,name)=>shop.locator('#order li').filter({has:shop.locator('b',{hasText:name})}).first();
 // Puts one of something in the order and picks its options.

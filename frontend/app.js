@@ -16,7 +16,8 @@ function siteLink(d){try{const u=new URL(d.site);if(u.protocol==='https:'&&!u.us
 const siteText=d=>siteLink(d).replace(/^https:\/\/(www\.)?/,'').replace(/\/(index\.html)?$/,'');
 function link(d){
 if(d.pay){try{let u=new URL(d.pay);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch{}return ''}
-return d.email&&$('email').validity.valid?'mailto:'+d.email+'?subject='+encodeURIComponent(tell(d,'Order inquiry: {}',d.item)):''}
+const b=briefOf(d);
+return d.email&&$('email').validity.valid?'mailto:'+d.email+'?subject='+encodeURIComponent(tell(d,b?pageActions[b.action][1]:'Order inquiry: {}',b&&d.others?d.brand||d.item:d.item)):phoneOK(d.phone)?phoneLink(d.phone):''}
 // Code, name, how it is written before a number, after a number, and the words that may also mean something else.
 const currencies=[
 ['USD','US dollar','US\\$','usd|us dollars','dollars|bucks'],['CAD','Canadian dollar','CA\\$|C\\$|CAD\\s?\\$?','cad|canadian dollars'],['AUD','Australian dollar','AU\\$|A\\$|AUD\\s?\\$?','aud|australian dollars'],['NZD','New Zealand dollar','NZ\\$|NZD\\s?\\$?','nzd|new zealand dollars'],['SGD','Singapore dollar','S\\$|SGD\\s?\\$?','sgd|singapore dollars'],['HKD','Hong Kong dollar','HK\\$|HKD\\s?\\$?','hkd|hong kong dollars'],
@@ -45,7 +46,8 @@ const goodPrice=v=>/^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(String(v??'').trim())&&+
 const hasPrice=d=>goodPrice(d.price),priceFault=d=>String(d.price??'').trim()!==''&&!hasPrice(d);
 // Only a price that comes back every month or year is not paid once. A project that does not say pays once.
 const isOnce=d=>!['Monthly','Yearly'].includes(d.term);
-const cost=d=>{if(!hasPrice(d))return tell(d,'Price on request');const price=priceText(d,onSale(d)?d.sale:d.price),per={'Monthly':'{} / month','Yearly':'{} / year'}[d.term];return per?tell(d,per,price):perUnit(d,price,d.unit)};
+// A page with a brief says nothing about a price it does not have.
+const cost=d=>{if(!hasPrice(d))return briefOf(d)?'':tell(d,'Price on request');const price=priceText(d,onSale(d)?d.sale:d.price),per={'Monthly':'{} / month','Yearly':'{} / year'}[d.term];return per?tell(d,per,price):perUnit(d,price,d.unit)};
 function page(d,preview){
 if(designs[d.template])return studioPage(d,preview);
 let url=link(d),[bg,ink]=brandColors(d);
@@ -75,4 +77,4 @@ $('status').textContent='New page ready. Your other pages are in the menu at the
 $('examples').onclick=()=>{$('idea').value=samples[++example%3]};
 ids.forEach(k=>$(k).oninput=()=>{$('status').textContent='';refresh()});
 for(const [id,name] of [['board','board'],['web','web'],['ads','ads'],['motion','motion']])$(id).onclick=()=>{tab=name;$('status').textContent='';render()};
-$('phone').onclick=()=>{mobile=true;render()};$('wide').onclick=()=>{mobile=false;render()};
+$('narrow').onclick=()=>{mobile=true;render()};$('wide').onclick=()=>{mobile=false;render()};

@@ -1,7 +1,13 @@
 // The Launch Assistant's panel: beside the work on wide screens, over it on small ones. advisor.js finds the answers, this
 // draws them and carries out what someone presses. It reads the open project only, sends nothing and saves nothing.
 // A suggestion changes the project only after someone has read it and pressed Apply, as one step that Undo takes back.
-let coachOn=false,coachShop=null,coachBack=null,coachChange=0,coachTalk={key:'',list:[]};
+let coachOn=false,coachShop=null,coachBack=null,coachChange=0,coachTalk={key:'',list:[],memo:undefined};
+// The parts that hold a conversation come with the first opening, so the first page does not wait for them. Without them the
+// assistant still answers its known questions.
+let coachParts=null;
+const coachHelp=()=>coachParts??=typeof talk==='function'?Promise.resolve():(document.body.dataset.helper||'').split(' ').filter(Boolean).reduce((wait,name)=>wait.then(()=>new Promise((done,fail)=>{const el=document.createElement('script');el.src=name;el.onload=done;el.onerror=fail;document.head.append(el)})),Promise.resolve()).catch(()=>{coachParts=null});
+// The areas to start from come right after the first sentence, above what the project still needs.
+const coachWelcome=x=>{const a=inWorkWords(adviceWelcome(x),x.d),at=a.blocks.findIndex(b=>!['p','brand'].includes(b.t));return typeof talk==='function'?{...a,blocks:at<0?[...a.blocks,{t:'starts'}]:[...a.blocks.slice(0,at),{t:'starts'},...a.blocks.slice(at)]}:a};
 const coachWide=()=>typeof matchMedia!=='function'||matchMedia('(min-width:1100px)').matches;
 
 // What the assistant looks at: an example someone opened, the project being worked on, or on the first page the last one.
@@ -25,7 +31,8 @@ function openCoach(from,ask=''){
  placeCoach();followCoach(true);if(ask)askCoach(ask);else $(coachWide()?'coachAsk':'coachClose').focus({preventScroll:true}) // A phone's keyboard would hide half of it.
  };
  // Sample photos count in the score, so the numbers wait for them.
- if(samplesDone)start();else withSamples(start)
+ // The rest of the assistant comes in the meantime, and adds the areas to start from once it is there.
+ samplesDone?start():withSamples(start);if(typeof talk!=='function')coachHelp().then(()=>followCoach())
 }
 function closeCoach(focus=true){
  if(!coachOn)return;coachOn=false;$('coach').hidden=true;document.body.classList.remove('coaching');coverCoach(false);if(!$('shopView').open)coachShop=null;
@@ -55,11 +62,11 @@ function followCoach(now=false){
  const go=()=>{
  followCoach.waiting=false;if(!coachOn)return;
  const x=coachView(),key=coachKey();
- if(coachTalk.key!==key){coachTalk={key,list:[]};$('coachTalk').replaceChildren();coachAdd('',adviceWelcome(x))}
+ if(coachTalk.key!==key){coachTalk={key,list:[],memo:undefined};$('coachTalk').replaceChildren();coachAdd('',coachWelcome(x))}
  else{
  // What is still true is drawn again. A draft someone may be editing stays as it is.
  const last=coachTalk.list.at(-1);
- if(last&&!last.held){const a=last.a.key==='welcome'?adviceWelcome(x):advise('',x.d,{...coachOptions(),key:last.a.key,product:last.a.product,turn:last.a.turn,kind:last.a.kind});if(last.a.key&&JSON.stringify(a)!==JSON.stringify(last.a)){last.a=a;coachDraw(last,x)}}
+ if(last&&!last.held&&!last.a.talk){const a=last.a.key==='welcome'?coachWelcome(x):advise('',x.d,{...coachOptions(),key:last.a.key,product:last.a.product,turn:last.a.turn,kind:last.a.kind});if(last.a.key&&JSON.stringify(a)!==JSON.stringify({...last.a,memo:undefined})){last.a=a;coachDraw(last,x)}}
  for(const m of coachTalk.list)for(const el of m.el.querySelectorAll('[data-live]'))paint(el,coachLive(x,m.a.blocks[+el.dataset.live]))
  }
  coachHead(x)
@@ -76,9 +83,9 @@ function coachHead(x){
  paint($('coachMark'),coachRing(x.r?x.r.score:0)+'<i>↗</i>');
  $('coachAbout').textContent=x.d?(x.example?'Fictional example: ':'Looking at ')+x.name:'Your guide from idea to launch';
  paint($('coachState'),x.d?'<strong>'+x.r.score+'%</strong><span><b>launch-ready</b>'+(next&&!x.example?'<button type=button data-key=next data-do=\''+esc(JSON.stringify(adviceGo(x,next)))+'\'>Next: '+esc(lowerFirst(adviceGo(x,next).label))+'</button>':coachShop?.loose?'<button type=button data-key=leave data-leave>Leave this example</button>':'<small>'+(x.example?'Scored like any other shop':'Everything is done')+'</small>')+'</span><span class=coDots aria-hidden=true>'+[l.accent,l.pop,l.soft,l.ink].map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>':'');
- $('coachState').hidden=!x.d;
+ $('coachState').hidden=!x.d;$('coachNew').hidden=coachTalk.list.length<2;
  const last=coachTalk.list.at(-1),chips=last?.a.key==='welcome'?adviceWelcome(x).chips:last?.a.chips||[];
- paint($('coachChips'),chips.map(k=>'<button type=button data-key="c'+k+'" data-ask='+k+'>'+esc(adviceAsk(k))+'</button>').join(''))
+ paint($('coachChips'),chips.map((k,i)=>k.ask?'<button type=button data-key="s'+i+'" data-say="'+esc(k.ask)+'">'+esc(k.ask)+'</button>':'<button type=button data-key="c'+k+'" data-ask='+k+'>'+esc(adviceAsk(k))+'</button>').join(''))
 }
 const coachButton=(go,cls='')=>'<button type=button'+(cls&&' class="'+cls+'"')+' data-do=\''+esc(JSON.stringify(go))+'\'>'+coachIcon(coachPaths[go.do]||coachPaths.step)+'<span>'+esc(go.label)+'</span></button>';
 // An example cannot be edited, so only what works there is offered.
@@ -106,6 +113,7 @@ const coachBlocks={
  offer:(x,b,m)=>x.example?'':'<div class=coOffer>'+(b.colors?'<span class=coBar aria-hidden=true>'+b.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>':'')+'<b>'+esc(b.label)+'</b><button type=button data-review='+coachOffer(m,{...b})+'>Review change</button></div>',
  kinds:(x,b)=>'<div class=coKinds>'+b.items.map(k=>{const c=categoryOf(k);return '<button type=button data-kind='+k+'><img src="'+sampleSrc(c.photo)+'" alt=""><b>'+esc(c.name)+'</b></button>'}).join('')+'</div>',
  shops:()=>'<div class=coShops>'+shopButtons().map((s,i)=>'<button type=button data-shopat='+i+'><img src="'+(s.closest('article')?.querySelector('.window img,.pocket img')?.getAttribute('src')||'')+'" alt=""><b>'+esc(s.dataset.name)+'</b><small>Fictional example</small></button>').join('')+'</div>',
+ starts:()=>'<h4>What would you like to work on?</h4><div class=coStarts role=group aria-label=Topics>'+talkStarts.map(([name],i)=>'<button type=button data-start='+i+' aria-expanded=false>'+esc(name)+'</button>').join('')+'</div><div class="coChips coMore" hidden></div>',
  topics:()=>[...new Set(adviceQuestions.map(q=>q.area))].filter(a=>a!=='Small talk').map((a,i)=>'<details class=coGroup'+(i?'':' open')+'><summary><span>'+(a==='Limits'?'What I cannot do':esc(a))+'</span></summary><div class=coChips>'+adviceQuestions.filter(q=>q.area===a).map(q=>'<button type=button data-ask='+q.key+'>'+esc(q.ask)+'</button>').join('')+'</div></details>').join(''),
  phases:(x,b)=>'<ol class=coPhases>'+b.items.map(p=>'<li><b>'+esc(p.name)+'</b><ul class=coList>'+p.list.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul></li>').join('')+'</ol>',
  week:(x,b)=>'<div class=coWeek>'+b.items.map(p=>'<details class=coGroup><summary><i aria-hidden=true>'+p.day+'</i><span>Day '+p.day+': '+esc(p.name)+'</span></summary><p class=coText>'+esc(p.text)+'</p><button type=button data-copytext>Copy</button></details>').join('')+'</div>',
@@ -130,8 +138,11 @@ function coachAdd(q,a){
 }
 function askCoach(key,{text='',product=-1,kind=''}={}){
  const x=coachView(),last=coachTalk.list.at(-1)?.a;
- const a=advise(text,x.d,{...coachOptions(),key,product,kind,last:last?.key&&last.key!=='welcome'?last:null}),m=coachAdd(text||adviceAsk(key),a);
+ const more={...coachOptions(),last:last?.key&&last.key!=='welcome'?last:null},a=!key&&typeof talk==='function'?talk(text,x.d,more,coachTalk.memo):advise(text,x.d,{...more,key,product,kind});
+ if(a.memo)coachTalk.memo=a.memo;else if(key&&coachTalk.memo)coachTalk.memo={...coachTalk.memo,topic:key};
+ const m=coachAdd(text||adviceAsk(key),a);
  coachHead(x);$('coachSaid').textContent=a.blocks.filter(b=>b.t==='p').map(b=>b.text).join(' ');
+ for(const t of m.el.querySelectorAll?.('textarea')||[])growText(t,320);
  const box=$('coachTalk');box.scrollTop=m.el.offsetTop-box.offsetTop-8;return m
 }
 
@@ -146,6 +157,7 @@ function applyCoach(change,text){
  if(!words)return 'There is nothing to apply yet.';
  if(coachTokens.test(words))return 'Fill in the parts in [brackets] first, or take them out.'
  }
+ if(change.apply?.field==='price'&&!goodPrice(words))return priceHelp;if(change.apply?.field==='email'&&!emailOK(words))return 'Check the email address, such as hello@example.com.';
  if(change.apply?.field){const el=$(change.apply.field);if(el.maxLength>0&&words.length>el.maxLength)return 'That is too long. Keep it under '+el.maxLength+' characters.';patch={[change.apply.field]:el.tagName==='INPUT'?words.replace(/\s+/g,' '):words}}
  // Only the box that holds these words is written, so a page without the guide's extra notes keeps its exact look.
  if(change.apply?.product){
@@ -208,7 +220,7 @@ const coachGo={
  try(){coachGo.preview();if(tab==='web'&&!launchOpen)openTry(null);else if(launchOpen)$('tryGuide').click()},
  preview(){if(coachInGuide()&&innerWidth<861)return $('lPeek').click();if(coachInGuide()&&!leaveProduct())return;document.body.classList.remove('sheet');coachGo.tab('web')},
  export(){if(coachInGuide()&&!settleProduct())return;if(!viewNow())closeWelcome();$('download').click()},
- backup(){$('backup').click()},cloud(){$('cloudButton').click()}
+ backup(){$('backup').click()},brief(){if(coachInGuide()){if(!leaveProduct())return;closeLaunch('web')}if(!viewNow())closeWelcome();if(studio(fields()))openBrief();else coachGo.field('item')},cloud(){$('cloudButton').click()}
 };
 async function copyCoach(b,text){
  try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch{const el=b.closest('.coDraft,.coGroup').querySelector('textarea,.coText');if(el.select)el.select();else getSelection().selectAllChildren(el);b.textContent='Selected'}
@@ -231,9 +243,11 @@ $('coach').addEventListener('click',e=>{
  if('leave' in x){coachShop=null;followCoach(true);return $('coachClose').focus()}
  if(x.do)return runCoach(JSON.parse(x.do),b);
  if(x.ask)return focus(askCoach(x.ask));
+ if(x.say)return void coachHelp().then(()=>focus(askCoach('',{text:x.say})));
+ if(x.start){const on=b.getAttribute('aria-expanded')!=='true',list=b.parentNode.nextElementSibling;for(const o of b.parentNode.children)o.setAttribute('aria-expanded',on&&o===b);list.hidden=!on;if(on)list.innerHTML=talkStarts[+x.start][1].map(q=>'<button type=button data-say="'+esc(q)+'">'+esc(q)+'</button>').join('');return}
  if(x.kind)return focus(askCoach('begin',{text:'I want to start with '+categoryOf(x.kind).name.toLowerCase(),kind:x.kind}));
  if(x.shopat)return runCoach({do:'shop',at:+x.shopat},b);
- if(x.option){const card=b.closest('.coDraft'),change=m.changes[+card.dataset.change];card.querySelector('textarea').value=change.options[+x.option];for(const o of b.parentNode.children)o.setAttribute('aria-pressed',o===b);return}
+ if(x.option){const card=b.closest('.coDraft'),change=m.changes[+card.dataset.change];card.querySelector('textarea').value=change.options[+x.option];growText(card.querySelector('textarea'),320);for(const o of b.parentNode.children)o.setAttribute('aria-pressed',o===b);return}
  if(x.review)return reviewCoach(b,m);
  if(x.yes)return confirmCoach(b,m);
  if('no' in x){const box=b.closest('.coAsk'),from=box.from;box.remove();return from.focus()}
@@ -241,7 +255,12 @@ $('coach').addEventListener('click',e=>{
  if('copydraft' in x)return copyCoach(b,b.closest('.coDraft').querySelector('textarea').value);
  if('copytext' in x)return copyCoach(b,b.previousElementSibling.textContent)
 });
-$('coachForm').addEventListener('submit',e=>{e.preventDefault();const text=$('coachAsk').value.trim();if(!text)return;$('coachAsk').value='';askCoach('',{text})});
+const growText=(el,most)=>{el.style.height='auto';if(el.scrollHeight)el.style.height=Math.min(el.scrollHeight+2,most)+'px'},growAsk=()=>growText($('coachAsk'),132);
+$('coachForm').addEventListener('submit',e=>{e.preventDefault();const text=$('coachAsk').value.trim();if(!text)return;$('coachAsk').value='';growAsk();coachHelp().then(()=>askCoach('',{text}))});
+$('coachAsk').addEventListener('input',growAsk);
+// Enter sends, Shift and Enter starts a new line.
+$('coachAsk').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('coachForm').requestSubmit()}});
+$('coachNew').onclick=()=>{coachTalk.key='';followCoach(true);$('coachAsk').focus()};
 // Typing in the panel is no part of the page, so the editor's shortcuts leave it alone.
 $('coach').addEventListener('keydown',e=>{
  if(e.key==='Escape'){e.stopPropagation();e.preventDefault();const box=e.target.closest('.coAsk');if(box?.from){const from=box.from;box.remove();return from.focus()}return closeCoach()}

@@ -43,7 +43,14 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 | `frontend/presets.js` | Launch guide: all choices, styles, voices, sample shops, and sample photos with credits. Data only |
 | `frontend/products.js` | The products as one list for the guide, read from and written to the fields the editor has |
 | `frontend/readiness.js` | What counts toward the readiness score, and what each step needs. No screen code |
-| `frontend/knowledge.js` | What the Launch Assistant knows: questions with their wordings, advice for each kind of business, general rules. Data only. See `docs/ASSISTANT.md` |
+| `frontend/trades.js` | Kinds of work and their words, companies with representatives, words a spelling check leaves alone. Data only. `scripts/near-words.mjs` makes that last list again |
+| `frontend/insight.js` | `understand(text)`: a business description as data. The only place that reads one. See `docs/UNDERSTANDING.md` |
+| `frontend/confirm.js` | "Did we get this right?", before the designs and for a page that exists |
+| `frontend/brief.js` | From that data to page fields, and what a page with a `brief` does differently |
+| `frontend/drawings.js` | Drawings for kinds of work |
+| `frontend/talk.js` | The assistant's conversation: parts of a message, which business, follow-ups. `talk()` returns data |
+| `frontend/sums.js`, `compose.js`, `handbook.js` | Its arithmetic, its drafts, and its topics (data only) |
+| `frontend/knowledge.js` | Questions about the open project, with their wordings, advice for each kind of business, general rules. Data only. See `docs/ASSISTANT.md` |
 | `frontend/advisor.js` | Its engine: understands a question, reads the project, gives an answer as data. No screen code, no network |
 | `frontend/assistant.js` | Its panel: draws answers, leads to the right screen, applies a suggestion after a yes |
 | `frontend/wizard.js` | The five steps and the preview beside them. See `docs/LAUNCH_GUIDE.md` |
@@ -69,8 +76,11 @@ Launchpress is a storefront builder. Read `README.md` for features and setup.
 
 ## Things that will bite you
 
-- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `design`, `season`, `words`, `tongues`, `templates`, `sale`, `basket`, `extras`, `catalog`, `media`, `presets`, `products`, `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `stories`, `tryout`, `board`, `print`, `scenes`, `week`, `reels`, `readiness`, `knowledge`, `advisor`, `wizard`, `home`, `assistant`, `studio`, `cloud`, `files`, `passkey`, `billing`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
+- Frontend scripts share one global scope and load in this order: `app`, `writer`, `fonts`, `trades`, `design`, `drawings`, `season`, `words`, `tongues`, `templates`, `sale`, `basket`, `extras`, `catalog`, `insight`, `brief`, `media`, `presets`, `products`, `retouch`, `ads`, `sales`, `music`, `motion`, `store`, `shell`, `confirm`, `stories`, `tryout`, `board`, `print`, `scenes`, `week`, `reels`, `readiness`, `knowledge`, `advisor`, `wizard`, `home`, `assistant`, `studio`, `cloud`, `files`, `passkey`, `billing`. Two files cannot declare the same top-level name. A new script must be added to `index.html`, the asset map in `worker/index.ts`, and the list in `tests/browser.mjs`.
 - `photos.js` loads on its own after `media.js`, so someone new sees the first page without waiting for it. Use `samplePhotos`, never `photos`, and wrap anything that could show or save one in `withSamples()`. The editor does not open before they are in.
+- `sums`, `handbook`, `compose` and `talk` are not in that order: they are listed in `data-helper` on `<body>` and load when the assistant opens. Other scripts must not need them.
+- A project with a `brief` came from `understand()`. One without it must keep its exact page. A drawing in `drawings.js` must not reuse a name from `kindArt`.
+- Never add a customer's sentence as a rule. Add the general rule, and new wordings to `tests/understanding.test.mjs` or `tests/assistant-questions.mjs`. Record the first run of a new set in `docs/ASSISTANT_EVALUATION.md`.
 - `ids` in `app.js` is extended in `studio.js`. Every id is a saved project field and needs a matching element. New fields need a default so older backups still import, plus an input listener.
 - A project without a `template` is "Classic" and must keep its exact 1.7 output. `tests/fixtures/workspace-1.7.json` proves it. Never edit that file.
 - `drawPromo`, `drawStudio`, `drawMovie`, `loadFonts`, `loadFrames`, `composeSound`, `soundPlayer`, `basketOrder` and `endSale` are copied into exported HTML with `toString()`. They must not use outside variables.

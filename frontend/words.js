@@ -1,7 +1,77 @@
 // The words Launchpress adds around the seller's own: headings, buttons, the order form, ads and printed pieces.
 // What the seller typed is never translated. {} is filled with their words or numbers, in order.
 const languages=[['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['it','Italiano'],['pt','Português'],['nl','Nederlands']];
-const phrases=`Featured|Destacados|À la une|Empfohlen|In evidenza|Destaques|Uitgelicht
+const phrases=`Plan a visit|Planifica una visita|Préparer une visite|Besuch planen|Organizza una visita|Planeje uma visita|Plan een bezoek
+Ask about the event|Pregunta por el evento|Se renseigner sur l’événement|Zur Veranstaltung fragen|Chiedi dell’evento|Pergunte sobre o evento|Vraag naar het evenement
+Get involved|Participa|Participer|Mitmachen|Partecipa|Participe|Doe mee
+Join us|Únete|Rejoignez-nous|Komm dazu|Unisciti a noi|Junte-se a nós|Sluit je aan
+Ask a question|Haz una pregunta|Poser une question|Frage stellen|Fai una domanda|Faça uma pergunta|Stel een vraag
+I would like to help: {}|Quiero ayudar: {}|Je souhaite aider : {}|Ich möchte helfen: {}|Vorrei aiutare: {}|Quero ajudar: {}|Ik wil graag helpen: {}
+I would like to join: {}|Quiero unirme: {}|Je souhaite participer : {}|Ich möchte mitmachen: {}|Vorrei partecipare: {}|Quero participar: {}|Ik wil graag meedoen: {}
+Let’s talk about your plans.|Hablemos de tus planes.|Parlons de vos projets.|Lass uns über deine Pläne reden.|Parliamo dei tuoi progetti.|Vamos falar dos seus planos.|Laten we je plannen bespreken.
+Find a time that suits you.|Busca el momento que te convenga.|Trouvons un moment qui vous convient.|Finde einen passenden Termin.|Trova il momento giusto per te.|Encontre um horário que sirva para você.|Vind een moment dat je uitkomt.
+Curious? Ask about lessons.|¿Curiosidad? Pregunta por las clases.|Curieux ? Renseignez-vous sur les cours.|Neugierig? Frag nach dem Unterricht.|Ti incuriosisce? Chiedi delle lezioni.|Ficou curioso? Pergunte sobre as aulas.|Nieuwsgierig? Vraag naar de lessen.
+Tell me about the job.|Cuéntame qué necesitas.|Parlez-moi du travail à faire.|Erzähl mir von dem Auftrag.|Raccontami il lavoro da fare.|Conte-me sobre o serviço.|Vertel me over de klus.
+See something you like?|¿Ves algo que te guste?|Quelque chose vous plaît ?|Etwas gefunden?|Vedi qualcosa che ti piace?|Viu algo de que gosta?|Iets moois gezien?
+Have a project in mind?|¿Tienes un proyecto en mente?|Un projet en tête ?|Hast du ein Projekt im Kopf?|Hai un progetto in mente?|Tem um projeto em mente?|Heb je een project in gedachten?
+Come by.|Ven a vernos.|Passez nous voir.|Komm vorbei.|Passa a trovarci.|Venha nos visitar.|Kom langs.
+Will you be there?|¿Vendrás?|Serez-vous là ?|Bist du dabei?|Ci sarai?|Você vai estar lá?|Ben je erbij?
+Be part of it.|Forma parte de ello.|Prenez-y part.|Sei dabei.|Fanne parte.|Faça parte.|Doe mee en help.
+Come and join.|Ven y únete.|Venez nous rejoindre.|Komm und mach mit.|Vieni e unisciti.|Venha participar.|Kom erbij.
+Want to know more?|¿Quieres saber más?|Envie d’en savoir plus ?|Mehr erfahren?|Vuoi saperne di più?|Quer saber mais?|Meer weten?
+Ask your questions|Haz tus preguntas|Posez vos questions|Stell deine Fragen|Fai le tue domande|Tire suas dúvidas|Stel je vragen
+Decide what happens next|Decide cómo seguir|Décidez de la suite|Entscheide, wie es weitergeht|Decidi come proseguire|Decida o próximo passo|Beslis wat de volgende stap is
+Talk it through|Lo hablamos|En discuter|In Ruhe besprechen|Ne parliamo|Conversar com calma|Samen bespreken
+Agree on the next step|Acordar el siguiente paso|Convenir de la suite|Nächsten Schritt vereinbaren|Concordare il passo successivo|Combinar o próximo passo|De volgende stap afspreken
+Ask for a time|Pide una hora|Demandez un horaire|Nach einem Termin fragen|Chiedi un orario|Peça um horário livre|Vraag een tijd
+Agree on a day|Acordar un día|Convenir d’un jour|Tag vereinbaren|Concordare un giorno|Combinar um dia|Een dag afspreken
+Meet|Nos vemos|Se rencontrer|Treffen|Incontrarsi|Encontro|Ontmoeten
+Say what you are after|Di qué buscas|Dites ce que vous cherchez|Sag, was du suchst|Di’ cosa cerchi|Diga o que procura|Zeg wat je zoekt
+Agree on a time|Acordar una hora|Convenir d’un horaire|Termin vereinbaren|Concordare un orario|Combinar um horário|Een tijd afspreken
+Start|Empezar|Commencer|Anfangen|Iniziare|Começar|Beginnen
+Start learning|Empezar a aprender|Commencer à apprendre|Mit dem Lernen beginnen|Iniziare a imparare|Começar a aprender|Beginnen met leren
+Describe the job|Describe el trabajo|Décrivez le travail|Beschreib den Auftrag|Descrivi il lavoro|Descreva o serviço|Beschrijf de klus
+Get a quote|Recibe un presupuesto|Recevez un devis|Angebot erhalten|Ricevi un preventivo|Receba um orçamento|Ontvang een offerte
+Share your idea|Comparte tu idea|Partagez votre idée|Teile deine Idee|Condividi la tua idea|Conte sua ideia|Deel je idee
+Talk about scope and dates|Hablar de alcance y fechas|Parler du contenu et des dates|Umfang und Termine besprechen|Parlare di contenuti e date|Falar sobre escopo e datas|Omvang en data bespreken
+Start the project|Empezar el proyecto|Lancer le projet|Projekt beginnen|Avviare il progetto|Começar o projeto|Het project beginnen
+Your business name|El nombre de tu negocio|Le nom de votre entreprise|Dein Firmenname|Il nome della tua attività|O nome do seu negócio|Je bedrijfsnaam
+Contact details coming soon.|Pronto añadiremos los datos de contacto.|Coordonnées bientôt disponibles.|Kontaktdaten folgen in Kürze.|I contatti arriveranno presto.|Contatos em breve.|Contactgegevens volgen snel.
+Contact|Contacto|Contact|Kontakt|Contatti|Contato|Contact
+Services|Servicios|Services|Leistungen|Servizi|Serviços|Diensten
+Products|Productos|Produits|Produkte|Prodotti|Produtos|Producten
+Services and products|Servicios y productos|Services et produits|Leistungen und Produkte|Servizi e prodotti|Serviços e produtos|Diensten en producten
+Lessons|Clases|Cours|Unterricht|Lezioni|Aulas|Lessen
+What we do|Lo que hacemos|Ce que nous faisons|Was wir tun|Cosa facciamo|O que fazemos|Wat we doen
+The event|El evento|L’événement|Die Veranstaltung|L’evento|O evento|Het evenement
+In {}|En {}|À {}|In {}|A {}|Em {}|In {}
+How it starts|Cómo empieza|Comment ça commence|So geht es los|Come si comincia|Como começa|Zo begint het
+Get in touch|Ponte en contacto|Nous contacter|Kontakt aufnehmen|Contattami|Entre em contato|Neem contact op
+Request a consultation|Pide una consulta|Demander un entretien|Beratung anfragen|Richiedi una consulenza|Peça uma consulta|Vraag een gesprek aan
+Request an appointment|Pide una cita|Demander un rendez-vous|Termin anfragen|Richiedi un appuntamento|Peça um horário|Vraag een afspraak aan
+Request a session|Pide una sesión|Demander une séance|Sitzung anfragen|Richiedi una sessione|Peça uma sessão|Vraag een sessie aan
+Ask about lessons|Pregunta por las clases|Se renseigner sur les cours|Nach Unterricht fragen|Chiedi delle lezioni|Pergunte sobre as aulas|Vraag naar lessen
+Request a quote|Pide un presupuesto|Demander un devis|Angebot anfragen|Richiedi un preventivo|Peça um orçamento|Vraag een offerte aan
+Ask to order|Haz tu pedido por mensaje|Demander à commander|Bestellung anfragen|Chiedi di ordinare|Peça para encomendar|Vraag om te bestellen
+Start a project|Empieza un proyecto|Démarrer un projet|Projekt starten|Inizia un progetto|Comece um projeto|Start een project
+See the work|Ver el trabajo|Voir le travail|Arbeiten ansehen|Guarda i lavori|Ver o trabalho|Bekijk het werk
+See what we do|Mira lo que hacemos|Voir ce que nous faisons|Sieh, was wir tun|Guarda cosa facciamo|Veja o que fazemos|Bekijk wat we doen
+See the details|Ver los detalles|Voir les détails|Details ansehen|Vedi i dettagli|Ver os detalhes|Bekijk de details
+See the menu|Ver el menú|Voir la carte|Speisekarte ansehen|Guarda il menù|Ver o cardápio|Bekijk het menu
+See what’s for sale|Ver lo que hay a la venta|Voir ce qui est en vente|Angebot ansehen|Guarda cosa è in vendita|Ver o que está à venda|Bekijk wat er te koop is
+See what I offer|Mira lo que ofrezco|Voir ce que je propose|Mein Angebot ansehen|Guarda cosa offro|Veja o que ofereço|Bekijk wat ik aanbied
+See the lessons|Ver las clases|Voir les cours|Unterricht ansehen|Guarda le lezioni|Ver as aulas|Bekijk de lessen
+Explore services|Ver los servicios|Voir les services|Leistungen ansehen|Scopri i servizi|Ver os serviços|Bekijk de diensten
+Question about {}|Pregunta sobre {}|Question au sujet de {}|Frage zu {}|Domanda su {}|Pergunta sobre {}|Vraag over {}
+Consultation request: {}|Solicitud de consulta: {}|Demande d’entretien : {}|Beratungsanfrage: {}|Richiesta di consulenza: {}|Pedido de consulta: {}|Aanvraag gesprek: {}
+Appointment request: {}|Solicitud de cita: {}|Demande de rendez-vous : {}|Terminanfrage: {}|Richiesta di appuntamento: {}|Pedido de horário: {}|Aanvraag afspraak: {}
+Session request: {}|Solicitud de sesión: {}|Demande de séance : {}|Anfrage Sitzung: {}|Richiesta di sessione: {}|Pedido de sessão: {}|Aanvraag sessie: {}
+Quote request: {}|Solicitud de presupuesto: {}|Demande de devis : {}|Angebotsanfrage: {}|Richiesta di preventivo: {}|Pedido de orçamento: {}|Offerteaanvraag: {}
+Project inquiry: {}|Consulta sobre un proyecto: {}|Demande de projet : {}|Projektanfrage: {}|Richiesta di progetto: {}|Consulta de projeto: {}|Projectaanvraag: {}
+Call {}.|Llama al {}.|Appelez le {}.|Ruf an: {}.|Chiama il {}.|Ligue para {}.|Bel {}.
+Write to {}.|Escribe a {}.|Écrivez à {}.|Schreib an {}.|Scrivi a {}.|Escreva para {}.|Schrijf naar {}.
+Let’s talk.|Hablemos.|Parlons-en.|Lass uns reden.|Parliamone.|Vamos conversar.|Laten we praten.
+Featured|Destacados|À la une|Empfohlen|In evidenza|Destaques|Uitgelicht
 Digital download|Descarga digital|Téléchargement|Digitaler Download|Download digitale|Download digital|Digitale download
 Service|Servicio|Service|Dienstleistung|Servizio|Serviço|Dienst
 Photos|Fotos|Photos|Fotos|Foto|Fotos|Foto’s
@@ -174,6 +244,9 @@ Refunds: {}|Reembolsos: {}|Remboursements : {}|Erstattung: {}|Rimborsi: {}|Reemb
 Something missing or damaged? Write to {} and say your order number.|¿Falta algo o llegó dañado? Escribe a {} e indica tu número de pedido.|Il manque quelque chose ou un article est abîmé ? Écrivez à {} avec votre numéro de commande.|Fehlt etwas oder ist etwas beschädigt? Schreib an {} und nenne deine Bestellnummer.|Manca qualcosa o è arrivato danneggiato? Scrivi a {} e indica il numero d’ordine.|Falta algo ou chegou danificado? Escreva para {} e indique o número do pedido.|Ontbreekt er iets of is er iets kapot? Mail naar {} en noem je bestelnummer.
 Something missing or damaged? Tell us your order number and we will help.|¿Falta algo o llegó dañado? Dinos tu número de pedido y te ayudaremos.|Il manque quelque chose ou un article est abîmé ? Donnez-nous votre numéro de commande et nous vous aiderons.|Fehlt etwas oder ist etwas beschädigt? Nenne uns deine Bestellnummer, dann helfen wir dir.|Manca qualcosa o è arrivato danneggiato? Dicci il numero d’ordine e ti aiuteremo.|Falta algo ou chegou danificado? Diga-nos o número do pedido e nós ajudamos.|Ontbreekt er iets of is er iets kapot? Geef je bestelnummer door, dan helpen we je.
 Price list|Lista de precios|Tarifs|Preisliste|Listino prezzi|Lista de preços|Prijslijst
+Hello. This is what I do: {}.|Hola. Esto es lo que hago: {}.|Bonjour. Voici ce que je fais : {}.|Hallo. Das mache ich: {}.|Ciao. Ecco cosa faccio: {}.|Olá. É isto que eu faço: {}.|Hallo. Dit is wat ik doe: {}.
+Do you have a question about {}? Ask me here and I will answer.|¿Tienes una pregunta sobre {}? Escríbeme aquí y te respondo.|Une question sur {} ? Écrivez-moi ici et je vous répondrai.|Hast du eine Frage zu {}? Schreib mir hier, ich antworte.|Hai una domanda su {}? Scrivimi qui e ti rispondo.|Tens uma pergunta sobre {}? Escreve-me aqui e eu respondo.|Heb je een vraag over {}? Stel hem hier en ik antwoord.
+In case you missed it this week: {}.|Por si te lo perdiste esta semana: {}.|Au cas où vous l’auriez manqué cette semaine : {}.|Falls du es diese Woche verpasst hast: {}.|Se te lo sei perso questa settimana: {}.|Caso tenhas perdido esta semana: {}.|Voor wie het deze week gemist heeft: {}.
 Say hello to {}.|Te presento {}.|Je vous présente {}.|Darf ich vorstellen: {}.|Ti presento {}.|Apresento {}.|Maak kennis met {}.
 First up: {}.|Para empezar: {}.|Pour commencer : {}.|Den Anfang macht: {}.|Per cominciare: {}.|Para começar: {}.|Om te beginnen: {}.
 Here is what you get with {}:|Esto es lo que recibes. {}:|Voici ce que vous recevez. {} :|Das bekommst du. {}:|Ecco cosa ricevi. {}:|Isto é o que recebe. {}:|Dit krijg je. {}:

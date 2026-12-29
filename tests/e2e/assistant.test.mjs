@@ -10,11 +10,11 @@ const at=page=>page.evaluate(()=>({view:viewNow(),tab,step:launchOpen?+fields().
 
 test('the assistant greets someone new, answers, and calls nobody',async t=>{
  const page=await visit(t),calls=[];await page.waitForLoadState('networkidle');
- page.on('request',r=>{if(!r.url().startsWith('data:')&&!/\/(launch|showcase)\//.test(r.url()))calls.push(r.url())});
+ page.on('request',r=>{if(!r.url().startsWith('data:')&&!/\/(launch|showcase)\/|\/(sums|handbook|compose|talk)(-\w+)?\.js$/.test(r.url()))calls.push(r.url())});
  await page.click('#coachHome');await page.locator('.coKinds button').first().waitFor();assert.match(await page.locator(coach).innerText(),/no project yet[\s\S]*not a generative AI/);
  await accessible(page,'assistant with no project');
  let a=await ask(page,'How does Launchpress work?');assert.match(await a.innerText(),/does not host/);
- a=await ask(page,'<img src=x onerror=alert(1)> what is the weather?');assert.match(await a.innerText(),/I do not have an answer for that/);assert.equal(await page.locator('#coachTalk img[src=x]').count(),0);assert.match(await a.locator('.coQ').innerText(),/<img src=x/);
+ a=await ask(page,'<img src=x onerror=alert(1)> what is the weather?');assert.match(await a.innerText(),/outside what I know/);assert.equal(await page.locator('#coachTalk img[src=x]').count(),0);assert.match(await a.locator('.coQ').innerText(),/<img src=x/);
  a=await ask(page,'Review my storefront');assert.match(await a.innerText(),/needs a project/);
  await page.locator('.coKinds button').first().click();assert.match(await page.locator('.coMsg').last().innerText(),/Open a sample/);
  assert.deepEqual(calls,[]);await fits(page);

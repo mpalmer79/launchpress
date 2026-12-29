@@ -5,7 +5,7 @@ import {accessible,fits,idea,make,visit} from './helpers.mjs';
 for(const [name,width,height] of [['desktop',1360,850],['phone',390,844]])test('one sentence becomes a page, '+name,async t=>{
  const page=await visit(t,{width,height});
  await page.locator('#welcome').waitFor();await accessible(page,'first screen');await fits(page);
- await page.click('#wGo');assert.match(await page.textContent('#wError'),/Tell us what you sell/);
+ await page.click('#wGo');assert.match(await page.textContent('#wError'),/Tell us what you do or sell/);
  await page.fill('#wIdea',idea);
  await page.frameLocator('#wShow iframe >> nth=0').getByText('for apartment renters').first().waitFor();
  await page.click('#wGo');assert.equal(await page.locator('#wLooks button').count(),6);await fits(page);

@@ -93,7 +93,7 @@ function shelfNotes(d){
 function productArt(d,p){
  const l=look(d),dark=contrast(l.bg,'#000000')<4,o=dark?{...l,ink:mix(l.accent,l.bg,.5),bg:l.ink}:l;
  if(p.photo)return '<img alt=""'+(p.cut?' class=cut':'')+' loading=lazy src="'+p.photo+'">';
- return '<svg viewBox="100 100 800 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="'+l.soft+'" d="M0 0h1000v1000H0z"/><ellipse cx="500" cy="766" rx="250" ry="20" fill="#000" opacity=".13"/>'+objectArt({item:p.name,artKind:'auto',extras:'On'},o)+'</svg>'
+ return '<svg viewBox="100 100 800 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="'+l.soft+'" d="M0 0h1000v1000H0z"/><ellipse cx="500" cy="766" rx="250" ry="20" fill="#000" opacity=".13"/>'+objectArt({...(d.brief?{brief:d.brief,template:d.template,catalog:d.catalog,sells:d.sells}:{}),item:p.name,artKind:'auto',extras:'On'},o)+'</svg>'
 }
 // Sample photos have to name who took them, wherever the page goes. A page without any gets nothing.
 function sourcesHtml(d){

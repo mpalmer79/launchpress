@@ -2,7 +2,7 @@
 // Every kind uses only what the seller typed. One that has nothing to show is not offered.
 const reels=[['Tour','The full promo'],['Reveal','Product reveal'],['Choices','One by one'],['Photos','Photo story'],['Steps','How to order'],['Sale','Sale price']];
 const reelSteps=d=>link(d).startsWith('mailto:')?(isService(d)?bookSteps:steps).map(([x,path])=>[tell(d,x),path]):[];
-const reelsFor=d=>reels.filter(([id])=>id==='Choices'?offers(d).length||adChoices(d).length>1:id==='Photos'?frames(d).length>1:id==='Steps'?reelSteps(d).length:id!=='Sale'||onSale(d)).map(([id,label])=>[id,id==='Steps'?howTitle(d):label]);
+const reelsFor=d=>reels.filter(([id])=>id==='Choices'?offers(d).length||adChoices(d).length>1:id==='Photos'?frames(d).length>1:id==='Steps'?reelSteps(d).length:id!=='Sale'||onSale(d)).map(([id,label])=>[id,id==='Steps'?howTitle(d):id==='Reveal'&&serviceLevel(d)>0?'Offer reveal':label]);
 // A drawn product without its scene, so it can move by itself.
 function loneProduct(d){
  const c=look(d),dark=contrast(c.bg,'#000000')<4;

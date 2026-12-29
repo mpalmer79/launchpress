@@ -45,9 +45,9 @@ test('an ad and the promo show every color or scent, unless the shop sells other
 });
 test('services are booked, and products are ordered',()=>{
  for(const [t,service] of [['Guitar lessons for beginners at $40 an hour',true],['Dog walking in Leeds for £15 a walk',true],['Wedding photography for $1800',true],['House cleaning for $90',true],['Photography prints for $30',false],['Cleaning spray for $9',false],['Mugs for £24',false],['A hiking guide for $12',false],['Walking sticks for $30',false]]){
- const html=page(t+' called Test. Email a@b.example');assert.equal(html.includes('How to book'),service,t);assert.equal(html.includes('Agree payment and delivery'),!service,t)
+ const html=page(t+' called Test. Email a@b.example',{brief:'',callout:'',basket:'On'});assert.equal(html.includes('How to book'),service,t);assert.equal(html.includes('Agree payment and delivery'),!service,t)
  }
- assert.deepEqual(get('(({item,price,unit})=>[item,price,unit])('+start('Dog walking in Leeds for £15 a walk called Good Boy')+')'),['Dog walking in Leeds','15','per walk'])
+ assert.deepEqual(get('(({item,area,price,unit})=>[item,area,price,unit])('+start('Dog walking in Leeds for £15 a walk called Good Boy')+')'),['Dog walking','Leeds','15','per walk'])
 });
 test('other products get a drawing each, or none of them does',()=>{
  const shop='Mugs for £24, bowls for £30, plates for £18 called Slow Kiln. Email hi@k.example',cards=html=>html.match(/<section class=also.*?<\/section>/s)[0];

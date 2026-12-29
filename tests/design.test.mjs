@@ -371,3 +371,6 @@ test('orders keep the currency they were recorded in, and totals never mix two',
  b.el.currency.value='GBP';assert.equal(b.run('totals('+rows+')'),3000);b.el.currency.value='USD';assert.equal(b.run('totals('+rows+')'),1000);
  assert.equal(get(b,"validateSales(["+JSON.stringify(order('9',1,'<b>'))+"])[0]").currency,undefined)
 });
+test('every id in the page is used once, so a field and a button never answer for each other',()=>{
+ const ids=[...readFileSync('frontend/index.html','utf8').matchAll(/\bid="?([\w-]+)/g)].map(m=>m[1]),twice=ids.filter((x,i)=>ids.indexOf(x)!==i);assert.deepEqual(twice,[])
+});

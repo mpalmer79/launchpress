@@ -8,6 +8,8 @@ Version 2.10.1 added 13 unit tests in `release.test.mjs` and 8 browser tests, in
 
 Version 2.10.2 added 10 unit tests in `pricing.test.mjs`, one in `assistant.test.mjs`, and 8 browser tests: six in `tests/e2e/tryout.test.mjs` (order totals, the customer preview, the menu, button sizes), one in `photos.test.mjs` (four numbered photos, from upload to restored backup) and one in `data.test.mjs` (a $50 order, paid and refunded). The tests for the reported totals fail on 2.10.1.
 
+Version 2.11.0 added 58 unit tests and 9 browser tests. `understanding.test.mjs`: 24 kinds of seller, 23 descriptions written later, other word orders, capitals and slips, 56 pairs of unrelated work, and that no page claims what nobody said. `assistant-talk.test.mjs`: 442 questions, sums, whole talks, and every question again after another subject. In `tests/e2e/`: the confirmation, photos from the first page to the download, two projects side by side, and the assistant with nothing changed before a yes, on desktop and phone.
+
 Run on 27 December 2026, on Linux with Node 22 and Chromium. GitHub Actions repeats them on every pull request, with Firefox, Safari's engine and Windows as well.
 
 | Check | Command | Result |
